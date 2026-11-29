@@ -64,6 +64,9 @@ A fresh machine installs with the release's `install.sh`.
 Manuals and other files under `docs/` deploy to GitHub Pages on a push to
 `main`. No tag and no Pi update is involved.
 
+One-time repository setting: **Settings → Pages → Source: GitHub Actions**.
+The `Pages` workflow uploads the `docs/` directory as the site root.
+
 ## Rolling back
 
 `kamstack update` keeps the previous binaries as `kam.prev` and `kammon.prev`
