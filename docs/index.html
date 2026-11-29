@@ -57,7 +57,7 @@
     .demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: 56px; padding: 24px 28px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-1); }
     .demo p { margin: 0; color: var(--text-muted); font-size: 14.5px; line-height: 1.6; max-width: 420px; }
     .demo p strong { color: var(--text-primary); font-weight: 650; }
-    .demo pre { margin: 0; padding: 10px 16px; border: 1px solid var(--border-default); border-radius: 7px; background: var(--bg-0); font: 400 13px/1.6 var(--font-code); color: var(--text-primary); }
+    .demo pre { margin: 0; padding: 10px 16px; border: 1px solid var(--border-default); border-radius: 7px; background: var(--bg-0); font: 400 13px/1.6 var(--font-code); color: var(--text-primary); max-width: 100%; overflow-x: auto; }
 
     .manual-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .manual-card { display: block; min-height: 150px; padding: 21px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-1); text-decoration: none; transition: border-color 140ms ease, transform 140ms ease; }
@@ -86,7 +86,7 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <aside>
-    <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM<span class="mon">mon</span></strong><span>Documentation</span></span><button class="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+    <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentation</span></span><button class="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
 </div>
     <details class="manual-navigation" open>
       <summary>Contents</summary>
@@ -94,7 +94,8 @@
         <summary>On this page</summary>
         <nav aria-label="On this page">
           <a href="#about">Overview</a>
-          <a href="#why">Why KAM and KAMmon</a>
+          <a href="#why">Why the Suite</a>
+          <a href="#run">Install on a Pi</a>
           <a href="#demo">Try It in Demo Mode</a>
           <a href="#manuals">Manuals</a>
         </nav>
@@ -102,6 +103,7 @@
       <details class="navigation-section" open>
         <summary>Manuals</summary>
         <nav aria-label="Manuals">
+          <a href="manuals/KAMSuite.html">KAM Suite</a>
           <a href="manuals/KAM.html">KAM Guide</a>
           <a href="manuals/KAMmon.html">KAMmon</a>
           <a href="manuals/Architecture.html">Architecture</a>
@@ -124,14 +126,15 @@
       <div>
         <p class="eyebrow"><span class="dot" aria-hidden="true"></span> One node, watchable</p>
         <h1 id="hero-title">Keep an eye<br>on <em>the mesh.</em></h1>
-        <p class="intro">KAM turns MeshCore radio traffic into records, rooms and scripts on one small machine. KAMmon is its calm console: sign in from a browser and watch your node work — what the radio hears, how the channel is used, and what the rooms and scripts are doing.</p>
+        <p class="intro">KAM turns MeshCore radio traffic into records, rooms and scripts on one small machine. KAMmon is its calm console: sign in from a browser and watch your node work — what the radio hears, how the channel is used, and what the rooms and scripts are doing. kamstack installs and updates the pair from one matched release.</p>
         <div class="actions">
-          <a class="button" href="manuals/KAMmon.html">Meet KAMmon <span aria-hidden="true">→</span></a>
+          <a class="button" href="manuals/KAMSuite.html#install">Install on a Pi <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="manuals/KAMmon.html">Meet KAMmon</a>
           <a class="text-link" href="#manuals">Explore the manuals</a>
         </div>
         <div class="status" aria-label="Project status">
-          <span>Status</span><strong>working monitor</strong>
-          <span class="status-note">Demo mode, login, and the Overview, Traffic, Channels, Rooms and Automations pages are built; the KISS modem and Accounts pages follow. KAM's core is implemented and covered by CI; radio settings stay the operator's responsibility.</span>
+          <span>Status</span><strong>matched release</strong>
+          <span class="status-note">KAM, KAMmon and kamstack build from one tag. KAM's core and the monitor's pages are implemented; KAMmon's KISS modem and Accounts pages follow. Radio settings stay the operator's responsibility.</span>
         </div>
       </div>
       <figure class="visual" aria-label="How KAM and KAMmon sit behind the radio">
@@ -160,14 +163,19 @@
 
     <section class="section" id="why" aria-labelledby="why-title">
       <div class="section-head">
-        <div><p class="section-kicker">Two programs, one machine</p><h2 id="why-title">Catch it. Keep it. Watch it live.</h2></div>
-        <p>KAM does the radio work and works fine without KAMmon. KAMmon adds the screens and the login, and owns nothing on KAM's side — the boundary between them is KAM's local API.</p>
+        <div><p class="section-kicker">Three programs, one machine</p><h2 id="why-title">Catch it. Keep it. Watch it live.</h2></div>
+        <p>KAM does the radio work and works fine without KAMmon. KAMmon adds the screens and the login, and owns nothing on KAM's side — the boundary between them is KAM's local API. kamstack installs and updates the pair from one release.</p>
       </div>
       <div class="pillars">
         <article class="pillar"><span>01 / LISTEN</span><h3>Take the radio seriously</h3><p>A KISS modem on USB feeds one Go program: supported packets decoded, channel keys applied, signal data attached where the modem reports it.</p></article>
         <article class="pillar"><span>02 / REMEMBER</span><h3>Make messages last</h3><p>Decoded traffic goes into local SQLite, together with installed scripts and room state. No cloud, no second database server.</p></article>
         <article class="pillar"><span>03 / AUTOMATE</span><h3>Let small ideas run</h3><p>Starlark scripts react to group texts or fire on a timer or cron schedule — reply to a channel, fetch a service, post into a room.</p></article>
         <article class="pillar"><span>04 / OBSERVE</span><h3>Watch it from a browser</h3><p>KAMmon reads the local API and draws it plainly: honest labels, two web roles, memory-only history that KAM never waits for.</p></article>
+      </div>
+      <div class="demo" id="run" aria-label="Install the suite on a Raspberry Pi">
+        <p><strong>Run the matched pair.</strong> kamstack installs KAM and KAMmon together, writes the systemd units, discovers the radio, and updates both from one release with a backup and rollback.</p>
+        <pre><code>curl -fsSL https://github.com/MauriceKremer/kam-suite/releases/latest/download/install.sh | sudo sh</code></pre>
+        <a class="text-link" href="manuals/KAMSuite.html#install">Install and update <span aria-hidden="true">→</span></a>
       </div>
       <div class="demo" id="demo" aria-label="Try KAMmon in one minute">
         <p><strong>Try it in one minute.</strong> Demo mode starts a fake KAM with generated traffic, so no radio is needed. Sign in as <strong>admin/admin</strong> or <strong>viewer/viewer</strong>.</p>
@@ -182,6 +190,7 @@
         <p>New to MeshCore? Start with the guide. Already building? Jump straight to the part you need.</p>
       </div>
       <div class="manual-grid">
+        <a class="manual-card" href="manuals/KAMSuite.html"><span class="arrow" aria-hidden="true">↗</span><h3>Install the whole suite</h3><p>KAM, KAMmon and kamstack on one Raspberry Pi: setup, updates, backups and rollback.</p></a>
         <a class="manual-card" href="manuals/KAM.html"><span class="arrow" aria-hidden="true">↗</span><h3>Start with KAM</h3><p>What KAM is, how MeshCore messages travel, and the first setup from radio to stored message.</p></a>
         <a class="manual-card" href="manuals/KAMmon.html"><span class="arrow" aria-hidden="true">↗</span><h3>Watch your node</h3><p>The web monitor: screens, roles and demo mode, and why KAM never waits for KAMmon.</p></a>
         <a class="manual-card" href="manuals/Architecture.html"><span class="arrow" aria-hidden="true">↗</span><h3>See how it fits together</h3><p>Layers, queues and priorities, and how one packet travels through the system.</p></a>

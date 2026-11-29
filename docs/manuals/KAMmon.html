@@ -12,7 +12,7 @@
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <aside>
-        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM<span class="mon">mon</span></strong><span>Documentation</span></span><button class="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentation</span></span><button class="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
 </div>
         <details class="manual-navigation" open>
             <summary>Contents</summary>
@@ -35,6 +35,7 @@
             <details class="navigation-section" open>
                 <summary>Manuals</summary>
                 <nav aria-label="Manuals">
+                    <a href="KAMSuite.html">KAM Suite</a>
                     <a href="KAM.html">KAM Guide</a>
                     <a href="KAMmon.html" aria-current="page">KAMmon</a>
                     <a href="Architecture.html">Architecture</a>
@@ -76,6 +77,7 @@
                     </tbody>
                 </table>
                 <p>KAMmon is not a message archive, a chat application, or a second copy of KAM. It holds no database: its history lives in memory and starts again after a restart. Writing to <code>kam.yml</code>, the radio, the channels and the database stay KAM's job.</p>
+                <p>KAMmon is the screen of the KAM suite. The suite's install and update tool, <a href="KAMSuite.html">kamstack</a>, puts KAM and KAMmon on a Raspberry Pi together and keeps their versions matched.</p>
             </section>
 
             <section id="principles">
@@ -130,7 +132,7 @@
 
             <section id="installation">
                 <h2>Run Against a Real KAM</h2>
-                <p>The commands below assume macOS or Linux and that the terminal is in the KAMmon project folder.</p>
+                <p>The commands below assume macOS or Linux and that the terminal is in the KAMmon project folder. On a Raspberry Pi, do not install the pieces by hand: <a href="KAMSuite.html#install">kamstack</a> installs KAM and KAMmon together, writes the systemd units and updates both from one release. The manual steps below remain the way to run KAMmon on its own.</p>
                 <h3>1. Make your own settings file</h3>
                 <p>Copy the supplied configuration once, before editing it. If <code>kammon.local.yml</code> already exists, keep that file instead of overwriting your settings.</p>
                 <pre><code class="language-bash">cp kammon.yml kammon.local.yml</code></pre>
@@ -214,6 +216,7 @@
                 </table>
                 <h3>Where to go next</h3>
                 <ul>
+                    <li><a href="KAMSuite.html">KAM Suite</a>: install KAM and KAMmon together on a Raspberry Pi, update them, and roll back.</li>
                     <li><a href="KAM.html">KAM Guide</a>: the node KAMmon watches, from first radio contact to everyday operation.</li>
                     <li><a href="FeatureMonitorApi.html">Backend API</a>: what a KAMmon (or any local client) may ask KAM for, and how.</li>
                     <li><a href="FeatureStarlark.html">Starlark Automations</a>: the scripts the Automations page edits and tests.</li>
@@ -228,7 +231,7 @@
                 </ul>
             </section>
         </article>
-        <footer>KAMmon manual &middot; Web monitor guide &middot; Updated 21 November 2026</footer>
+        <footer>KAMmon manual &middot; Web monitor guide &middot; Updated 29 November 2026</footer>
     </main>
 </body>
 </html>
