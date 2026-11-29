@@ -16,20 +16,63 @@ CREATE TABLE IF NOT EXISTS group_texts (
   attempt INTEGER NOT NULL,
   public_key_prefix BLOB,
   message_timestamp INTEGER NOT NULL,
-  time_drift_seconds INTEGER NOT NULL,
-  hop_count INTEGER NOT NULL DEFAULT 0,
-  hop_stations TEXT NOT NULL DEFAULT '[]',
-  snr_quarter_db INTEGER,
-  rssi_dbm INTEGER,
-  received_at INTEGER NOT NULL DEFAULT (unixepoch())
-);
+	  time_drift_seconds INTEGER NOT NULL,
+	  hop_count INTEGER NOT NULL DEFAULT 0,
+	  hop_stations TEXT NOT NULL DEFAULT '[]',
+	  share_code TEXT NOT NULL DEFAULT '',
+	  snr_quarter_db INTEGER,
+	  rssi_dbm INTEGER,
+	  received_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
 
-CREATE INDEX IF NOT EXISTS idx_group_texts_received_at ON group_texts(received_at);
-CREATE INDEX IF NOT EXISTS idx_group_texts_channel ON group_texts(channel_name);
-CREATE INDEX IF NOT EXISTS idx_group_texts_sender ON group_texts(sender);
-`
+	CREATE INDEX IF NOT EXISTS idx_group_texts_received_at ON group_texts(received_at);
+	CREATE INDEX IF NOT EXISTS idx_group_texts_channel ON group_texts(channel_name);
+	CREATE INDEX IF NOT EXISTS idx_group_texts_sender ON group_texts(sender);
+	`
 	if _, err := db.Exec(schema); err != nil {
 		return fmt.Errorf("ensure group texts schema: %w", err)
+	}
+	if err := ensureShareCodeColumn(db); err != nil {
+		return err
+	}
+	// The index is created after the column exists so a legacy table migrates
+	// cleanly (the CREATE TABLE above is a no-op for it).
+	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_group_texts_share_code ON group_texts(share_code)`); err != nil {
+		return fmt.Errorf("ensure group texts share_code index: %w", err)
+	}
+	return nil
+}
+
+// ensureShareCodeColumn adds share_code to a group_texts table written before
+// the column existed. CREATE TABLE IF NOT EXISTS never alters an existing table.
+func ensureShareCodeColumn(db *sql.DB) error {
+	rows, err := db.Query(`PRAGMA table_info(group_texts)`)
+	if err != nil {
+		return fmt.Errorf("inspect group_texts columns: %w", err)
+	}
+	hasColumn := false
+	for rows.Next() {
+		var cid, notNull, primaryKey int
+		var name, columnType string
+		var defaultValue sql.NullString
+		if err := rows.Scan(&cid, &name, &columnType, &notNull, &defaultValue, &primaryKey); err != nil {
+			rows.Close()
+			return fmt.Errorf("scan group_texts column: %w", err)
+		}
+		if name == "share_code" {
+			hasColumn = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	if hasColumn {
+		return nil
+	}
+	if _, err := db.Exec(`ALTER TABLE group_texts ADD COLUMN share_code TEXT NOT NULL DEFAULT ''`); err != nil {
+		return fmt.Errorf("add group_texts.share_code: %w", err)
 	}
 	return nil
 }
@@ -45,6 +88,7 @@ type GroupTextRecord struct {
 	TimeDriftSeconds int64
 	HopCount         int
 	HopStations      string // JSON array of hex-encoded path hashes, e.g. `["a1","b2c3"]`
+	ShareCode        string // short content-derived token, empty on legacy rows
 	SNRQuarterDB     *int
 	RSSIDBM          *int
 }
@@ -91,8 +135,8 @@ func InsertGroupTextsBatch(db *sql.DB, records []GroupTextRecord) error {
 INSERT INTO group_texts (
   channel_name, sender, body, txt_type, attempt,
   public_key_prefix, message_timestamp, time_drift_seconds,
-	hop_count, hop_stations, snr_quarter_db, rssi_dbm
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+	hop_count, hop_stations, share_code, snr_quarter_db, rssi_dbm
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 `
 	tx, err := db.Begin()
 	if err != nil {
@@ -122,6 +166,7 @@ INSERT INTO group_texts (
 			r.TimeDriftSeconds,
 			r.HopCount,
 			hopStations,
+			r.ShareCode,
 			r.SNRQuarterDB,
 			r.RSSIDBM,
 		); err != nil {

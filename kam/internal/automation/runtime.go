@@ -238,6 +238,10 @@ type Runtime struct {
 	// payload: the loop always recomputes from the scripts map.
 	timerChanged chan struct{}
 
+	// publicURL is the base URL for share links, exposed to scripts as
+	// message["share_url"]. Empty when the operator set no public_url.
+	publicURL string
+
 	mu             sync.RWMutex
 	mutationMu     sync.Mutex
 	intakeMu       sync.Mutex
@@ -261,10 +265,20 @@ func (r *Runtime) MonitorStats() (enabled int, depth int, dropped uint64) {
 // NewRuntime builds a runtime; a nil poster makes room_post fail at invoke
 // time, which is what a node without rooms wants.
 func NewRuntime(parent context.Context, repository Repository, sender Sender, poster RoomPoster) (*Runtime, error) {
-	return NewRuntimeWithQueueSize(parent, repository, sender, poster, defaultQueueSize)
+	return newRuntime(parent, repository, sender, poster, defaultQueueSize, "")
+}
+
+// NewRuntimeWithPublicURL is NewRuntime with the base URL used to build the
+// share_url field scripts may put in a reply (API-AU-6).
+func NewRuntimeWithPublicURL(parent context.Context, repository Repository, sender Sender, poster RoomPoster, publicURL string) (*Runtime, error) {
+	return newRuntime(parent, repository, sender, poster, defaultQueueSize, publicURL)
 }
 
 func NewRuntimeWithQueueSize(parent context.Context, repository Repository, sender Sender, poster RoomPoster, queueSize int) (*Runtime, error) {
+	return newRuntime(parent, repository, sender, poster, queueSize, "")
+}
+
+func newRuntime(parent context.Context, repository Repository, sender Sender, poster RoomPoster, queueSize int, publicURL string) (*Runtime, error) {
 	if queueSize <= 0 {
 		return nil, errors.New("automation queue size must be positive")
 	}
@@ -285,6 +299,7 @@ func NewRuntimeWithQueueSize(parent context.Context, repository Repository, send
 		timerDone:    make(chan struct{}),
 		timerChanged: make(chan struct{}, 1),
 		scripts:      make(map[string]*compiledScript, len(definitions)),
+		publicURL:    strings.TrimRight(publicURL, "/"),
 	}
 	for _, definition := range definitions {
 		program, compiled, err := compile(definition.ID, definition.Source, definition.TimeoutMS)
@@ -539,7 +554,7 @@ func (r *Runtime) dispatch(message parsers.GroupTextMessage) {
 		if r.ctx.Err() != nil {
 			return
 		}
-		if err := r.invoke(script, "on_group_text", starlark.Tuple{toStarlarkMessage(message)}); err != nil {
+		if err := r.invoke(script, "on_group_text", starlark.Tuple{toStarlarkMessage(message, r.publicURL)}); err != nil {
 			if errors.Is(err, errScriptTimeout) {
 				r.freeze(script, err)
 			} else if r.ctx.Err() == nil {
@@ -1035,7 +1050,17 @@ func timeoutDuration(timeoutMS int64) time.Duration {
 	return time.Duration(timeoutMS) * time.Millisecond
 }
 
-func toStarlarkMessage(message parsers.GroupTextMessage) starlark.Value {
+func toStarlarkMessage(message parsers.GroupTextMessage, publicURL string) starlark.Value {
+	shareCode := message.ShareCode
+	if shareCode == "" {
+		// A dry-run fixture, or any caller that did not go through the router,
+		// gets the same content-derived code the router would set.
+		shareCode = parsers.ShareCode(message)
+	}
+	shareURL := ""
+	if publicURL != "" && shareCode != "" {
+		shareURL = publicURL + "/" + shareCode
+	}
 	path := make([]starlark.Value, 0, len(message.HopStations))
 	for _, station := range message.HopStations {
 		path = append(path, starlark.String(fmt.Sprintf("%x", append([]byte(nil), station...))))
@@ -1051,6 +1076,7 @@ func toStarlarkMessage(message parsers.GroupTextMessage) starlark.Value {
 		"snr_quarter_db":     starlark.MakeInt(message.SNR),
 		"rssi_dbm":           starlark.MakeInt(message.RSSI),
 		"time_drift_seconds": starlark.MakeInt64(message.TimeDriftSeconds),
+		"share_url":          starlark.String(shareURL),
 	}
 	result := starlark.NewDict(len(fields))
 	for key, value := range fields {

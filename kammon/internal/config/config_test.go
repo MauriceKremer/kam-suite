@@ -75,6 +75,8 @@ func TestLoadRejectsBadConfig(t *testing.T) {
 		"latitude only":    "location: {latitude: 52.7}\nusers:\n  - {name: a, password: p, role: viewer}\n",
 		"latitude range":   "location: {latitude: 91, longitude: 6}\nusers:\n  - {name: a, password: p, role: viewer}\n",
 		"longitude range":  "location: {latitude: 52, longitude: -181}\nusers:\n  - {name: a, password: p, role: viewer}\n",
+		"bad hostaddress":  "hostaddress: not-a-url\nusers:\n  - {name: a, password: p, role: viewer}\n",
+		"hostaddress path": "hostaddress: 'https://x.example/a?b=1'\nusers:\n  - {name: a, password: p, role: viewer}\n",
 	}
 	for name, body := range cases {
 		if _, err := Load(write(t, body)); err == nil {
@@ -126,6 +128,19 @@ func TestGuestAccessFrom(t *testing.T) {
 	}
 	if GuestAccessFrom(filepath.Join(t.TempDir(), "nope.yml")) {
 		t.Fatal("a missing file must answer false")
+	}
+}
+
+func TestHostAddressIsOptionalAndNormalized(t *testing.T) {
+	if cfg, err := Load(write(t, "users:\n  - {name: a, password: p, role: viewer}\n")); err != nil || cfg.HostAddress != "" {
+		t.Fatalf("hostaddress must stay optional: %q, %v", cfg.HostAddress, err)
+	}
+	cfg, err := Load(write(t, "hostaddress: https://mon.example.org/\nusers:\n  - {name: a, password: p, role: viewer}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.HostAddress != "https://mon.example.org" {
+		t.Fatalf("hostaddress = %q, want the trailing slash trimmed", cfg.HostAddress)
 	}
 }
 

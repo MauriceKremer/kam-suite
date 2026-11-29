@@ -188,6 +188,7 @@ func groupTextToRecord(m parsers.GroupTextMessage) GroupTextRecord {
 		TimeDriftSeconds: m.TimeDriftSeconds,
 		HopCount:         m.HopCount,
 		HopStations:      marshalHopStations(m.HopStations),
+		ShareCode:        m.ShareCode,
 		SNRQuarterDB:     optionalInt(m.HasRxMeta, m.SNR),
 		RSSIDBM:          optionalInt(m.HasRxMeta, m.RSSI),
 	}

@@ -14,18 +14,21 @@ const (
 )
 
 type TextRequest struct {
-	Kind     string
-	Channel  string
-	RoomID   string
-	Limit    int
-	BeforeID int64
-	Query    string
+	Kind      string
+	Channel   string
+	RoomID    string
+	Limit     int
+	BeforeID  int64
+	Query     string
+	MessageID int64  // kind "message": the single stored message to fetch
+	Code      string // kind "message_code": the share code to resolve
 }
 
 type textKey struct {
 	kind, name, query string
 	limit             int
 	beforeID          int64
+	messageID         int64
 }
 
 type textPage struct {
@@ -91,5 +94,8 @@ func keyFor(request TextRequest) textKey {
 	if request.Kind == "room" {
 		name = request.RoomID
 	}
-	return textKey{kind: request.Kind, name: name, query: request.Query, limit: request.Limit, beforeID: request.BeforeID}
+	if request.Kind == "message_code" {
+		name = request.Code
+	}
+	return textKey{kind: request.Kind, name: name, query: request.Query, limit: request.Limit, beforeID: request.BeforeID, messageID: request.MessageID}
 }

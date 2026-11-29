@@ -21,6 +21,8 @@ type Reader interface {
 	Events(ctx context.Context, after uint64, epoch string, limit int) (EventsResponse, error)
 	Channels(ctx context.Context) ([]Channel, error)
 	ChannelMessages(ctx context.Context, name string, limit int, beforeID int64, query string) (ChannelMessages, error)
+	ChannelMessage(ctx context.Context, name string, id int64) (ChannelMessage, error)
+	MessageByCode(ctx context.Context, code string) (string, ChannelMessage, error)
 	Rooms(ctx context.Context) ([]Room, error)
 	RoomClients(ctx context.Context, roomID string) ([]RoomClient, error)
 	RoomPosts(ctx context.Context, roomID string, limit int) ([]RoomPost, error)
@@ -114,6 +116,26 @@ func (h *HTTP) ChannelMessages(ctx context.Context, name string, limit int, befo
 	var out ChannelMessages
 	err := h.get(ctx, "/v1/channels/"+url.PathEscape(name)+"/messages", query, &out)
 	return out, err
+}
+
+// ChannelMessage reads one stored group text, including its hop stations (API-MS-1, API-MS-2).
+func (h *HTTP) ChannelMessage(ctx context.Context, name string, id int64) (ChannelMessage, error) {
+	var out struct {
+		Message ChannelMessage `json:"message"`
+	}
+	err := h.get(ctx, "/v1/channels/"+url.PathEscape(name)+"/messages/"+strconv.FormatInt(id, 10), nil, &out)
+	return out.Message, err
+}
+
+// MessageByCode reads one stored group text by its share code, which is how a
+// summary link reaches the message (API-MS-3).
+func (h *HTTP) MessageByCode(ctx context.Context, code string) (string, ChannelMessage, error) {
+	var out struct {
+		Channel string         `json:"channel"`
+		Message ChannelMessage `json:"message"`
+	}
+	err := h.get(ctx, "/v1/messages/"+url.PathEscape(code), nil, &out)
+	return out.Channel, out.Message, err
 }
 
 func (h *HTTP) Rooms(ctx context.Context) ([]Room, error) {

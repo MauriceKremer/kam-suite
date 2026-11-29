@@ -61,6 +61,8 @@ func NewHandlerWithResources(ring EventsSource, status func() Status, scripts Sc
 			endpoints = append(endpoints,
 				apiEndpoint{Method: "GET", Path: "/v1/channels", Purpose: "configured channels, never a key"},
 				apiEndpoint{Method: "GET", Path: "/v1/channels/{name}/messages", Purpose: "stored group texts, newest first"},
+				apiEndpoint{Method: "GET", Path: "/v1/channels/{name}/messages/{id}", Purpose: "one stored group text with its hop stations"},
+				apiEndpoint{Method: "GET", Path: "/v1/messages/{code}", Purpose: "one stored group text by its share code"},
 			)
 		}
 		if adverts != nil {

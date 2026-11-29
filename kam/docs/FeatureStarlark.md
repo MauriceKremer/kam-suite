@@ -109,6 +109,7 @@ The initial event is a read-only Starlark struct or dictionary with stable, docu
 | `snr_quarter_db` | integer | Signed SNR value in quarter-dB units; meaningful only when `has_rx_meta`. |
 | `rssi_dbm` | integer | Signed RSSI in dBm; meaningful only when `has_rx_meta`. |
 | `time_drift_seconds` | integer | Parsed message time drift, used by the example ECHO reply. |
+| `share_url` | string | Absolute link to the message's summary page, `public_url + "/" + share_code`; empty when `public_url` is unset. `share_code` is derived from the message content and path at parse time, so it is the same value the stored row carries (API-MS-1, API-MS-3). |
 
 The exposed values must be copied/immutable from the script's perspective. Do not expose Go pointers or mutable parser objects.
 

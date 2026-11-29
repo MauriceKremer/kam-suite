@@ -28,9 +28,9 @@
 {{define "channel-messages"}}
 <div id="channel-messages" data-live hx-get="{{.MessageURL}}" hx-trigger="{{if .FirstLoad}}load delay:1s, {{end}}every 10s" hx-swap="outerHTML">
   {{if .CacheMessage}}<p class="small muted">{{.CacheMessage}}</p>{{end}}
-  <div class="table-scroll"><table><thead><tr><th>Received</th><th>Sender</th><th>Message</th><th>Hops</th></tr></thead><tbody>
-    {{range .Messages}}<tr><td class="mono muted">{{.Time}}</td><td>{{.Sender}}</td><td class="message-body">{{.Body}}</td><td>{{.Hops}}</td></tr>
-    {{else}}<tr><td colspan="4" class="muted">{{if .Query}}No messages match this filter.{{else}}No stored messages yet.{{end}}</td></tr>{{end}}
+  <div class="table-scroll"><table><thead><tr><th>Received</th><th>Sender</th><th>Message</th><th>Hops</th><th>Summary</th></tr></thead><tbody>
+    {{range .Messages}}<tr><td class="mono muted">{{.Time}}</td><td>{{.Sender}}</td><td class="message-body">{{.Body}}</td><td>{{.Hops}}</td><td>{{if .URL}}<a href="{{.URL}}" title="{{.URL}}">Open</a>{{else}}<span class="muted">—</span>{{end}}</td></tr>
+    {{else}}<tr><td colspan="5" class="muted">{{if .Query}}No messages match this filter.{{else}}No stored messages yet.{{end}}</td></tr>{{end}}
   </tbody></table></div>
   {{if .OlderURL}}<button type="button" class="text-button" hx-get="{{.OlderURL}}" hx-target="#channel-messages" hx-swap="outerHTML">Older messages</button>{{end}}
 </div>

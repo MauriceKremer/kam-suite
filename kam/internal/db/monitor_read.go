@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -20,13 +21,19 @@ type MonitorChannel struct {
 }
 
 type MonitorChannelMessage struct {
-	ID         int64
-	ReceivedAt time.Time
-	Sender     *string
-	Body       *string
-	HopCount   int
-	SNRDB      *float64
-	RSSIDBm    *int
+	ChannelName string
+	ID          int64
+	ReceivedAt  time.Time
+	Sender      *string
+	Body        *string
+	HopCount    int
+	// HopStations is the packet's per-hop path hashes in path order, hex
+	// encoded, as the group-text writer stored them. Empty when none.
+	HopStations []string
+	// ShareCode is the short content-derived token, empty on legacy rows.
+	ShareCode string
+	SNRDB     *float64
+	RSSIDBm   *int
 }
 
 type MonitorChannelPage struct {
@@ -149,6 +156,100 @@ FROM adverts ORDER BY received_at DESC, id DESC LIMIT ?`, limit+1)
 	return page, nil
 }
 
+// scanChannelMessage reads one group-text row in the column order shared by
+// ListChannelMessages and GetChannelMessage.
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanChannelMessage(row rowScanner) (MonitorChannelMessage, error) {
+	var item MonitorChannelMessage
+	var sender, body sql.NullString
+	var received int64
+	var hopStations string
+	var snr sql.NullInt64
+	var rssi sql.NullInt64
+	if err := row.Scan(&item.ChannelName, &item.ID, &received, &sender, &body, &item.HopCount, &hopStations, &item.ShareCode, &snr, &rssi); err != nil {
+		return item, fmt.Errorf("scan channel message: %w", err)
+	}
+	item.ReceivedAt = time.Unix(received, 0).UTC()
+	if sender.Valid {
+		value := sender.String
+		item.Sender = &value
+	}
+	if body.Valid {
+		value := body.String
+		item.Body = &value
+	}
+	stations, err := decodeHopStations(hopStations)
+	if err != nil {
+		return item, err
+	}
+	item.HopStations = stations
+	if snr.Valid {
+		value := float64(snr.Int64) / 4
+		item.SNRDB = &value
+	}
+	if rssi.Valid {
+		value := int(rssi.Int64)
+		item.RSSIDBm = &value
+	}
+	return item, nil
+}
+
+// decodeHopStations decodes the stored JSON array of hex path hashes into a
+// non-nil slice, so the API always serves [] rather than null.
+func decodeHopStations(raw string) ([]string, error) {
+	stations := []string{}
+	if raw != "" {
+		if err := json.Unmarshal([]byte(raw), &stations); err != nil {
+			return nil, fmt.Errorf("decode hop stations: %w", err)
+		}
+	}
+	return stations, nil
+}
+
+// GetChannelMessage returns one stored group text by channel and id. The
+// boolean reports whether the row exists.
+func (p *Persistence) GetChannelMessage(ctx context.Context, channel string, id int64) (MonitorChannelMessage, bool, error) {
+	if strings.TrimSpace(channel) == "" {
+		return MonitorChannelMessage{}, false, fmt.Errorf("channel name is required")
+	}
+	if id <= 0 {
+		return MonitorChannelMessage{}, false, fmt.Errorf("message id must be positive")
+	}
+	row := p.db.QueryRowContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, snr_quarter_db, rssi_dbm
+FROM group_texts WHERE channel_name=? AND id=?`, channel, id)
+	item, err := scanChannelMessage(row)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return MonitorChannelMessage{}, false, nil
+		}
+		return MonitorChannelMessage{}, false, err
+	}
+	return item, true, nil
+}
+
+// GetChannelMessageByCode returns the newest stored group text with the given
+// share code. The channel name rides on the row because the caller only has the
+// code. Legacy rows (empty code) are never matched.
+func (p *Persistence) GetChannelMessageByCode(ctx context.Context, code string) (MonitorChannelMessage, bool, error) {
+	code = strings.TrimSpace(code)
+	if code == "" {
+		return MonitorChannelMessage{}, false, fmt.Errorf("share code is required")
+	}
+	row := p.db.QueryRowContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, snr_quarter_db, rssi_dbm
+FROM group_texts WHERE share_code=? AND share_code<>'' ORDER BY id DESC LIMIT 1`, code)
+	item, err := scanChannelMessage(row)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return MonitorChannelMessage{}, false, nil
+		}
+		return MonitorChannelMessage{}, false, err
+	}
+	return item, true, nil
+}
+
 // ListChannelMessages returns the newest matching page. beforeID is exclusive; q is a
 // case-insensitive plain substring, never a LIKE pattern.
 func (p *Persistence) ListChannelMessages(ctx context.Context, channel string, limit int, beforeID int64, q string) (MonitorChannelPage, error) {
@@ -162,7 +263,7 @@ func (p *Persistence) ListChannelMessages(ctx context.Context, channel string, l
 	if strings.TrimSpace(channel) == "" {
 		return page, fmt.Errorf("channel name is required")
 	}
-	rows, err := p.db.QueryContext(ctx, `SELECT id, received_at, sender, body, hop_count, snr_quarter_db, rssi_dbm
+	rows, err := p.db.QueryContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, snr_quarter_db, rssi_dbm
 FROM group_texts
 WHERE channel_name=? AND (?=0 OR id<?)
 AND (?='' OR instr(lower(coalesce(sender,'') || ' ' || coalesce(body,'')),lower(?))>0)
@@ -172,30 +273,9 @@ ORDER BY id DESC LIMIT ?`, channel, beforeID, beforeID, q, q, limit+1)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var item MonitorChannelMessage
-		var sender, body sql.NullString
-		var received int64
-		var snr sql.NullInt64
-		var rssi sql.NullInt64
-		if err := rows.Scan(&item.ID, &received, &sender, &body, &item.HopCount, &snr, &rssi); err != nil {
-			return page, fmt.Errorf("scan channel message: %w", err)
-		}
-		item.ReceivedAt = time.Unix(received, 0).UTC()
-		if sender.Valid {
-			value := sender.String
-			item.Sender = &value
-		}
-		if body.Valid {
-			value := body.String
-			item.Body = &value
-		}
-		if snr.Valid {
-			value := float64(snr.Int64) / 4
-			item.SNRDB = &value
-		}
-		if rssi.Valid {
-			value := int(rssi.Int64)
-			item.RSSIDBm = &value
+		item, err := scanChannelMessage(rows)
+		if err != nil {
+			return page, err
 		}
 		page.Messages = append(page.Messages, item)
 	}

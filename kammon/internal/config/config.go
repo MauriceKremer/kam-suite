@@ -76,7 +76,11 @@ type Location struct {
 }
 
 type Config struct {
-	Listen             string    `yaml:"listen"`
+	Listen string `yaml:"listen"`
+	// HostAddress is the public base URL of this monitor, used to render the
+	// shareable message-summary links (MON-MS-7). Empty means links are not
+	// rendered; the summary page itself still works by its relative path.
+	HostAddress        string    `yaml:"hostaddress"`
 	KamMonitorURL      string    `yaml:"kam_monitor_url"`
 	Poll               Poll      `yaml:"poll"`
 	Freshness          Freshness `yaml:"freshness"`
@@ -109,6 +113,7 @@ func defaults() Config {
 func Demo() Config {
 	cfg := defaults()
 	cfg.Listen = "127.0.0.1:8080"
+	cfg.HostAddress = "http://127.0.0.1:8080"
 	cfg.ViewerTextChannels = []string{"#public"}
 	latitude, longitude := 52.7792, 6.9069 // Emmen
 	cfg.Location = &Location{Latitude: &latitude, Longitude: &longitude}
@@ -145,6 +150,15 @@ func (c *Config) normalize() error {
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			return fmt.Errorf("%s must be an http or https URL, got %q", raw.name, raw.value)
 		}
+	}
+	// hostaddress is optional, but when set it must be a plain base URL; a
+	// trailing slash is removed so links are built as "{base}/{code}".
+	if c.HostAddress != "" {
+		u, err := url.Parse(c.HostAddress)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+			return fmt.Errorf("hostaddress must be an http or https URL without a query or fragment, got %q", c.HostAddress)
+		}
+		c.HostAddress = strings.TrimRight(c.HostAddress, "/")
 	}
 	if c.SessionIdleHours < 1 {
 		return errors.New("session_idle_hours must be at least 1")

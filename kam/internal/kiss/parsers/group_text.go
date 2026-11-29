@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"crypto/aes"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"hash"
 	"log/slog"
 	"strings"
 	"sync"
@@ -63,6 +65,11 @@ type GroupTextMessage struct {
 	// packet's path hash size code). Populated by the router.
 	HopStations [][]byte
 
+	// ShareCode is a short, stable token derived from the message content and
+	// its path. The router sets it before the message is persisted, so a
+	// Starlark script and the stored row agree before SQLite assigns an id.
+	ShareCode string
+
 	// HasRxMeta reports whether the modem emitted an RxMeta (0xF9) frame for
 	// this packet. When false, SNR/RSSI are zero and should be treated as
 	// absent rather than measured-zero.
@@ -74,6 +81,38 @@ type GroupTextMessage struct {
 
 	// RSSI is the RxMeta RSSI in dBm (signed). Populated by the router.
 	RSSI int
+}
+
+// ShareCode derives a short, stable token from a group text's identity: its
+// channel, sender, body, timestamp and path. It is computed at parse time so the
+// persisted row and the Starlark message carry the same value before the database
+// assigns an id. It is not a secret or a security token.
+func ShareCode(msg GroupTextMessage) string {
+	h := sha256.New()
+	writeShareField(h, msg.ChannelName)
+	writeShareField(h, msg.Sender)
+	writeShareField(h, msg.Body)
+	var stamp [8]byte
+	binary.BigEndian.PutUint64(stamp[:], uint64(msg.Timestamp.Unix()))
+	_, _ = h.Write(stamp[:])
+	var count [4]byte
+	binary.BigEndian.PutUint32(count[:], uint32(len(msg.HopStations)))
+	_, _ = h.Write(count[:])
+	for _, station := range msg.HopStations {
+		writeShareField(h, string(station))
+	}
+	writeShareField(h, string(msg.PublicKeyPrefix))
+	// Eight bytes give an 11-character base64url token. At the bounded history
+	// KAM keeps, a collision is vanishingly unlikely; two byte-identical
+	// messages legitimately share a code.
+	return base64.RawURLEncoding.EncodeToString(h.Sum(nil)[:8])
+}
+
+func writeShareField(h hash.Hash, value string) {
+	var length [4]byte
+	binary.BigEndian.PutUint32(length[:], uint32(len(value)))
+	_, _ = h.Write(length[:])
+	_, _ = h.Write([]byte(value))
 }
 
 // PublicChannelHash returns the channel hash for the currently configured public secret.

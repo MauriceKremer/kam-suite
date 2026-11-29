@@ -1,6 +1,11 @@
 version: 1
 node_name: "KAM"
 db_path: "kam.db"
+
+# Base URL of the public message-summary pages, used to build the share_url a
+# Starlark script may put in a reply. Optional; leave it out to send no links.
+# Keep it equal to hostaddress in kammon.yml (kamstack does this for a pair).
+# public_url: "https://mon.example.org"
 radio:
   port: "/dev/cu.usbserial-0001"
   baud: 115200

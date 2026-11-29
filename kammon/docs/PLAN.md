@@ -74,6 +74,12 @@ Status legend: `[x]` done in this scaffold, `[ ]` open.
 - [x] Read KAM's script journal (`GET /scripts/{id}/journal`, `GET /scripts/{id}/journal/{fingerprint}`) and match recorded fingerprints to it (MON-AT-26, D63)
 - [x] Link a known fingerprint from the audit trail to a read-only journalled revision, bounded and degrading when KAM is away (MON-AT-27..29)
 
+## Slice 11: Message summary
+
+- [x] KAM exposes `hop_stations`, a content-derived `share_code` and `GET /v1/messages/{code}`; `public_url` in `kam.yml` and the Starlark `message["share_url"]` field (API-MS-1..3, API-AU-6); legacy `group_texts` tables gain the column on open
+- [x] Short `/{code}` summary page: message details, route map, intermediate nodes, and direction/distance between located nodes only; unlocated nodes are listed and skipped; `hostaddress` renders the share link (MON-MS-1..10)
+- [x] Each Channels row links to its message's summary page (MON-MS-11)
+
 ## Slice 4b: Manuals
 
 Removed (D23, 2026-10-18): the manuals, their public `/manuals/` route and the sidebar Help section left the interface; the app sidebar carries only its navigation list (one plain list, D26), and the pinned copies of KAM's manuals went with them.

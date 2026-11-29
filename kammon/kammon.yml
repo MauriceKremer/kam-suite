@@ -2,6 +2,11 @@ listen: ":8080"
 kam_monitor_url: "http://127.0.0.1:8766"
 session_idle_hours: 8
 
+# The public base URL of this monitor, used to render shareable message-summary
+# links as {hostaddress}/{code}. Optional: leave it out and the summary pages
+# still work by their relative path, but no absolute share link is shown.
+# hostaddress: https://mon.example.org
+
 # Where the audit trail is written: an append-only record of administrator changes and
 # sign-ins. Default is kammon.audit.jsonl next to this file. The page can only read it.
 # audit_file: kammon.audit.jsonl

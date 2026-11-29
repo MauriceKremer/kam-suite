@@ -1,0 +1,67 @@
+{{define "content"}}{{template "message-live" .Content}}{{end}}
+
+{{define "message-live"}}<div id="message-live"{{if .LiveURL}} hx-get="{{.LiveURL}}" hx-trigger="load delay:1s, every 2s" hx-swap="outerHTML"{{end}}>
+{{template "message-page" .}}
+</div>{{end}}
+
+{{define "message-page"}}
+<section class="resource-detail" aria-label="Message summary">
+  {{if .Loading}}
+  <p class="muted">{{.Note}}</p>
+  {{else if .NotFound}}
+  <p class="muted">{{.Note}}</p>
+  {{else}}
+  <div class="section-head">
+    <div>
+      <h2>{{.Sender}} on {{.Channel}}</h2>
+      <p class="small muted">{{.Received}} · {{.Hops}} hop{{if ne .Hops 1}}s{{end}}</p>
+    </div>
+  </div>
+  {{if .ShareLink}}
+  <p class="small">Share link: <a href="{{.ShareLink}}">{{.ShareLink}}</a></p>
+  {{else}}
+  <p class="small muted">Set <code>hostaddress</code> in kammon.yml to show a shareable link.</p>
+  {{end}}
+  {{if .Note}}<p class="small muted">{{.Note}}</p>{{end}}
+  <p class="message-body">{{.Body}}</p>
+
+  <section class="section">
+    <div class="section-head"><div><h3>Route</h3></div></div>
+    {{if .HasMap}}
+    <div class="advert-map-box">
+      <div class="advert-map" id="message-map" role="region" aria-label="Route map: the message's path through located nodes" data-geojson="{{.GeoJSON}}"></div>
+      <div class="map-attribution">© <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+      <p class="map-offline small" data-map-offline hidden>Basemap unavailable: OpenFreeMap's tiles could not load. The route is drawn from KAMmon's own store.</p>
+    </div>
+    {{end}}
+    <p class="small muted">{{.MapNote}}</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><h3>Nodes</h3><p class="small muted">In travel order, from the sender's first relay to your node.</p></div></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>#</th><th>Node</th><th>Position</th></tr></thead>
+      <tbody>
+        {{range .Nodes}}<tr><td class="mono muted">{{.Number}}</td><td>{{.Name}}{{if .Base}} <span class="small muted">(base)</span>{{end}}</td><td>{{if .Located}}{{.Position}}{{else}}<span class="muted">No position</span>{{end}}</td></tr>{{else}}<tr><td colspan="3" class="muted">No intermediate nodes were recorded for this message.</td></tr>{{end}}
+      </tbody>
+    </table></div>
+  </section>
+
+  {{if .Legs}}
+  <section class="section">
+    <div class="section-head"><div><h3>Direction and distance</h3><p class="small muted">Measured only between consecutive nodes that advertised a position.</p></div></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>From</th><th>To</th><th>Distance</th><th>Direction</th></tr></thead>
+      <tbody>
+        {{range .Legs}}<tr><td>{{.From}}</td><td>{{.To}}</td><td class="mono">{{.Distance}}</td><td>{{.Direction}}</td></tr>{{end}}
+      </tbody>
+    </table></div>
+  </section>
+  {{else}}
+  <p class="small muted">Not enough positioned nodes to measure distance and direction.</p>
+  {{end}}
+
+  <p class="small muted">The path follows the packet's hop hashes through nodes that advertised a position. Hop hashes can collide, so the path is probable, not proven. Nodes without a position are listed but not measured. Positions are what each node advertised, not verified.</p>
+  {{end}}
+</section>
+{{end}}
