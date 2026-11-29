@@ -4,10 +4,18 @@ Goal: a Pi user gets a running, service-managed KAM + KAMmon from one command, a
 current with one more. Artifacts live on GitHub Releases in the existing repositories; a small
 third binary (`kamstack`) owns setup, USB discovery, service control, doctor and update.
 
+> **Monorepo note (2026-11-29).** KAM, KAMmon and kamstack now live in the
+> `kam-suite` repository as three modules (see [AGENTS.md](../../AGENTS.md) and
+> [docs/RELEASING.md](../../docs/RELEASING.md)). Paths such as `../kam/...`
+> below describe the pre-consolidation layout; the current equivalents are
+> `kam/...` and `kammon/...` from the repository root. One tag now versions the
+> pair, so `stack.yml` and `KAM_COMMIT` are gone (MONO-03 in
+> [docs/DECISIONS.md](../../docs/DECISIONS.md)).
+
 Status legend: `[x]` done, `[ ]` open. Requirement ids are local to this plan (`DST-n`) so they
 can be cited in commits; they are not new product requirements for KAM or KAMmon.
 
-Principles this plan must not break (see [agent.md](../../agent.md)):
+Principles this plan must not break (see [AGENTS.md](../../AGENTS.md)):
 
 - KAM never mentions KAMmon. The pair only exists in `kamstack`, a separate module and repo.
 - KAM and KAMmon stay standalone Go modules with one static binary each, and this plan adds no
@@ -35,7 +43,7 @@ Nothing can be downloaded until the binaries can say which version they are.
       are the files a user receives; no other files are packaged.
       KAMmon had no `LICENSE`; it now matches KAM's MIT license. The archive contents are fixed
       by DST-9/DST-13: binary, default config, `LICENSE`, `README.md` — nothing else.
-- [x] **DST-5** Root `agent.md`: add the coming `kamstack` repo (the third binary) and a pointer
+- [x] **DST-5** Root `AGENTS.md`: add the coming `kamstack` module (the third binary) and a pointer
       to this plan.
 - [x] **DST-6** Agree the stack version scheme: one number for the pair (`v0.7.0`), each component
       tagged with the same number in its own repo. Documented in `docs/DECISIONS.md` (D2).
@@ -47,10 +55,8 @@ a tagged build prints the tag.
 
 ## Phase 1 — Release artifacts for `kam`
 
-- [x] **DST-7** `../kam/.github/workflows/release.yml`, triggered on `v*` tags:
-      job `verify` (the existing CI steps: gofmt, vet, build, `go test -race`) → job `release`
-      (`needs: verify`, `permissions: contents: write`).
-      Implemented as `verify` → matrix `build` → `release` (`needs: build`).
+- [x] **DST-7** The release workflow (now the root `.github/workflows/release.yml`), triggered
+      on `v*` tags: job `verify` (gofmt, vet, build, `go test -race`) → publish.
 - [x] **DST-8** Build matrix: `linux/arm64`, `linux/armv7` (`GOARM=7`, 32-bit Pi OS),
       `linux/amd64` (x86 testers, VPS). `CGO_ENABLED=0` (modernc SQLite is pure Go).
       `-ldflags "-s -w -X main.version=$TAG"`.
@@ -73,12 +79,11 @@ amd64 archive runs `kam version` → `0.7.0`. Nothing else in KAM changes.
 Same shape, deliberately duplicated rather than shared: two repos do not get a reusable-workflow
 dependency for ~40 lines of YAML.
 
-- [x] **DST-12** `../kammon/.github/workflows/release.yml` mirroring DST-7..11,
-      `kammon_<version>_linux_<arch>.tar.gz` containing `kammon`, `kammon.yml` (the default
-      config), `LICENSE`, `README.md`. The amd64 smoke check runs `kammon -version`.
-- [x] **DST-13** Release notes state the KAM version KAMmon is built against
-      (`../kammon/docs/kam-api/KAM_COMMIT`) — that is the compatibility statement the matched pair relies on.
-      Notes are generated with the API, then prefixed with `KAM @<short> (base commit <sha>)`.
+- [x] **DST-12** The same release workflow builds `kammon_<version>_linux_<arch>.tar.gz`
+      containing `kammon`, `kammon.yml` (the default config), `LICENSE`, `README.md`. The amd64
+      smoke check runs `kammon -version`.
+- [x] **DST-13** Release notes name the version of the pair. The monorepo tag is the
+      compatibility statement: KAM and KAMmon always come from the same commit (MONO-02).
 
 **Done when:** tag `v0.7.0` in kammon produces the same artifact set and its notes name the KAM
 contract commit.
@@ -168,16 +173,14 @@ a complete, readable report.
 
 The updater is the only place that knows both components together.
 
-- [x] **DST-24** `stack.yml` in the `kamstack` repo pins the pair: `kam: v0.7.0`,
-      `kammon: v0.7.0` (plus `contract_commit` for humans).
-      `internal/stack` loads and validates it (both tags must name the same version).
-- [x] **DST-25** `kamstack` release workflow (tag in the `kamstack` repo): read `stack.yml`, verify
-      each pinned component release and its `SHA256SUMS` exist, and generate `manifest.json`
-      (version, per-target URLs and checksums) attached to the `kamstack` release together with
-      the `kamstack` binaries. Fail loudly if a pinned tag is missing.
-      `tools/manifest` fetches both releases through the GitHub API; the workflow builds the three
-      `kamstack_<version>_linux_<arch>.tar.gz` archives and attaches `SHA256SUMS` and
-      `manifest.json`. Manifest shape is decision D10.
+- [x] **DST-24** ~~`stack.yml` in the `kamstack` repo pins the pair~~ (removed; the monorepo tag
+      now guarantees the pair, MONO-03). `internal/stack` validates the archives and checksums it
+      receives from one release.
+- [x] **DST-25** Root release workflow (tag in `kam-suite`): build all three binaries, then verify
+      every component archive and its `SHA256SUMS` exists and generate `manifest.json` (version,
+      per-target URLs and checksums) attached to the same release. Fail loudly if an archive or
+      checksum is missing. `tools/manifest` reads the archives GoReleaser produced in `dist/` and
+      builds the URLs from the release tag. Manifest shape is decision D10.
 - [x] **DST-26** `kamstack update --check`: fetch the manifest, compare with installed versions,
       print `installed / available`, exit `0` when current and `2` when outdated (cron-friendly).
       Implemented in `update.go`; the manifest URL can be overridden with `--manifest-url`.
@@ -210,8 +213,8 @@ broken binary triggers a rollback with the old version running again.
 
 ## Phase 5 — Bootstrap and documentation
 
-- [x] **DST-32** `install.sh` (in the `kamstack` repo, attached to its release):
-      `curl -fsSL https://github.com/<org>/kamstack/releases/latest/download/install.sh | sh` —
+- [x] **DST-32** `install.sh` (now `scripts/install.sh`, attached to the monorepo release):
+      `curl -fsSL https://github.com/<org>/kam-suite/releases/latest/download/install.sh | sh` —
       detect arch, download `kamstack` and `install.sh`'s checksum, install to
       `/opt/kamstack/bin`, then hand over to `sudo kamstack setup`. The script stays under ~40 lines.
       Written as `| sudo sh` because it installs into `/opt`; after setup it also runs

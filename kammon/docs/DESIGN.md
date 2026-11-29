@@ -1,7 +1,7 @@
 # KAMmon Design
 
 **Status:** Design pattern taken from the clickable prototype [prototype/kammon-prototype.html](../prototype/kammon-prototype.html). The prototype uses sample data only and is thrown away after the build.
-**Scope:** How KAMmon looks, how it is built, and how it behaves. What each page must do is in the files in [requirements/](requirements/). What KAM must offer is in [docs/kam-api/FeatureKamApi.md](kam-api/FeatureKamApi.md).
+**Scope:** How KAMmon looks, how it is built, and how it behaves. What each page must do is in the files in [requirements/](requirements/). What KAM must offer is in [docs/kam-api/FeatureKamApi.md](../../docs/kam-api/FeatureKamApi.md).
 
 ## 1. Purpose
 
@@ -418,4 +418,4 @@ viewer_text_channels: ["#public"]
 | [requirements/Access.md](requirements/Access.md) | Login, roles, visibility |
 | [requirements/ServerStats.md](requirements/ServerStats.md) | The sidebar's server statistics block (D33) |
 | [requirements/DataStore.md](requirements/DataStore.md) | In-memory store and poller |
-| [docs/kam-api/FeatureKamApi.md](kam-api/FeatureKamApi.md) | KAM side: the REST API KAMmon needs |
+| [docs/kam-api/FeatureKamApi.md](../../docs/kam-api/FeatureKamApi.md) | KAM side: the REST API KAMmon needs |

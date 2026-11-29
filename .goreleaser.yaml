@@ -1,0 +1,83 @@
+version: 2
+
+project_name: kam-suite
+
+before:
+  hooks:
+    # Stage the config files and licence used inside the archives.
+    - ./scripts/prepare-release.sh
+
+builds:
+  - id: kam
+    dir: kam
+    main: .
+    binary: kam
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64, arm]
+    goarm: [7]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  - id: kammon
+    dir: kammon
+    main: ./cmd/kammon
+    binary: kammon
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64, arm]
+    goarm: [7]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  - id: kamstack
+    dir: kamstack
+    main: .
+    binary: kamstack
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64, arm]
+    goarm: [7]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }} -X main.releaseRepo={{ envOrDefault "GITHUB_REPOSITORY" "MauriceKremer/kam-suite" }}
+
+archives:
+  - id: kam
+    ids: [kam]
+    formats: [tar.gz]
+    name_template: 'kam_{{ .Version }}_linux_{{ if eq .Arch "arm" }}armv7{{ else }}{{ .Arch }}{{ end }}'
+    files:
+      - src: .release/kam.yml
+        dst: kam.yml
+      - src: .release/LICENSE
+        dst: LICENSE
+      - src: kam/README.md
+        dst: README.md
+
+  - id: kammon
+    ids: [kammon]
+    formats: [tar.gz]
+    name_template: 'kammon_{{ .Version }}_linux_{{ if eq .Arch "arm" }}armv7{{ else }}{{ .Arch }}{{ end }}'
+    files:
+      - src: .release/kammon.yml
+        dst: kammon.yml
+      - src: .release/LICENSE
+        dst: LICENSE
+      - src: kammon/README.md
+        dst: README.md
+
+  - id: kamstack
+    ids: [kamstack]
+    formats: [tar.gz]
+    name_template: 'kamstack_{{ .Version }}_linux_{{ if eq .Arch "arm" }}armv7{{ else }}{{ .Arch }}{{ end }}'
+
+checksum:
+  name_template: SHA256SUMS
+  algorithm: sha256
+
+release:
+  extra_files:
+    - glob: scripts/install.sh

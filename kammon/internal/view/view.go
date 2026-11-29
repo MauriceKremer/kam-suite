@@ -89,7 +89,7 @@ var pages = []Page{
 	{Key: "audit", Title: "Audit trail", Path: "/audit", Icon: "scroll-text", Admin: true},
 	{Key: "automations", Title: "Automations", Path: "/automations", Icon: "workflow", Admin: true},
 	{Key: "modem", Title: "KISS modem", Path: "/modem", Icon: "cpu", Admin: true},
-	{Key: "manuals", Title: "Manuals", Path: "https://mauricekremer.github.io/kammon/", Icon: "arrow-up-right", External: true},
+	{Key: "manuals", Title: "Manuals", Path: "https://mauricekremer.github.io/kam-suite/", Icon: "arrow-up-right", External: true},
 }
 
 // Pages lists the sidebar entries a role may use (MON-AX-12). The manuals link (D38) is not a page: it lists with every role and has no route.

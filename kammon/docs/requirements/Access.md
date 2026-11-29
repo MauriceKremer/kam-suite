@@ -110,7 +110,7 @@ MON-AX-9 and MON-AX-10 (admin power on loopback requests only, and a view-only n
 
 ## 5. What KAMmon needs from KAM
 
-Nothing for authentication. KAM must keep its listener loopback-only and unauthenticated (`API-F-1`, `API-F-12` in [docs/kam-api/FeatureKamApi.md](../kam-api/FeatureKamApi.md)). KAM returns full data for every request; KAMmon decides what to show (`MON-AX-14`).
+Nothing for authentication. KAM must keep its listener loopback-only and unauthenticated (`API-F-1`, `API-F-12` in [docs/kam-api/FeatureKamApi.md](../../docs/kam-api/FeatureKamApi.md)). KAM returns full data for every request; KAMmon decides what to show (`MON-AX-14`).
 
 ## 6. Configuration
 

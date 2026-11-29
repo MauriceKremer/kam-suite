@@ -2,7 +2,7 @@
 
 MIT-licensed Go bridge for MeshCore KISS TNC / LoRa radios. Built to make MeshCore truly KickAss (KAM) by providing a robust, local brain for decoding, persistence, and automation.
 
-New to KAM or MeshCore? Start with the [KAM manual](manuals/KAM.html) for
+New to KAM or MeshCore? Start with the [KAM manual](../docs/manuals/KAM.html) for
 purpose, design philosophy, radio-network basics, setup, and everyday operation.
 
 ## Status
@@ -17,7 +17,7 @@ change before the first `1.0.0`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](../LICENSE).
 
 ## Philosophy & Intent
 
@@ -51,8 +51,8 @@ go install kam.bytecoder.nl@latest
 ### Install on a Raspberry Pi
 
 For a service-managed install of KAM together with its web monitor, use
-[kamstack](https://github.com/MauriceKremer/kamstack):
-`curl -fsSL https://github.com/MauriceKremer/kamstack/releases/latest/download/install.sh | sudo sh`
+[kamstack](https://github.com/MauriceKremer/kam-suite):
+`curl -fsSL https://github.com/MauriceKremer/kam-suite/releases/latest/download/install.sh | sudo sh`
 writes the systemd unit and configs, installs the matched pair, and keeps it
 updated. The manual steps below stay the way to run KAM on its own.
 
@@ -206,7 +206,7 @@ restarting KAM loses the ring. A radio change through `PUT /v1/modem/radio`
 may take about 15 s (and rewrites `kam.yml`, dropping comments just like
 `kam channel upsert`); its `?preview=true` form answers instantly. Endpoint
 parameters and responses are documented
-in [`docs/APIdetails.md`](docs/APIdetails.md); see also [the KAM API manual](manuals/FeatureKamApi.html)
+in [`docs/APIdetails.md`](docs/APIdetails.md); see also [the KAM API manual](../docs/manuals/FeatureMonitorApi.html)
 and [the contract](docs/FeatureKamApi.md).
 
 ## Automation (Starlark scripts)
@@ -263,7 +263,7 @@ jq -n --rawfile source docs/examples/echo.star '{script: {id: "echo", name: "ech
 
 ## Room servers
 
-KAM can host one or more MeshCore **room servers**: bulletin boards that stock MeshCore apps and radios can find, log in to, post in, and receive pushed posts from. Requirements, decisions and the places where KAM differs from the reference firmware are in [`docs/FeatureRoomServer.md`](docs/FeatureRoomServer.md); the [room server manual](manuals/FeatureRoomServer.html) is the beginner-friendly version.
+KAM can host one or more MeshCore **room servers**: bulletin boards that stock MeshCore apps and radios can find, log in to, post in, and receive pushed posts from. Requirements, decisions and the places where KAM differs from the reference firmware are in [`docs/FeatureRoomServer.md`](docs/FeatureRoomServer.md); the [room server manual](../docs/manuals/FeatureRoomServer.html) is the beginner-friendly version.
 
 Add a `rooms:` list (and optionally a `mesh:` block) to `kam.yml` and restart KAM; room settings are read at start-up only.
 

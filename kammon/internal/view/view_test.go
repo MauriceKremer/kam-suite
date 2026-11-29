@@ -61,7 +61,7 @@ func TestManualsLinkOpenToEveryRole(t *testing.T) {
 				continue
 			}
 			got = true
-			if !p.External || p.Admin || p.Path != "https://mauricekremer.github.io/kammon/" {
+			if !p.External || p.Admin || p.Path != "https://mauricekremer.github.io/kam-suite/" {
 				t.Errorf("the manuals entry is not the external link: %+v", p)
 			}
 		}

@@ -21,7 +21,7 @@ import (
 
 // releaseRepo is the kamstack repository whose latest manifest update reads.
 // The release build overrides it with -X main.releaseRepo=<owner/repo>.
-var releaseRepo = "MauriceKremer/kamstack"
+var releaseRepo = "MauriceKremer/kam-suite"
 
 const (
 	updatePollInterval   = 500 * time.Millisecond

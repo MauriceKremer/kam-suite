@@ -1,0 +1,114 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# One ordered run per tag: verify, build, package, then publish one release.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache: true
+
+      - name: Verify gofmt
+        run: |
+          unformatted=$(gofmt -l kam kammon kamstack)
+          if [ -n "$unformatted" ]; then
+            echo "::error::Files not formatted with gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./kam/... ./kammon/... ./kamstack/...
+
+      - name: go test
+        run: go test -race ./kam/... ./kammon/... ./kamstack/...
+
+      # GoReleaser builds all three binaries for linux/amd64, arm64 and armv7,
+      # writes the component archives, SHA256SUMS and the release itself.
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Prove the amd64 archives run, not just that they built.
+      - name: Smoke check the amd64 archives
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          check() {
+            name="$1"
+            arg="$2"
+            rm -rf smoke
+            mkdir -p smoke
+            tar -C smoke -xzf "dist/${name}_${version}_linux_amd64.tar.gz"
+            binary="$(find smoke -type f -name "$name" | head -n 1)"
+            chmod +x "$binary"
+            got="$("$binary" "$arg" | head -n 1)"
+            echo "$got"
+            test "$got" = "$name $version linux/amd64"
+          }
+          check kam version
+          check kammon -version
+          check kamstack version
+
+      # Stable asset names let install.sh bootstrap from /releases/latest
+      # without knowing the version to build an archive name from.
+      - name: Prepare install assets
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for arch in amd64 arm64 armv7; do
+            rm -rf stage
+            mkdir -p stage
+            tar -xzf "dist/kamstack_${version}_linux_${arch}.tar.gz" -C stage
+            binary="$(find stage -type f -name kamstack | head -n 1)"
+            cp "$binary" "dist/kamstack_linux_${arch}"
+          done
+          rm -rf stage
+          cp scripts/install.sh dist/install.sh
+          cd dist
+          sha256sum *.tar.gz kamstack_linux_amd64 kamstack_linux_arm64 kamstack_linux_armv7 install.sh > SHA256SUMS
+          cat SHA256SUMS
+
+      # One tag guarantees the matched pair, so the manifest's kam and kammon
+      # archives come from this same release (PLAN.md DST-25).
+      - name: Generate manifest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          go run ./kamstack/tools/manifest \
+            -dist dist \
+            -out dist/manifest.json \
+            -tag "${GITHUB_REF_NAME}" \
+            -repo "${GITHUB_REPOSITORY}"
+
+      - name: Upload install assets and manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" \
+            dist/kamstack_linux_amd64 dist/kamstack_linux_arm64 dist/kamstack_linux_armv7 \
+            dist/manifest.json dist/SHA256SUMS dist/install.sh \
+            --clobber

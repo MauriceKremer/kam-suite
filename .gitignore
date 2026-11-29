@@ -1,0 +1,37 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Local agent tooling and worktrees
+.agents/
+.worktrees/
+.playwright-cli/
+skills-lock.json
+
+# Built binaries (the component source directories stay tracked)
+/kam/kam
+/kam/kam-arm64
+/kam/kam.bytecoder.nl
+/kammon/kammon
+/kammon/kammon-arm64
+/kammon/kammon.bytecoder.nl
+/kamstack/kamstack
+/kamstack/kamstack.bytecoder.nl
+
+# Build and release output
+/dist/
+/.release/
+
+# SQLite databases and WAL files
+*.db
+*.db-shm
+*.db-wal
+*.prev
+
+# Room identity keys and other local secrets
+/kam/rooms/
+*.key
+
+# Local configuration overrides
+/kammon/kammon.local.yml
+*.test

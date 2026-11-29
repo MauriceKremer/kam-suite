@@ -1,7 +1,7 @@
 # KAMmon Requirements: Channels Page
 
 **Status:** Phase 2 page implemented; event-derived details and on-demand text caching are covered by `internal/web` and `internal/store` tests.
-**Scope:** Monitoring the channels KAM is configured to decode: how active each one is, and what was said on it. Design: [DESIGN.md](../DESIGN.md) §4.2 (master-detail). KAM side: [docs/kam-api/FeatureKamApi.md](../kam-api/FeatureKamApi.md) §7.2.
+**Scope:** Monitoring the channels KAM is configured to decode: how active each one is, and what was said on it. Design: [DESIGN.md](../DESIGN.md) §4.2 (master-detail). KAM side: [docs/kam-api/FeatureKamApi.md](../../docs/kam-api/FeatureKamApi.md) §7.2.
 
 ## 1. Summary
 

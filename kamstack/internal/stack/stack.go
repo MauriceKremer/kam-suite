@@ -1,59 +1,17 @@
-// Package stack reads the pinned pair in stack.yml and turns verified release
-// assets into the manifest kamstack installs from (PLAN.md DST-24, DST-25).
+// Package stack turns verified release assets into the manifest kamstack
+// installs from (PLAN.md DST-24, DST-25). The monorepo tags kam, kammon and
+// kamstack together, so one tag already guarantees a matched pair.
 package stack
 
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"sort"
 	"strings"
-
-	"gopkg.in/yaml.v3"
 )
 
 // Targets are the platforms every component release ships.
 var Targets = []string{"linux/arm64", "linux/armv7", "linux/amd64"}
-
-// Stack is the matched pair pinned by this kamstack release.
-type Stack struct {
-	Kam            string `yaml:"kam"`
-	Kammon         string `yaml:"kammon"`
-	ContractCommit string `yaml:"contract_commit"`
-}
-
-// Load reads stack.yml.
-func Load(path string) (Stack, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return Stack{}, err
-	}
-	var pin Stack
-	if err := yaml.Unmarshal(raw, &pin); err != nil {
-		return Stack{}, fmt.Errorf("%s: %w", path, err)
-	}
-	if err := pin.Validate(); err != nil {
-		return Stack{}, fmt.Errorf("%s: %w", path, err)
-	}
-	return pin, nil
-}
-
-// Validate enforces the one-number rule: both components carry the same tag.
-func (s Stack) Validate() error {
-	if s.Kam == "" || s.Kammon == "" {
-		return fmt.Errorf("stack.yml must pin both kam and kammon")
-	}
-	if strings.TrimPrefix(s.Kam, "v") != strings.TrimPrefix(s.Kammon, "v") {
-		return fmt.Errorf("kam %s and kammon %s are not the same version", s.Kam, s.Kammon)
-	}
-	return nil
-}
-
-// Version is the pinned version without the leading v, matching what
-// `kam version` and `kammon -version` print.
-func (s Stack) Version() string {
-	return strings.TrimPrefix(s.Kam, "v")
-}
 
 // Release is what the release workflow verified about one component release.
 type Release struct {
@@ -70,27 +28,27 @@ type Manifest struct {
 	Kammon  Component `json:"kammon"`
 }
 
+// Component is one installed binary and the archive for every target.
 type Component struct {
 	Version string            `json:"version"`
 	Targets map[string]Target `json:"targets"`
 }
 
+// Target is one downloadable archive and its SHA-256.
 type Target struct {
 	URL    string `json:"url"`
 	SHA256 string `json:"sha256"`
 }
 
 // BuildManifest checks that every expected archive and checksum is present,
-// then assembles the manifest. version is the kamstack release version.
-func BuildManifest(version string, pin Stack, kam, kammon Release) (Manifest, error) {
-	if err := pin.Validate(); err != nil {
-		return Manifest{}, err
-	}
-	kamComponent, err := component("kam", pin.Kam, kam)
+// then assembles the manifest. version is the monorepo release version without
+// the leading v; both components carry it.
+func BuildManifest(version string, kam, kammon Release) (Manifest, error) {
+	kamComponent, err := component("kam", version, kam)
 	if err != nil {
 		return Manifest{}, err
 	}
-	kammonComponent, err := component("kammon", pin.Kammon, kammon)
+	kammonComponent, err := component("kammon", version, kammon)
 	if err != nil {
 		return Manifest{}, err
 	}
@@ -101,11 +59,11 @@ func BuildManifest(version string, pin Stack, kam, kammon Release) (Manifest, er
 	}, nil
 }
 
-func component(name, tag string, release Release) (Component, error) {
+func component(name, version string, release Release) (Component, error) {
+	tag := "v" + version
 	if release.Tag != "" && release.Tag != tag {
-		return Component{}, fmt.Errorf("%s release is %s, stack.yml pins %s", name, release.Tag, tag)
+		return Component{}, fmt.Errorf("%s release is %s, expected %s", name, release.Tag, tag)
 	}
-	version := strings.TrimPrefix(tag, "v")
 	result := Component{Version: version, Targets: map[string]Target{}}
 	var missing []string
 	for _, target := range Targets {
@@ -140,7 +98,7 @@ func ParseManifest(raw []byte) (Manifest, error) {
 	return manifest, nil
 }
 
-// AssetName is the archive name the component release workflows publish.
+// AssetName is the archive name the release workflow publishes.
 func AssetName(component, version, target string) string {
 	arch := strings.TrimPrefix(target, "linux/")
 	return fmt.Sprintf("%s_%s_linux_%s.tar.gz", component, version, arch)

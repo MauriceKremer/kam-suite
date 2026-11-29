@@ -18,7 +18,7 @@ You need Raspberry Pi OS (or another systemd Linux) and a MeshCore-compatible
 radio plugged in over USB. Run as root:
 
 ```sh
-curl -fsSL https://github.com/MauriceKremer/kamstack/releases/latest/download/install.sh | sudo sh
+curl -fsSL https://github.com/MauriceKremer/kam-suite/releases/latest/download/install.sh | sudo sh
 ```
 
 The script picks the right architecture, verifies the SHA-256 of the download,
@@ -127,65 +127,43 @@ There are two independent deploys.
 
 ### Manuals and other docs
 
-`kam` and `kammon` both have GitHub Pages enabled on `main` → `/docs`. Merge a
-docs or manual change to `main` and Pages rebuilds; no tag and no Pi update is
-involved. Release archives contain only the binary, the default config,
+Files under the repository's `docs/` are published to GitHub Pages on a push to
+`main`. Merge a docs or manual change and Pages rebuilds; no tag and no Pi update
+is involved. Release archives contain only the binary, the default config,
 `LICENSE` and `README.md`, so manuals never ship inside a binary release.
 
 ### A binary release
 
-On a checkout with `kam/`, `kammon/` and `kamstack/` as siblings, run:
+One tag builds all three binaries from the `kam-suite` repository:
 
 ```sh
-./scripts/release.sh          # asks for the version
-./scripts/release.sh 0.8.0    # or pass it
+./scripts/release.sh 0.9.0    # asks if you omit the version
 ```
 
-It checks that each repo is clean on `main`, tags `kam` and `kammon`, waits for
-their releases, updates the pins in `stack.yml`, and then tags `kamstack`. The
-steps below are what the script performs by hand.
+Or by hand:
 
-A release is three tags and one update on each Pi. Order matters: both component
-releases must exist before `kamstack` is tagged, because the manifest step
-verifies them and fails loudly otherwise. Use one version number for the pair.
+```sh
+git tag -a v0.9.0 -m "kam-suite v0.9.0"
+git push origin v0.9.0
+```
 
-1. **KAM** — merge to `main`, let CI pass, then tag and push:
+The root release workflow verifies the workspace, runs GoReleaser for
+`linux/amd64`, `linux/arm64` and `linux/armv7`, smoke-checks the amd64 archives,
+creates the stable `kamstack_linux_<arch>` assets, generates `manifest.json` and
+`SHA256SUMS`, and publishes one GitHub release containing `kam`, `kammon` and
+`kamstack`.
 
-   ```sh
-   git tag -a v0.8.0 -m "kamstack v0.8.0"
-   git push origin v0.8.0
-   ```
+Deploy on each Pi:
 
-   The workflow verifies the build, cross-compiles arm64/armv7/amd64, and
-   publishes `kam_<version>_linux_<arch>.tar.gz` plus `SHA256SUMS`.
+```sh
+sudo kamstack update --check   # exit 0 current, 2 outdated
+sudo kamstack update           # backup, stop, swap, start, health check, rollback
+```
 
-2. **KAMmon** — the same tag number, the same steps. Its release notes also
-   name the KAM API contract commit (`docs/kam-api/KAM_COMMIT`).
+A fresh machine uses `install.sh` from the new release instead.
 
-3. **kamstack** — update `stack.yml` to pin the new tags and refresh
-   `contract_commit` from `kammon/docs/kam-api/KAM_COMMIT`, merge that change to
-   `main`, then tag the same number:
-
-   ```sh
-   git tag -a v0.8.0 -m "kamstack v0.8.0"
-   git push origin v0.8.0
-   ```
-
-   The workflow verifies both component releases and their checksums, then
-   publishes the `kamstack` archives, the stable `kamstack_linux_<arch>` assets
-   and `install.sh` used by the bootstrap script, `SHA256SUMS`, and
-   `manifest.json`.
-
-4. **Deploy** — on each Pi:
-
-   ```sh
-   sudo kamstack update --check   # exit 0 current, 2 outdated
-   sudo kamstack update           # backup, stop, swap, start, health check, rollback
-   ```
-
-   A fresh machine uses the install script from the new release instead.
-
-Docs-only changes do not need tags or a Pi update.
+Docs-only changes do not need a tag or a Pi update. The full procedure is in
+[docs/RELEASING.md](../docs/RELEASING.md).
 
 ## Development
 
