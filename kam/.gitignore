@@ -1,0 +1,15 @@
+kam.bytecoder.nl
+/kam
+/kam-arm64
+.DS_Store
+*.db
+*.db-shm
+*.db-wal
+
+# Room identity keys (private; created next to the database)
+/rooms/
+*.key
+
+/.agents/skills
+/skills-lock.json
+.playwright-cli
