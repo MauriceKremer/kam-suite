@@ -26,6 +26,7 @@
   var SRC_LEGS = "adverts-spider-legs";
   var SRC_HOME = "adverts-home";
   var SRC_LINE = "adverts-base-line";
+  var SRC_ROUTE = "adverts-route-dots";
   var LYR_CLUSTERS = "advert-clusters";
   var LYR_CLUSTER_COUNT = "advert-cluster-count";
   var LYR_CLUSTERS_SILENT = "advert-clusters-silent";
@@ -36,7 +37,8 @@
   var LYR_SPIDER = "advert-spider-dots";
   var LYR_HOME = "advert-home";
   var LYR_LINE = "advert-base-line";
-  var CLICKABLE = [LYR_CLUSTERS, LYR_CLUSTERS_SILENT, LYR_DOTS, LYR_DOTS_SILENT, LYR_SPIDER];
+  var LYR_ROUTE = "advert-route-dots";
+  var CLICKABLE = [LYR_CLUSTERS, LYR_CLUSTERS_SILENT, LYR_DOTS, LYR_DOTS_SILENT, LYR_SPIDER, LYR_ROUTE];
 
   var initialised = new WeakSet();
   var lastView = null;   // the last camera, so the live refresh keeps the view
@@ -149,15 +151,31 @@
     return index;
   }
 
+  function featureByNumber(features) {
+    var index = {};
+    (features || []).forEach(function (feature) {
+      if (!feature || !feature.geometry) return;
+      var n = Number(feature.properties && feature.properties.number);
+      if (n) index[n] = feature;
+    });
+    return index;
+  }
+
   // routeByNumber maps a dot to the probable hop path the server resolved (D59): the sender, each
-  // located hop station in the advert's order, and the base. Radio text never rides this list.
+  // located hop station in the advert's order, and the base. Nodes names the row numbers on that
+  // path, so the map can show those dots and hide every other node while the line is drawn (D64).
+  // Radio text never rides this list.
   function routeByNumber(features) {
     var index = {};
     (features || []).forEach(function (feature) {
       var n = Number(feature && feature.properties && feature.properties.number);
       var route = feature && feature.properties && feature.properties.route;
+      var nodes = feature && feature.properties && feature.properties.routeNodes;
       if (!n || !Array.isArray(route) || route.length < 2) return;
-      index[n] = route;
+      index[n] = {
+        route: route,
+        nodes: Array.isArray(nodes) ? nodes.map(Number) : [n],
+      };
     });
     return index;
   }
@@ -179,6 +197,7 @@
     map.addSource(SRC_SPIDER, { type: "geojson", data: emptyCollection() });
     map.addSource(SRC_LEGS, { type: "geojson", data: emptyCollection() });
     map.addSource(SRC_LINE, { type: "geojson", data: emptyCollection() });
+    map.addSource(SRC_ROUTE, { type: "geojson", data: emptyCollection() });
     if (state.hasHome) {
       map.addSource(SRC_HOME, {
         type: "geojson",
@@ -216,6 +235,22 @@
         "line-width": 1.5,
         "line-opacity": 0.8,
         "line-dasharray": [5, 4],
+      },
+    });
+
+    // The path's own dots, unclustered and above everything, so every node the line passes through
+    // stays a visible dot even where it would sit in a cluster or be hidden by the Silent chip (D64).
+    map.addLayer({
+      id: LYR_ROUTE,
+      type: "circle",
+      source: SRC_ROUTE,
+      layout: { visibility: "none" },
+      paint: {
+        "circle-color": dotColor(),
+        "circle-radius": DOT_PX + 1,
+        "circle-stroke-width": 1.5,
+        "circle-stroke-color": p.bg0,
+        "circle-opacity": ["match", ["get", "activity"], "stale", 0.7, 1],
       },
     });
 
@@ -336,6 +371,10 @@
       map.setPaintProperty(LYR_SPIDER, "circle-color", dotColor());
       map.setPaintProperty(LYR_SPIDER, "circle-stroke-color", p.bg0);
     }
+    if (map.getLayer(LYR_ROUTE)) {
+      map.setPaintProperty(LYR_ROUTE, "circle-color", dotColor());
+      map.setPaintProperty(LYR_ROUTE, "circle-stroke-color", p.bg0);
+    }
     if (map.getLayer(LYR_CLUSTERS)) {
       map.setPaintProperty(LYR_CLUSTERS, "circle-color", p.signal);
       map.setPaintProperty(LYR_CLUSTERS, "circle-stroke-color", p.bg0);
@@ -359,14 +398,19 @@
     var set = function (id, visible) {
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
     };
-    set(LYR_CLUSTERS, state.filters.advertised);
-    set(LYR_CLUSTER_COUNT, state.filters.advertised);
-    set(LYR_DOTS, state.filters.advertised);
-    set(LYR_CLUSTERS_SILENT, state.filters.silent);
-    set(LYR_CLUSTER_COUNT_SILENT, state.filters.silent);
-    set(LYR_DOTS_SILENT, state.filters.silent);
+    // While a line to base is drawn, the map shows only the nodes on that path: every other dot and
+    // cluster is hidden, and the path's own unclustered dots keep every used node visible (D64).
+    var line = state.line != null;
+    set(LYR_CLUSTERS, !line && state.filters.advertised);
+    set(LYR_CLUSTER_COUNT, !line && state.filters.advertised);
+    set(LYR_DOTS, !line && state.filters.advertised);
+    set(LYR_CLUSTERS_SILENT, !line && state.filters.silent);
+    set(LYR_CLUSTER_COUNT_SILENT, !line && state.filters.silent);
+    set(LYR_DOTS_SILENT, !line && state.filters.silent);
+    set(LYR_SPIDER, !line);
+    set(LYR_SPIDER_LEGS, !line);
+    set(LYR_ROUTE, line);
     set(LYR_HOME, state.hasHome && state.filters.base);
-    if (!state.filters.advertised || !state.filters.silent) clearSpider(map, state);
   }
 
   // ---- opening view and camera --------------------------------------------
@@ -593,28 +637,45 @@
 
   function clearLine(map, state) {
     if (map.getSource(SRC_LINE)) map.getSource(SRC_LINE).setData(emptyCollection());
+    if (map.getSource(SRC_ROUTE)) map.getSource(SRC_ROUTE).setData(emptyCollection());
     state.line = null;
+    applyVisibility(map, state);
     state.box.querySelectorAll("[data-draw-base]").forEach(function (button) {
       button.setAttribute("aria-pressed", "false");
       button.textContent = "Draw Line to Base";
     });
   }
 
+  // routeDots builds the dots on the selected path: every node the server marked as used, drawn from
+  // the same stored feature so its colour still follows last heard (D64).
+  function routeDots(state, numbers) {
+    var features = [];
+    (numbers || []).forEach(function (number) {
+      var feature = state.points[number];
+      if (!feature) return;
+      features.push(pointFeature(number, feature.properties && feature.properties.activity, feature.geometry.coordinates));
+    });
+    return { type: "FeatureCollection", features: features };
+  }
+
   function toggleLine(map, state, number) {
     var active = String(state.line) === String(number);
     clearLine(map, state);
     if (active) return;
-    var route = state.routes[number];
-    if (!route) return;
+    var entry = state.routes[number];
+    if (!entry) return;
+    clearSpider(map, state, true);
+    state.line = String(number);
     map.getSource(SRC_LINE).setData({
       type: "FeatureCollection",
       features: [{
         type: "Feature",
-        geometry: { type: "LineString", coordinates: route },
+        geometry: { type: "LineString", coordinates: entry.route },
         properties: {},
       }],
     });
-    state.line = String(number);
+    map.getSource(SRC_ROUTE).setData(routeDots(state, entry.nodes));
+    applyVisibility(map, state);
     state.box.querySelectorAll('[data-draw-base]').forEach(function (button) {
       if (button.getAttribute("data-draw-base") !== String(number)) return;
       button.setAttribute("aria-pressed", "true");
@@ -630,6 +691,8 @@
         var number = Number(button.getAttribute("data-map-node"));
         var coords = state.coords[number];
         if (!coords) return;
+        // Jumping to another node leaves the path view, so its dot is visible when the camera lands.
+        clearLine(map, state);
         clearSpider(map, state);
         map.easeTo({
           center: coords,
@@ -714,14 +777,16 @@
       };
     }
     var split = splitFeatures(data);
+    var all = split.active.features.concat(split.silent.features);
     return {
       el: el,
       box: box,
       anchor: anchor,
       geo: data,
       split: split,
-      coords: byNumber(split.active.features.concat(split.silent.features)),
-      routes: routeByNumber(split.active.features.concat(split.silent.features)),
+      coords: byNumber(all),
+      points: featureByNumber(all),
+      routes: routeByNumber(all),
       hasCenter: hasCenter,
       hasHome: hasHome,
       center: hasCenter ? [lon, lat] : [0, 20],
@@ -813,6 +878,8 @@
           chip.setAttribute("aria-pressed", next ? "true" : "false");
           state.filters[key] = next;
           lastFilters = state.filters;
+          // A chip can hide the layer a spider's dots belong to, so close it with the toggle.
+          clearSpider(map, state);
           applyVisibility(map, state);
           schedulePersist(state);
         });

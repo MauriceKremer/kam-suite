@@ -182,7 +182,8 @@ func TestAdvertsMapWholeWorldWithoutLocationOrPosition(t *testing.T) {
 
 // TestAdvertsMapDrawsHopPathToBase checks the Draw Line to Base route (D59): the line starts at the
 // sender, follows each hop that matches a located node in the advert's order, skips empty and
-// unlocated hops, and ends at the configured base.
+// unlocated hops, and ends at the configured base. RouteNodes names the sender and the located hop
+// so the map can hide every dot off the path (D64).
 func TestAdvertsMapDrawsHopPathToBase(t *testing.T) {
 	h := newHarness(t)
 	located := func(key string, lat, lon float64, hops []string) kam.Advert {
@@ -205,9 +206,11 @@ func TestAdvertsMapDrawsHopPathToBase(t *testing.T) {
 
 	collection := mapGeoJSON(t, body)
 	var route [][2]float64
+	var routeNodes []int
 	for _, feature := range collection.Features {
 		if feature.Properties.Number == 1 {
 			route = feature.Properties.Route
+			routeNodes = feature.Properties.RouteNodes
 		}
 	}
 	want := [][2]float64{{6.0, 52.0}, {6.1, 52.1}, {6.9069, 52.7792}}
@@ -217,6 +220,15 @@ func TestAdvertsMapDrawsHopPathToBase(t *testing.T) {
 	for i := range want {
 		if route[i] != want[i] {
 			t.Errorf("route[%d] = %v, want %v", i, route[i], want[i])
+		}
+	}
+	wantNodes := []int{1, 2}
+	if len(routeNodes) != len(wantNodes) {
+		t.Fatalf("routeNodes = %v, want the sender and the located hop only", routeNodes)
+	}
+	for i := range wantNodes {
+		if routeNodes[i] != wantNodes[i] {
+			t.Errorf("routeNodes[%d] = %d, want %d", i, routeNodes[i], wantNodes[i])
 		}
 	}
 }

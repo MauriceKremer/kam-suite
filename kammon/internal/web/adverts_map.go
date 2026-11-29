@@ -38,6 +38,9 @@ type locatedNode struct {
 	key      string       // the advertised public key, for matching hop hashes
 	hops     []string     // the stored advert's per-hop path hashes (API-AD-4)
 	route    [][2]float64 // probable path [lon, lat]: sender, located hops, base (D59)
+	// routeNodes lists the row numbers the probable path passes through: the sender and each located
+	// hop. The client shows exactly these dots and hides the rest while the line is drawn (D59, D64).
+	routeNodes []int
 }
 
 // The GeoJSON written to the page. Names ride as properties, never as markup: the client writes
@@ -66,6 +69,9 @@ type mapProperties struct {
 	// Route is the probable path the advert travelled, [lon, lat] points from the sender through
 	// the located hop stations to the base. The client draws it as the line to base (D59).
 	Route [][2]float64 `json:"route,omitempty"`
+	// RouteNodes carries the row numbers of the sender and each located hop on that path, so the
+	// client can show only the nodes on the line and hide every other dot (D59, D64).
+	RouteNodes []int `json:"routeNodes,omitempty"`
 }
 
 // advertMap turns the located adverts into the page's GeoJSON and the words around it. The map
@@ -100,11 +106,11 @@ func (s *Server) advertMap(list []kam.Advert, nowKAM time.Time) (string, bool, a
 	// Resolve each advert's hop path once every position is known, so a hop can match any located
 	// node (D59).
 	for i := range located {
-		located[i].route = hopRoute(located[i], located, home)
+		located[i].route, located[i].routeNodes = hopRoute(located[i], located, home)
 	}
 
 	notes := advertMapNotes{
-		Map: "Solid dots are advertised positions. Nodes that advertised no position are not plotted, so every dot is a coordinate the node itself chose. Nearby dots group into a numbered cluster: click it to zoom in, and overlapping dots fan out at the closest zoom. Draw Line to Base follows the advert's hop hashes through the nodes that advertised a position to your node; hop hashes can collide, so the line is a probable path, not a proven one.",
+		Map: "Solid dots are advertised positions. Nodes that advertised no position are not plotted, so every dot is a coordinate the node itself chose. Nearby dots group into a numbered cluster: click it to zoom in, and overlapping dots fan out at the closest zoom. Draw Line to Base follows the advert's hop hashes through the nodes that advertised a position to your node and shows only those nodes; hop hashes can collide, so the line is a probable path, not a proven one.",
 	}
 	notes.Active, notes.Silent = 0, 0
 	for _, node := range located {
@@ -159,10 +165,11 @@ func advertGeoJSON(located []locatedNode) string {
 			ID:       node.number,
 			Geometry: mapGeometry{Type: "Point", Coordinates: [2]float64{node.lon, node.lat}},
 			Properties: mapProperties{
-				Number:   node.number,
-				Activity: node.fresh,
-				Name:     node.name,
-				Route:    node.route,
+				Number:     node.number,
+				Activity:   node.fresh,
+				Name:       node.name,
+				Route:      node.route,
+				RouteNodes: node.routeNodes,
 			},
 		})
 	}
@@ -177,16 +184,28 @@ func advertGeoJSON(located []locatedNode) string {
 // through each hop station that matches a located node's public-key prefix, to the configured base.
 // Hop stations are per-hop hashes and node hashes collide, so a match names one node that fits, not
 // a proven relay (API-AD-4, D59). Empty hops and hops with no located node are skipped, so the line
-// joins only coordinates the nodes chose, never an estimate.
-func hopRoute(node locatedNode, located []locatedNode, home *mapPoint) [][2]float64 {
+// joins only coordinates the nodes chose, never an estimate. It also returns the row numbers of the
+// nodes the path passes through, so the client can show just those dots while the line is drawn
+// (D64); the base has no advert row, so it is never in that list.
+func hopRoute(node locatedNode, located []locatedNode, home *mapPoint) ([][2]float64, []int) {
 	route := make([][2]float64, 0, len(node.hops)+2)
+	nodes := make([]int, 0, len(node.hops)+1)
 	appendPoint := func(point [2]float64) {
 		if n := len(route); n > 0 && route[n-1] == point {
 			return
 		}
 		route = append(route, point)
 	}
+	appendNode := func(number int) {
+		for _, seen := range nodes {
+			if seen == number {
+				return // one dot per node, even if the path revisits it
+			}
+		}
+		nodes = append(nodes, number)
+	}
 	appendPoint([2]float64{node.lon, node.lat})
+	appendNode(node.number)
 	for _, hop := range node.hops {
 		hop = strings.ToLower(strings.TrimSpace(hop))
 		if hop == "" {
@@ -198,6 +217,7 @@ func hopRoute(node locatedNode, located []locatedNode, home *mapPoint) [][2]floa
 			}
 			if strings.HasPrefix(strings.ToLower(candidate.key), hop) {
 				appendPoint([2]float64{candidate.lon, candidate.lat})
+				appendNode(candidate.number)
 				break // hops are ambiguous: the first (newest heard) matching node stands in
 			}
 		}
@@ -206,9 +226,9 @@ func hopRoute(node locatedNode, located []locatedNode, home *mapPoint) [][2]floa
 		appendPoint([2]float64{home.lon, home.lat})
 	}
 	if len(route) < 2 {
-		return nil // a single point is not a line
+		return nil, nil // a single point is not a line
 	}
-	return route
+	return route, nodes
 }
 
 // mapFrameNote says how the opening view was chosen and what the scale bar means.
