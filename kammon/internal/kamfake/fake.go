@@ -213,16 +213,32 @@ func (f *Fake) Handler() http.Handler {
 }
 
 // channelTexts is the demo channel history shared by the list and single-message
-// handlers, so the message summary page shows a message the list also shows.
+// handlers, so the message summary page shows a message the list also shows. Each
+// channel carries its own messages and share codes, so a summary link resolves to
+// the channel it was copied from (a public-channel link stays readable by a guest).
 func (f *Fake) channelTexts(name string) ([]kam.ChannelMessage, bool) {
-	if name != "#emmen" && name != "#public" && name != "#field" {
-		return nil, false
+	now := f.now().UTC()
+	switch name {
+	case "#emmen":
+		return []kam.ChannelMessage{
+			{ID: 410, ReceivedAt: now.Add(-2 * time.Second), Sender: ptr("PA3M"), Body: ptr("Signal check from the north path"), HopCount: 2, HopStations: []string{"a1", "b2"}, ShareCode: "aaaaaaaaaaa", SNRdB: ptr(8.5), RSSIdBm: ptr(-97)},
+			{ID: 409, ReceivedAt: now.Add(-50 * time.Second), Sender: ptr("Scout"), Body: ptr("All clear at the bridge"), HopCount: 1, HopStations: []string{"cc"}, ShareCode: "bbbbbbbbbbb", SNRdB: ptr(4.25), RSSIdBm: ptr(-103)},
+			{ID: 408, ReceivedAt: now.Add(-3 * time.Minute), Sender: ptr("LoRaLab"), Body: ptr("Testing the new antenna"), HopCount: 0, HopStations: []string{}, ShareCode: "ccccccccccc"},
+		}, true
+	case "#public":
+		return []kam.ChannelMessage{
+			{ID: 410, ReceivedAt: now.Add(-4 * time.Second), Sender: ptr("Emma"), Body: ptr("Open net tonight at eight"), HopCount: 1, HopStations: []string{"d1"}, ShareCode: "ddddddddddd", SNRdB: ptr(7.0), RSSIdBm: ptr(-101)},
+			{ID: 409, ReceivedAt: now.Add(-70 * time.Second), Sender: ptr("Beacon"), Body: ptr("Weather: clear, 18 C"), HopCount: 0, HopStations: []string{}, ShareCode: "eeeeeeeeeee"},
+			{ID: 408, ReceivedAt: now.Add(-5 * time.Minute), Sender: ptr("Mira"), Body: ptr("Anyone for a field test?"), HopCount: 2, HopStations: []string{"e2", "e3"}, ShareCode: "fffffffffff", SNRdB: ptr(5.5), RSSIdBm: ptr(-99)},
+		}, true
+	case "#field":
+		return []kam.ChannelMessage{
+			{ID: 410, ReceivedAt: now.Add(-10 * time.Second), Sender: ptr("Rover"), Body: ptr("Grid AJ51, battery 82%"), HopCount: 1, HopStations: []string{"f1"}, ShareCode: "ggggggggggg", SNRdB: ptr(6.2), RSSIdBm: ptr(-100)},
+			{ID: 409, ReceivedAt: now.Add(-2 * time.Minute), Sender: ptr("Rover"), Body: ptr("Grid AJ52, battery 79%"), HopCount: 1, HopStations: []string{"f1"}, ShareCode: "hhhhhhhhhhh", SNRdB: ptr(6.0), RSSIdBm: ptr(-102)},
+			{ID: 408, ReceivedAt: now.Add(-8 * time.Minute), Sender: ptr("Base"), Body: ptr("Rover, check in on the hour"), HopCount: 0, HopStations: []string{}, ShareCode: "iiiiiiiiiii"},
+		}, true
 	}
-	return []kam.ChannelMessage{
-		{ID: 410, ReceivedAt: f.now().UTC().Add(-2 * time.Second), Sender: ptr("PA3M"), Body: ptr("Signal check from the north path"), HopCount: 2, HopStations: []string{"a1", "b2"}, ShareCode: "aaaaaaaaaaa", SNRdB: ptr(8.5), RSSIdBm: ptr(-97)},
-		{ID: 409, ReceivedAt: f.now().UTC().Add(-50 * time.Second), Sender: ptr("Scout"), Body: ptr("All clear at the bridge"), HopCount: 1, HopStations: []string{"cc"}, ShareCode: "bbbbbbbbbbb", SNRdB: ptr(4.25), RSSIdBm: ptr(-103)},
-		{ID: 408, ReceivedAt: f.now().UTC().Add(-3 * time.Minute), Sender: ptr("LoRaLab"), Body: ptr("Testing the new antenna"), HopCount: 0, HopStations: []string{}, ShareCode: "ccccccccccc"},
-	}, true
+	return nil, false
 }
 
 func (f *Fake) channelMessages(w http.ResponseWriter, r *http.Request) {
