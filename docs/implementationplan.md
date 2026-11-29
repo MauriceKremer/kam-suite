@@ -381,8 +381,8 @@ items are ticked; the remaining items need a remote push or a real Pi.
       command in §4 and §7.)
 - [x] `go test -race ./kam/... ./kammon/... ./kamstack/...` passes for all modules.
 - [x] `go vet ./kam/... ./kammon/... ./kamstack/...` and `gofmt -l kam kammon kamstack` are clean.
-- [x] Root `docs/index.html` and the manual links resolve (local link check);
-      a browser pass on the deployed Pages site is still worth doing.
+- [x] Root `docs/index.html` and the manual links resolve and return 200 on the
+      live site (`https://mauricekremer.github.io/kam-suite/`), 2026-11-29.
 - [x] `AGENTS.md` contains no references to the old separate repositories.
 - [x] No per-component `AGENTS.md` content remains; each is a one-line pointer.
 - [x] `skills/` covers setup, status, logs, usb, doctor, update, rollback and release.
@@ -395,7 +395,8 @@ items are ticked; the remaining items need a remote push or a real Pi.
       and its tests pass; needs a Pi smoke test).
 - [x] Per-repo `.github` folders and release scripts are removed.
 - [ ] Branch protection on `main` requires CI (GitHub repository setting).
-- [ ] Enable Pages with **Source: GitHub Actions** (one-time repository setting).
+- [x] Enable Pages with **Source: GitHub Actions** (set on 2026-11-29; the
+      `Pages` workflow deployed successfully).
 
 ---
 
