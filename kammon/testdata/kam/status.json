@@ -1,0 +1,88 @@
+{
+  "api_version": 1,
+  "epoch": "acc4370a04f112281645bca2e05bae78",
+  "now": "2026-10-12T06:54:45.652Z",
+  "started_at": "2026-10-12T06:38:35.022Z",
+  "node_name": "kam",
+  "modem": {
+    "link": "up",
+    "device_name": "Heltec V3",
+    "firmware_version": 1
+  },
+  "radio": {
+    "frequency_hz": 869618000,
+    "bandwidth_hz": 62500,
+    "spreading_factor": 7,
+    "coding_rate": 5,
+    "tx_power_dbm": null,
+    "source": "modem_echo"
+  },
+  "duty_cycle": {
+    "configured_percent": 10,
+    "used_ms": 0,
+    "window_s": 3600
+  },
+  "tx": {
+    "queued": 0,
+    "submitted": 0,
+    "sent": 0,
+    "completed": 0,
+    "rejected": 0,
+    "evicted": 0,
+    "deferred": 0,
+    "gate_timeouts": 0
+  },
+  "persistence": {
+    "adverts": {
+      "depth": 0,
+      "dropped": 0
+    },
+    "group_texts": {
+      "depth": 0,
+      "dropped": 0
+    }
+  },
+  "rooms": {
+    "enabled": false,
+    "count": 0
+  },
+  "automation": {
+    "enabled": true,
+    "scripts_enabled": 0,
+    "queue_depth": 0,
+    "events_dropped": 0
+  },
+  "event_ring": {
+    "capacity": 8192,
+    "first_seq": 1,
+    "last_seq": 61
+  },
+  "system": {
+    "collected_at": "2026-10-12T06:54:45Z",
+    "memory": {
+      "total_bytes": 25769803776,
+      "available_bytes": 17609365903,
+      "used_bytes": 8160437873,
+      "used_percent": 31.4
+    },
+    "cpu": {
+      "model": "Apple M4 Pro",
+      "cores": 14,
+      "load_1m": 1.64,
+      "load_5m": 2.1,
+      "load_15m": 2.47
+    },
+    "disk": {
+      "path": "/Users/maurice/git/kam",
+      "total_bytes": 994662589440,
+      "available_bytes": 407786668032,
+      "used_bytes": 586875921408,
+      "used_percent": 58.9
+    },
+    "database": {
+      "path": "kam.db",
+      "size_bytes": 1245184,
+      "wal_size_bytes": 8192
+    }
+  }
+}

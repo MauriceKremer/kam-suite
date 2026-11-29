@@ -1,0 +1,41 @@
+{{define "layout"}}<!doctype html>
+<html lang="en"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false}'>
+<title>{{.Title}} · KAMmon</title>
+<link rel="stylesheet" href="/static/kammon.css?v={{.StaticVersion}}">
+<link rel="stylesheet" href="/static/maplibre-gl.css?v={{.StaticVersion}}">
+<script src="/static/htmx.min.js?v={{.StaticVersion}}" defer></script>
+<script src="/static/theme.js?v={{.StaticVersion}}" defer></script>
+<script src="/static/live.js?v={{.StaticVersion}}" defer></script>
+<script src="/static/detail.js?v={{.StaticVersion}}" defer></script>
+<script src="/static/maplibre-gl.js?v={{.StaticVersion}}" defer></script>
+<script src="/static/map.js?v={{.StaticVersion}}" defer></script>
+<script src="/static/adverts-map.js?v={{.StaticVersion}}" defer></script>
+<script src="/static/editor.js?v={{.StaticVersion}}" defer></script>
+<script src="/static/adverts.js?v={{.StaticVersion}}" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<aside class="sidebar" aria-label="Main navigation">
+  <div class="brand">KAM<span class="mon">mon</span><small>MeshCore observatory</small></div>
+  <nav class="nav">{{range .Nav}}<a href="{{.Path}}"{{if .Admin}} class="admin-only"{{end}}{{if .External}} target="_blank" rel="noopener"{{end}}{{if and (not .External) (eq .Key $.Active)}} aria-current="page"{{end}}><span class="nav-item"><svg class="icon nav-icon" aria-hidden="true"><use href="/static/icons.svg#{{.Icon}}"></use></svg>{{.Title}}</span>{{if .Admin}}<svg class="icon nav-lock" aria-hidden="true"><use href="/static/icons.svg#lock-open"></use></svg>{{end}}</a>{{end}}</nav>
+  {{template "nodeblock" .Node}}
+  {{if .Server}}{{template "serverstats" .Server}}{{end}}
+</aside>
+<main id="content">
+  <div class="topbar">
+    <span class="who">{{.UserName}} · {{.RoleLabel}}</span>
+    <span class="session">
+      <button type="button" id="theme-toggle">Light mode</button>
+      <form hx-post="/logout" hx-swap="none"><button type="submit">Sign out</button></form>
+    </span>
+  </div>
+  {{template "stalebar" .Stale}}
+  <div class="heading"><div><h1>{{.Title}}</h1><p class="muted small">{{.Subtitle}}</p></div></div>
+  {{template "content" .}}
+</main>
+</body>
+</html>{{end}}

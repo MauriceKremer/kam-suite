@@ -1,0 +1,44 @@
+{{define "content"}}
+<div class="resource-layout">
+  {{template "channel-list-oob" .Content}}
+  <section class="resource-detail" aria-label="Channel details">
+    {{if .Content.Selected}}
+      <div class="section-head"><div><h2>{{.Content.Selected}}</h2><p class="small muted">{{.Content.KeyType}} key · {{if eq .Content.State "Enabled"}}Decoding enabled{{else}}Decoding disabled{{end}}</p></div><button type="button" id="pause" aria-pressed="false" title="Pause live refresh"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#pause"></use></svg>Pause</button></div>
+      {{template "channel-metrics" .Content}}
+      <p class="small muted resource-caption">{{.Content.ActivityNote}}</p>
+      {{if .Content.CanRead}}
+        <form class="filters resource-search" action="/channels" method="get" role="search" data-apply-on-blur>
+          <input type="hidden" name="channel" value="{{.Content.Selected}}">
+          <input type="search" name="q" value="{{.Content.Query}}" placeholder="Search sender or message" aria-label="Search sender or message">
+          <button type="submit">Search</button>
+        </form>
+        {{template "channel-messages" .Content}}
+      {{else}}
+        <div class="section"><h3>Observed messages</h3><div class="table-scroll"><table><thead><tr><th>Time</th><th>Route</th><th>Hops</th><th>Text</th></tr></thead><tbody>
+          {{range .Content.Events}}<tr><td class="mono muted">{{.Time}}</td><td>{{.Route}}</td><td>{{.Hops}}</td><td>Text hidden</td></tr>{{else}}<tr><td colspan="4" class="muted">No decoded group texts in the last hour.</td></tr>{{end}}
+        </tbody></table></div></div>
+      {{end}}
+      <p class="small muted resource-caption">Channel keys and enabled states live in kam.yml. No key material is shown.</p>
+    {{else}}<p class="muted">{{if .Stale.Show}}Waiting for KAM's channel list.{{else}}No configured channels.{{end}}</p>{{end}}
+  </section>
+</div>
+{{if .Content.Unreadable}}<p class="small muted resource-caption">{{.Content.Unreadable}} group texts in the last hour could not be decoded (no matching channel key).</p>{{end}}
+{{end}}
+
+{{define "channel-messages"}}
+<div id="channel-messages" data-live hx-get="{{.MessageURL}}" hx-trigger="{{if .FirstLoad}}load delay:1s, {{end}}every 10s" hx-swap="outerHTML">
+  {{if .CacheMessage}}<p class="small muted">{{.CacheMessage}}</p>{{end}}
+  <div class="table-scroll"><table><thead><tr><th>Received</th><th>Sender</th><th>Message</th><th>Hops</th></tr></thead><tbody>
+    {{range .Messages}}<tr><td class="mono muted">{{.Time}}</td><td>{{.Sender}}</td><td class="message-body">{{.Body}}</td><td>{{.Hops}}</td></tr>
+    {{else}}<tr><td colspan="4" class="muted">{{if .Query}}No messages match this filter.{{else}}No stored messages yet.{{end}}</td></tr>{{end}}
+  </tbody></table></div>
+  {{if .OlderURL}}<button type="button" class="text-button" hx-get="{{.OlderURL}}" hx-target="#channel-messages" hx-swap="outerHTML">Older messages</button>{{end}}
+</div>
+{{end}}
+
+{{define "channel-metrics"}}<div class="resource-metrics" id="channel-metrics" data-live{{if .MetricsURL}} hx-get="{{.MetricsURL}}" hx-trigger="every 2s" hx-swap="outerHTML"{{end}}>{{range .Metrics}}<div><span class="metric-label">{{.Label}}</span><strong>{{.Value}}</strong>{{if .Chart}}<span class="posts-trend" role="img" aria-label="{{.ChartAlt}}" title="{{.ChartAlt}}">{{.Chart}}<span class="small mono muted">{{.ChartUnit}}</span></span>{{else if .Caption}}<span class="small muted">{{.Caption}}</span>{{end}}</div>{{end}}</div>{{end}}
+
+{{define "channel-list-oob"}}<nav class="resource-list" aria-label="Channels" id="channel-list" hx-swap-oob="true">{{range .Channels}}<a class="resource-item{{if .Selected}} selected{{end}}" href="/channels?channel={{urlquery .Name}}"{{if .Selected}} aria-current="page"{{end}}>
+      <span class="resource-item-top"><strong>{{.Name}}</strong><span class="mono">{{.Count}}</span></span>
+      <span class="small muted">{{.KeyType}} key · {{.State}}</span>
+    </a>{{else}}<p class="muted small">Waiting for the channel list.</p>{{end}}</nav>{{end}}
