@@ -79,6 +79,7 @@ Status legend: `[x]` done in this scaffold, `[ ]` open.
 - [x] KAM exposes `hop_stations`, a content-derived `share_code` and `GET /v1/messages/{code}`; `public_url` in `kam.yml` and the Starlark `message["share_url"]` field (API-MS-1..3, API-AU-6); legacy `group_texts` tables gain the column on open
 - [x] Short `/{code}` summary page: message details, route map, intermediate nodes, and direction/distance between located nodes only; unlocated nodes are listed and skipped; `hostaddress` renders the share link (MON-MS-1..10)
 - [x] Each Channels row links to its message's summary page (MON-MS-11)
+- [x] With `guest_access` on, the `/{code}` link opens for an anonymous visitor as the built-in viewer (still governed by `viewer_text_channels`); off, it requires a session (MON-MS-12)
 
 ## Slice 4b: Manuals
 

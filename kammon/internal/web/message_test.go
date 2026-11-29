@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"io"
 	"math"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -141,5 +142,61 @@ func TestMessageSummaryPageRejectsBadCode(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != 404 {
 		t.Fatalf("bad code status = %d", resp.StatusCode)
+	}
+}
+
+// MON-MS-12: with guest_access on, an anonymous visitor opens the summary link
+// for an allow-listed channel without a login, as the built-in viewer.
+func TestMessageSummaryPageIsGuestReadable(t *testing.T) {
+	h := newGuestHarness(t, true)
+	code := testShareCode()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#public", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("OpenSender"), Body: ptr("Public status"),
+		}}}, nil, t0, nil)
+
+	status, body, _ := get(t, h.client(t), h.ts.URL+"/"+code)
+	if status != http.StatusOK {
+		t.Fatalf("anonymous guest on an allow-listed channel: %d", status)
+	}
+	for _, want := range []string{"OpenSender", "Public status", "Guest"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("guest page misses %q", want)
+		}
+	}
+}
+
+// MON-MS-12: the guest is still a viewer, so a message on a channel outside
+// viewer_text_channels stays hidden even when guest access is on.
+func TestMessageSummaryPageGuestRespectsChannelVisibility(t *testing.T) {
+	h := newGuestHarness(t, true)
+	code := testShareCode()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("SecretSender"), Body: ptr("hidden text"),
+		}}}, nil, t0, nil)
+
+	status, body, _ := get(t, h.client(t), h.ts.URL+"/"+code)
+	if status != http.StatusNotFound {
+		t.Fatalf("guest on a non-allow-listed channel: %d", status)
+	}
+	if strings.Contains(body, "hidden text") {
+		t.Fatal("guest was sent hidden message text")
+	}
+}
+
+// MON-MS-12: with guest_access off, the summary link needs a session like any
+// viewer page, so an anonymous visitor is sent to the login page.
+func TestMessageSummaryPageRequiresLoginWithoutGuestAccess(t *testing.T) {
+	h := newGuestHarness(t, false)
+	code := testShareCode()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#public", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("OpenSender"), Body: ptr("Public status"),
+		}}}, nil, t0, nil)
+
+	status, _, header := get(t, h.client(t), h.ts.URL+"/"+code)
+	if status != http.StatusSeeOther || header.Get("Location") != "/login" {
+		t.Fatalf("guest_access off: %d %q", status, header.Get("Location"))
 	}
 }

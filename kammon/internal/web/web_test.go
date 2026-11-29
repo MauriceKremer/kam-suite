@@ -65,13 +65,14 @@ func newGuestHarness(t *testing.T, guestAccess bool) *harness {
 	now := t0
 	cfg := config.Demo()
 	cfg.GuestAccess = guestAccess
-	srv, err := New(Deps{Config: cfg, Store: store.New(), Now: func() time.Time { return now }})
+	st := store.New()
+	srv, err := New(Deps{Config: cfg, Store: st, Now: func() time.Time { return now }})
 	if err != nil {
 		t.Fatal(err)
 	}
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
-	return &harness{ts: ts, s: srv, st: store.New(), now: &now}
+	return &harness{ts: ts, s: srv, st: st, now: &now}
 }
 
 func (h *harness) client(t *testing.T) *http.Client {
@@ -786,7 +787,7 @@ func TestEveryRouteStatesItsAccessLevel(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range s.routes() {
-		if r.access != public && r.access != viewer && r.access != admin {
+		if r.access != public && r.access != viewer && r.access != guest && r.access != admin {
 			t.Errorf("%s has no access level (MON-AX-11)", r.pattern)
 		}
 		if r.handler == nil {

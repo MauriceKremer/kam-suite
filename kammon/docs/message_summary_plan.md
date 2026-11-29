@@ -140,6 +140,7 @@ IDs are stable. KAMmon prefix `MON-MS-*`, KAM API prefix `API-MS-*`, script capa
 | MON-MS-9 | The page labels the path probable (hop hashes can collide) and positions "advertised", never "proven"/"verified"/"online" (rule 6). | MUST |
 | MON-MS-10 | The summary read is on-demand from KAM and is not added to the store; memory stays bounded. | MUST |
 | MON-MS-11 | The Channels message list offers a link to each message's summary page for roles allowed to read that text. | SHOULD |
+| MON-MS-12 | With `guest_access` on, an anonymous visitor may open `/{code}` and its live partial without signing in, as the built-in `Guest` viewer; `viewer_text_channels` still governs which messages are shown, and with `guest_access` off the route requires a session like any viewer page. | MUST |
 
 ### 9.2 KAM API (Message Summary)
 
@@ -175,6 +176,8 @@ The summary page is a **read** of channel text, so it follows the existing chann
 | Message, sender, route, nodes, direction/distance | Only channels in `viewer_text_channels` | Yes |
 | The existence of a link | Only where text is allowed | Yes |
 | Key material, SNR/RSSI | Never shown (D19) | Never shown (D19) |
+
+A **guest** is the built-in `Guest` viewer (D58). With `guest_access` on, the `/{code}` route and its live partial open for an anonymous visitor without a sign-in; the visitor is still a viewer, so the table above still applies and a message outside `viewer_text_channels` returns "not found". With `guest_access` off, the route requires a session like any viewer page (D69, MON-MS-12).
 
 SNR/RSSI stay out for the same reason as everywhere else (D19): they describe the hop to KAM, not the sender, so they carry no message on this page.
 

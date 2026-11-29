@@ -72,6 +72,10 @@ type access int
 const (
 	public access = iota + 1
 	viewer
+	// guest answers to an anonymous visitor while guest_access is on, and
+	// otherwise behaves like viewer (redirect to login). Only read-only routes
+	// use it (MON-MS-12).
+	guest
 	admin
 )
 
@@ -128,8 +132,8 @@ func (s *Server) routes() []route {
 		{"POST /login/guest", public, s.guestLogin}, // MON-AX-24
 		{"POST /logout", viewer, s.logout},
 		{"GET /{$}", viewer, s.overviewPage},
-		{"GET /{code}", viewer, s.messageSummaryPage},
-		{"GET /ui/message", viewer, s.messagePartial},
+		{"GET /{code}", guest, s.messageSummaryPage},
+		{"GET /ui/message", guest, s.messagePartial},
 		{"GET /ui/overview", viewer, s.overviewPartial},
 		// Each overview region answers on its own URL (MON-OV-11); the factory names the template.
 		{"GET /ui/overview/metrics", viewer, s.overviewPart("metrics")},
@@ -269,6 +273,11 @@ func (s *Server) guard(need access, h http.HandlerFunc) http.Handler {
 			return
 		}
 		user, ok := s.currentUser(r)
+		if !ok && need == guest && s.cfg.GuestAccess {
+			// An anonymous visitor reads a guest route as the built-in viewer,
+			// but only while the operator turned guest access on (MON-MS-12).
+			user, ok = guestUser, true
+		}
 		if !ok {
 			if r.Header.Get("HX-Request") != "" {
 				w.Header().Set("HX-Redirect", "/login")
