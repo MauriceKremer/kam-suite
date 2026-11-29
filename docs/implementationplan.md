@@ -372,33 +372,44 @@ Scope is the component (`kam`, `mon`, `dst`, `docs`, `release`).
 
 ## 9. Verification checklist
 
-- [ ] `go work sync` succeeds.
-- [ ] `go build ./...` builds `kam`, `kammon` and `kamstack`.
-- [ ] `go test -race ./...` passes for all modules.
-- [ ] `go vet ./...` and `gofmt -l .` are clean.
-- [ ] Root `docs/index.html` renders and all manual links work.
-- [ ] `AGENTS.md` contains no references to the old separate repositories.
-- [ ] No per-component `AGENTS.md` remains, or each is a one-line pointer.
-- [ ] `skills/` covers setup, status, logs, usb, doctor, update, rollback and release.
-- [ ] `release.yml` on a test tag produces one release with three binaries, `SHA256SUMS`, `manifest.json` and `install.sh`.
+Status on 2026-11-29: the conversion is implemented on `main`. Locally verified
+items are ticked; the remaining items need a remote push or a real Pi.
+
+- [x] `go work sync` succeeds.
+- [x] `go build all` builds `kam`, `kammon` and `kamstack`. (`go build ./...`
+      from the root does not work: the root is not a module. This replaces the
+      command in §4 and §7.)
+- [x] `go test -race ./kam/... ./kammon/... ./kamstack/...` passes for all modules.
+- [x] `go vet ./kam/... ./kammon/... ./kamstack/...` and `gofmt -l kam kammon kamstack` are clean.
+- [x] Root `docs/index.html` and the manual links resolve (local link check);
+      a browser pass on the deployed Pages site is still worth doing.
+- [x] `AGENTS.md` contains no references to the old separate repositories.
+- [x] No per-component `AGENTS.md` content remains; each is a one-line pointer.
+- [x] `skills/` covers setup, status, logs, usb, doctor, update, rollback and release.
+- [ ] `release.yml` on a real tag produces one release with three binaries,
+      `SHA256SUMS`, `manifest.json` and `install.sh`. The same pipeline passes
+      `goreleaser check` and `goreleaser release --snapshot --clean` locally; a
+      tag push is the remaining step.
 - [ ] `kamstack update --check` on a Pi reads the new manifest and reports correctly.
-- [ ] `kamstack doctor` still works after the layout change.
-- [ ] Per-repo `.github` folders and release scripts are removed.
-- [ ] Branch protection on `main` requires CI.
+- [ ] `kamstack doctor` still works after the layout change (code is unchanged
+      and its tests pass; needs a Pi smoke test).
+- [x] Per-repo `.github` folders and release scripts are removed.
+- [ ] Branch protection on `main` requires CI (GitHub repository setting).
+- [ ] Enable Pages with **Source: GitHub Actions** (one-time repository setting).
 
 ---
 
 ## 10. Rollout order
 
-1. Create the monorepo with subtree history.
-2. Add `go.work`; verify build and tests.
-3. Move shared docs, Pages entry, manuals and KAM API contract to root `docs/`.
-4. Clean component folders and remove per-repo CI/AGENTS/release scripts.
-5. Write root `AGENTS.md`, `README.md`, `docs/BRANCHING.md`, `docs/CONVENTIONS.md`, `docs/RELEASING.md`.
-6. Create `skills/` from kamstack commands.
-7. Add root CI, Pages and GoReleaser workflows.
-8. Test a pre-release tag in a fork or with `goreleaser release --snapshot`.
-9. Tag the first real monorepo release.
-10. Update the Pi using `kamstack update`; keep the old repos archived/read-only with a pointer to `kam-suite`.
+1. [x] Create the monorepo with subtree history.
+2. [x] Add `go.work`; verify build and tests.
+3. [x] Move shared docs, Pages entry, manuals and KAM API contract to root `docs/`.
+4. [x] Clean component folders and remove per-repo CI/AGENTS/release scripts.
+5. [x] Write root `AGENTS.md`, `README.md`, `docs/BRANCHING.md`, `docs/CONVENTIONS.md`, `docs/RELEASING.md`.
+6. [x] Create `skills/` from kamstack commands.
+7. [x] Add root CI, Pages and GoReleaser workflows.
+8. [x] Test a pre-release tag in a fork or with `goreleaser release --snapshot`.
+9. [ ] Tag the first real monorepo release.
+10. [ ] Update the Pi using `kamstack update`; keep the old repos archived/read-only with a pointer to `kam-suite`.
 
 Keep the `kamstack` binary name unchanged. The repository becomes `kam-suite`; the operational tool remains `kamstack`.
