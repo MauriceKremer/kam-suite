@@ -133,7 +133,7 @@ func TestIndexListsImplementedRoutes(t *testing.T) {
 	}
 
 	full := paths(readIndex(NewHandlerWithResources(newRingSource(4), func() Status { return Status{} }, nil, &testChannelReader{}, &testRoomSource{}, nil, nil, &testAdvertReader{})))
-	for _, want := range []string{"GET /v1/channels", "GET /v1/channels/{name}/messages", "GET /v1/adverts",
+	for _, want := range []string{"GET /v1/channels", "GET /v1/channels/{name}/messages", "GET /v1/channels/{name}/messages/{id}", "GET /v1/messages/{code}", "GET /v1/adverts",
 		"DELETE /v1/rooms/{id}/clients/{key}", "DELETE /v1/rooms/{id}/posts/{post}", "POST /v1/rooms/{id}/advert"} {
 		if !full[want] {
 			t.Fatalf("index missing %s: %+v", want, full)
@@ -142,12 +142,17 @@ func TestIndexListsImplementedRoutes(t *testing.T) {
 }
 
 type testChannelReader struct {
-	channels []Channel
-	page     ChannelPage
-	got      struct {
+	channels     []Channel
+	page         ChannelPage
+	message      ChannelMessage
+	messageFound bool
+	codeChannel  string
+	got          struct {
 		name, query string
 		limit       int
 		beforeID    int64
+		messageID   int64
+		code        string
 	}
 }
 
@@ -279,10 +284,22 @@ func (r *testChannelReader) Messages(_ context.Context, name string, limit int, 
 	return r.page, nil
 }
 
+func (r *testChannelReader) Message(_ context.Context, name string, id int64) (ChannelMessage, bool, error) {
+	r.got.name, r.got.messageID = name, id
+	return r.message, r.messageFound, nil
+}
+
+func (r *testChannelReader) MessageByCode(_ context.Context, code string) (string, ChannelMessage, bool, error) {
+	r.got.code = code
+	return r.codeChannel, r.message, r.messageFound, nil
+}
+
 func TestChannelEndpointsAndValidation(t *testing.T) {
 	reader := &testChannelReader{
-		channels: []Channel{{Name: "#emmen", KeyStrategy: "derived", Enabled: true, StoredMessages: 1}},
-		page:     ChannelPage{Messages: []ChannelMessage{}, NextBeforeID: nil},
+		channels:     []Channel{{Name: "#emmen", KeyStrategy: "derived", Enabled: true, StoredMessages: 1}},
+		page:         ChannelPage{Messages: []ChannelMessage{}, NextBeforeID: nil},
+		message:      ChannelMessage{ID: 41, HopCount: 2, HopStations: []string{"a1", "b2c3"}},
+		messageFound: true,
 	}
 	handler := NewHandlerWithChannels(newRingSource(256), func() Status { return Status{} }, reader)
 	request := func(path string, code int) string {
@@ -303,7 +320,25 @@ func TestChannelEndpointsAndValidation(t *testing.T) {
 	if reader.got.name != "#emmen" || reader.got.limit != 12 || reader.got.beforeID != 9 || reader.got.query != "%_é" {
 		t.Fatalf("provider args: %+v", reader.got)
 	}
+	if body := request("/v1/channels/%23emmen/messages/41", 200); !strings.Contains(body, `"channel":"#emmen"`) || !strings.Contains(body, `"hop_stations":["a1","b2c3"]`) || reader.got.messageID != 41 {
+		t.Fatalf("single message response: %s", body)
+	}
+	reader.messageFound = false
+	request("/v1/channels/%23emmen/messages/41", 404)
+	reader.messageFound = true
+	request("/v1/channels/%23emmen/messages/0", 400)
+	request("/v1/channels/%23emmen/messages/notanumber", 400)
+	request("/v1/channels/%23missing/messages/41", 404)
 	request("/v1/channels/%23missing/messages", 404)
+	reader.codeChannel = "#emmen"
+	reader.message = ChannelMessage{ID: 41, HopCount: 2, HopStations: []string{"a1"}, ShareCode: "abc123"}
+	if body := request("/v1/messages/abc123", 200); !strings.Contains(body, `"channel":"#emmen"`) || !strings.Contains(body, `"share_code":"abc123"`) || reader.got.code != "abc123" {
+		t.Fatalf("by-code response: %s", body)
+	}
+	reader.messageFound = false
+	request("/v1/messages/missing", 404)
+	reader.messageFound = true
+	request("/v1/messages/"+strings.Repeat("x", 65), 400)
 	for _, path := range []string{
 		"/v1/channels/%23emmen/messages?limit=201",
 		"/v1/channels/%23emmen/messages?before_id=-1",

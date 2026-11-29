@@ -33,6 +33,7 @@ type eventRow struct {
 type messageRow struct {
 	Time, Sender, Body string
 	Hops               int
+	URL                string // summary link, empty when KAM gave no share code
 }
 
 type channelsData struct {
@@ -133,7 +134,7 @@ func (s *Server) channels(r *http.Request) channelsData {
 				if message.Body != nil {
 					body = *message.Body
 				}
-				data.Messages = append(data.Messages, messageRow{Time: message.ReceivedAt.Local().Format("15:04:05"), Sender: sender, Body: body, Hops: message.HopCount})
+				data.Messages = append(data.Messages, messageRow{Time: message.ReceivedAt.Local().Format("15:04:05"), Sender: sender, Body: body, Hops: message.HopCount, URL: s.messageURL(message.ShareCode)})
 			}
 			if !fresh {
 				data.CacheMessage = "Stored messages may be out of date."
@@ -193,6 +194,19 @@ func (s *Server) channelMetricsPartial(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = buf.WriteTo(w)
+}
+
+// messageURL is the link to a message's summary page: absolute when hostaddress
+// is configured (so it is the same shareable link), otherwise the relative path.
+// Empty when KAM stored no share code (a legacy row).
+func (s *Server) messageURL(code string) string {
+	if code == "" {
+		return ""
+	}
+	if s.cfg.HostAddress != "" {
+		return s.cfg.HostAddress + "/" + code
+	}
+	return "/" + code
 }
 
 func channelMessagesURL(channel, query string, beforeID int64) string {

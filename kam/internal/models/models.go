@@ -3,6 +3,7 @@ package models
 import (
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,6 +32,9 @@ type KamConfig struct {
 	Adverts *AdvertsConfig `yaml:"adverts,omitempty"`
 	// GroupTexts is validated lazily by ResolveGroupTexts, like Adverts.
 	GroupTexts *GroupTextsConfig `yaml:"group_texts,omitempty"`
+	// PublicURL is the base URL of the public message-summary pages, used by the
+	// Starlark share_url field. Optional; empty disables share links.
+	PublicURL string `yaml:"public_url,omitempty"`
 }
 
 // RadioConfig defines the default serial and RF settings.
@@ -311,15 +315,25 @@ func normalizeAndValidate(cfg *KamConfig) (*KamConfig, error) {
 		}
 	}
 
+	publicURL := strings.TrimSpace(cfg.PublicURL)
+	if publicURL != "" {
+		parsed, err := url.Parse(publicURL)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.RawQuery != "" || parsed.Fragment != "" {
+			return nil, fmt.Errorf("public_url must be an http or https URL without a query or fragment, got %q", publicURL)
+		}
+		publicURL = strings.TrimRight(publicURL, "/")
+	}
+
 	out := &KamConfig{
-		Version:  cfg.Version,
-		NodeName: strings.TrimSpace(cfg.NodeName),
-		DBPath:   strings.TrimSpace(cfg.DBPath),
-		Radio:    cfg.Radio,
-		Channels: make([]ChannelConfig, 0, len(cfg.Channels)),
-		Mesh:     cfg.Mesh,
-		Rooms:    cfg.Rooms,
-		Monitor:  cfg.Monitor,
+		Version:   cfg.Version,
+		NodeName:  strings.TrimSpace(cfg.NodeName),
+		DBPath:    strings.TrimSpace(cfg.DBPath),
+		Radio:     cfg.Radio,
+		Channels:  make([]ChannelConfig, 0, len(cfg.Channels)),
+		Mesh:      cfg.Mesh,
+		Rooms:     cfg.Rooms,
+		Monitor:   cfg.Monitor,
+		PublicURL: publicURL,
 	}
 	seen := make(map[string]struct{}, len(cfg.Channels))
 

@@ -17,13 +17,15 @@ type Channel struct {
 }
 
 type ChannelMessage struct {
-	ID         int64     `json:"id"`
-	ReceivedAt time.Time `json:"received_at"`
-	Sender     *string   `json:"sender"`
-	Body       *string   `json:"body"`
-	HopCount   int       `json:"hop_count"`
-	SNRDB      *float64  `json:"snr_db"`
-	RSSIDBm    *int      `json:"rssi_dbm"`
+	ID          int64     `json:"id"`
+	ReceivedAt  time.Time `json:"received_at"`
+	Sender      *string   `json:"sender"`
+	Body        *string   `json:"body"`
+	HopCount    int       `json:"hop_count"`
+	HopStations []string  `json:"hop_stations"`
+	ShareCode   string    `json:"share_code"`
+	SNRDB       *float64  `json:"snr_db"`
+	RSSIDBm     *int      `json:"rssi_dbm"`
 }
 
 type ChannelPage struct {
@@ -34,6 +36,8 @@ type ChannelPage struct {
 type ChannelReader interface {
 	Channels(context.Context) ([]Channel, error)
 	Messages(context.Context, string, int, int64, string) (ChannelPage, error)
+	Message(context.Context, string, int64) (ChannelMessage, bool, error)
+	MessageByCode(context.Context, string) (string, ChannelMessage, bool, error)
 }
 
 // registerChannelRoutes adds the channel routes only when a reader was handed
@@ -102,5 +106,62 @@ func registerChannelRoutes(mux *http.ServeMux, channels ChannelReader) {
 			page.Messages = []ChannelMessage{}
 		}
 		writeJSON(w, 200, map[string]any{"channel": name, "messages": page.Messages, "next_before_id": page.NextBeforeID})
+	})
+	mux.HandleFunc("GET /v1/channels/{name}/messages/{id}", func(w http.ResponseWriter, request *http.Request) {
+		name := request.PathValue("name")
+		items, err := channels.Channels(request.Context())
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "could not read channels"})
+			return
+		}
+		known := false
+		for _, item := range items {
+			if item.Name == name {
+				known = true
+				break
+			}
+		}
+		if !known {
+			writeJSON(w, 404, map[string]string{"error": "channel not found"})
+			return
+		}
+		id, err := strconv.ParseInt(request.PathValue("id"), 10, 64)
+		if err != nil || id <= 0 {
+			writeJSON(w, 400, map[string]string{"error": "message id must be a positive integer"})
+			return
+		}
+		message, found, err := channels.Message(request.Context(), name, id)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "could not read channel message"})
+			return
+		}
+		if !found {
+			writeJSON(w, 404, map[string]string{"error": "message not found"})
+			return
+		}
+		if message.HopStations == nil {
+			message.HopStations = []string{}
+		}
+		writeJSON(w, 200, map[string]any{"channel": name, "message": message})
+	})
+	mux.HandleFunc("GET /v1/messages/{code}", func(w http.ResponseWriter, request *http.Request) {
+		code := request.PathValue("code")
+		if code == "" || len(code) > 64 {
+			writeJSON(w, 400, map[string]string{"error": "invalid share code"})
+			return
+		}
+		channel, message, found, err := channels.MessageByCode(request.Context(), code)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "could not read message"})
+			return
+		}
+		if !found {
+			writeJSON(w, 404, map[string]string{"error": "message not found"})
+			return
+		}
+		if message.HopStations == nil {
+			message.HopStations = []string{}
+		}
+		writeJSON(w, 200, map[string]any{"channel": channel, "message": message})
 	})
 }

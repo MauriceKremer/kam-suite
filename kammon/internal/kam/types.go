@@ -171,13 +171,15 @@ type Channel struct {
 }
 
 type ChannelMessage struct {
-	ID         int64     `json:"id"`
-	ReceivedAt time.Time `json:"received_at"`
-	Sender     *string   `json:"sender"`
-	Body       *string   `json:"body"`
-	HopCount   int       `json:"hop_count"`
-	SNRdB      *float64  `json:"snr_db"`
-	RSSIdBm    *int      `json:"rssi_dbm"`
+	ID          int64     `json:"id"`
+	ReceivedAt  time.Time `json:"received_at"`
+	Sender      *string   `json:"sender"`
+	Body        *string   `json:"body"`
+	HopCount    int       `json:"hop_count"`
+	HopStations []string  `json:"hop_stations"`
+	ShareCode   string    `json:"share_code"`
+	SNRdB       *float64  `json:"snr_db"`
+	RSSIdBm     *int      `json:"rssi_dbm"`
 }
 
 type ChannelMessages struct {

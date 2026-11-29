@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"kammon.bytecoder.nl/internal/audit"
@@ -71,6 +72,10 @@ type access int
 const (
 	public access = iota + 1
 	viewer
+	// guest answers to an anonymous visitor while guest_access is on, and
+	// otherwise behaves like viewer (redirect to login). Only read-only routes
+	// use it (MON-MS-12).
+	guest
 	admin
 )
 
@@ -102,7 +107,7 @@ func New(d Deps) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range []string{"overview", "placeholder", "login", "traffic", "channels", "rooms", "automations", "web-users", "adverts", "audit", "audit-version"} {
+	for _, name := range []string{"overview", "placeholder", "login", "traffic", "channels", "rooms", "automations", "web-users", "adverts", "audit", "audit-version", "message"} {
 		clone, err := base.Clone()
 		if err != nil {
 			return nil, err
@@ -127,6 +132,8 @@ func (s *Server) routes() []route {
 		{"POST /login/guest", public, s.guestLogin}, // MON-AX-24
 		{"POST /logout", viewer, s.logout},
 		{"GET /{$}", viewer, s.overviewPage},
+		{"GET /{code}", guest, s.messageSummaryPage},
+		{"GET /ui/message", guest, s.messagePartial},
 		{"GET /ui/overview", viewer, s.overviewPartial},
 		// Each overview region answers on its own URL (MON-OV-11); the factory names the template.
 		{"GET /ui/overview/metrics", viewer, s.overviewPart("metrics")},
@@ -220,7 +227,17 @@ func securityHeaders(next http.Handler) http.Handler {
 // mapPage reports whether a path is the adverts page or its live partial. Those responses carry the
 // relaxed CSP of D57; the partial matters because a swapped-in map runs under the document's policy.
 func mapPage(path string) bool {
-	return path == "/adverts" || path == "/ui/adverts"
+	if path == "/adverts" || path == "/ui/adverts" {
+		return true
+	}
+	// A message summary link is one path segment that decodes to a message code;
+	// only those paths get the map's relaxed CSP, never arbitrary ones.
+	if strings.HasPrefix(path, "/") && strings.Count(path, "/") == 1 {
+		if isShareCode(strings.TrimPrefix(path, "/")) {
+			return true
+		}
+	}
+	return false
 }
 
 type principal struct {
@@ -256,6 +273,11 @@ func (s *Server) guard(need access, h http.HandlerFunc) http.Handler {
 			return
 		}
 		user, ok := s.currentUser(r)
+		if !ok && need == guest && s.cfg.GuestAccess {
+			// An anonymous visitor reads a guest route as the built-in viewer,
+			// but only while the operator turned guest access on (MON-MS-12).
+			user, ok = guestUser, true
+		}
 		if !ok {
 			if r.Header.Get("HX-Request") != "" {
 				w.Header().Set("HX-Redirect", "/login")

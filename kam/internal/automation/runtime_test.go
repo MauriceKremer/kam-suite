@@ -571,13 +571,14 @@ func TestMessageConversionExposesDocumentedFieldsReadOnly(t *testing.T) {
 		ChannelName: "Public", Sender: "alice", Body: "hi @kam", Timestamp: time.Unix(1_700_000_000, 0),
 		HopCount: 2, HopStations: [][]byte{{0xab, 0x01}}, HasRxMeta: true, SNR: -7, RSSI: -91, TimeDriftSeconds: 3,
 	}
-	dict, ok := toStarlarkMessage(message).(*starlark.Dict)
+	dict, ok := toStarlarkMessage(message, "https://mon.example.org").(*starlark.Dict)
 	if !ok {
 		t.Fatal("message is not a dict")
 	}
 	want := map[string]string{
 		"channel": `"#public"`, "sender": `"alice"`, "body": `"hi @kam"`, "timestamp_unix": "1700000000", "hop_count": "2",
 		"hop_stations": `["ab01"]`, "has_rx_meta": "True", "snr_quarter_db": "-7", "rssi_dbm": "-91", "time_drift_seconds": "3",
+		"share_url": "\"https://mon.example.org/" + parsers.ShareCode(message) + "\"",
 	}
 	if dict.Len() != len(want) {
 		t.Fatalf("field count: got %d, want %d", dict.Len(), len(want))
@@ -600,6 +601,25 @@ func TestMessageConversionExposesDocumentedFieldsReadOnly(t *testing.T) {
 	message.HopStations[0][0] = 0xff
 	if clone.HopStations[0][0] != 0xab {
 		t.Error("queued message shares hop station memory with the parser")
+	}
+}
+
+func TestShareURLIsAvailableToScripts(t *testing.T) {
+	repository := openTestRepository(t)
+	saveScript(t, repository, "share", "def on_group_text(message):\n    reply(message[\"channel\"], message[\"share_url\"])\n")
+	sender := &recordingSender{}
+	runtime, err := NewRuntimeWithPublicURL(context.Background(), repository, sender, nil, "https://mon.example.org/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(runtime.Stop)
+	message := parsers.GroupTextMessage{ChannelName: "#public", Sender: "alice", Body: "hi", Timestamp: time.Unix(1_700_000_000, 0), HopCount: 1, HopStations: [][]byte{{0xAA}}}
+	message.ShareCode = parsers.ShareCode(message)
+	runtime.Handle(message)
+	got := waitForReplies(t, sender, 1)
+	want := "https://mon.example.org/" + message.ShareCode
+	if got[0] != want {
+		t.Fatalf("share_url reply = %q, want %q", got[0], want)
 	}
 }
 

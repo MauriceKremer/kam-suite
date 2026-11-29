@@ -149,6 +149,7 @@ func (m *Manager) routePacket(raw []byte) {
 		if ok {
 			msg.HopCount = numHops
 			msg.HopStations = pathStations
+			msg.ShareCode = parsers.ShareCode(msg)
 			// Stage for dispatch and wait briefly for the modem's RxMeta
 			// (0xF9) frame so SNR/RSSI can be attached. holdGroupText
 			// enqueues to Store and fires the tap once meta arrives or the

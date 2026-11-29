@@ -8,6 +8,33 @@ import (
 	"kam.bytecoder.nl/internal/kiss/parsers"
 )
 
+func TestEnsureGroupTextsSchemaAddsShareCodeToLegacyTable(t *testing.T) {
+	db, err := OpenKamDB(filepath.Join(t.TempDir(), "legacy.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	// A group_texts table written before share_code existed.
+	if _, err := db.Exec(`CREATE TABLE group_texts (
+	  id INTEGER PRIMARY KEY, channel_name TEXT NOT NULL, sender TEXT, body TEXT,
+	  txt_type INTEGER NOT NULL, attempt INTEGER NOT NULL, public_key_prefix BLOB,
+	  message_timestamp INTEGER NOT NULL, time_drift_seconds INTEGER NOT NULL,
+	  hop_count INTEGER NOT NULL DEFAULT 0, hop_stations TEXT NOT NULL DEFAULT '[]',
+	  snr_quarter_db INTEGER, rssi_dbm INTEGER, received_at INTEGER NOT NULL DEFAULT (unixepoch()))`); err != nil {
+		t.Fatal(err)
+	}
+	if err := EnsureGroupTextsSchema(db); err != nil {
+		t.Fatalf("ensure schema on a legacy table: %v", err)
+	}
+	if err := InsertGroupTextsBatch(db, []GroupTextRecord{{ChannelName: "#public", Timestamp: 1, ShareCode: "abc"}}); err != nil {
+		t.Fatalf("insert with share code: %v", err)
+	}
+	var got string
+	if err := db.QueryRow(`SELECT share_code FROM group_texts LIMIT 1`).Scan(&got); err != nil || got != "abc" {
+		t.Fatalf("share_code = %q, %v", got, err)
+	}
+}
+
 func TestGroupTextQueueEnqueueAndFlush(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "group.db")

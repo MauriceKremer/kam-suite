@@ -202,7 +202,7 @@ func New(cfg *models.KamConfig, dbPath, configPath string) (*Node, error) {
 	}
 	if repository, err := db.OpenAutomationRepository(dbPath); err != nil {
 		slog.Error("[Node] automation disabled: open automation repository failed", "error", err)
-	} else if runtime, err := automation.NewRuntime(context.Background(), repository, sender, poster); err != nil {
+	} else if runtime, err := automation.NewRuntimeWithPublicURL(context.Background(), repository, sender, poster, cfg.PublicURL); err != nil {
 		slog.Error("[Node] automation disabled: load scripts failed", "error", err)
 		_ = repository.Close()
 	} else {

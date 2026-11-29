@@ -108,7 +108,7 @@ func (r *Runtime) DryRun(ctx context.Context, id, source string, timeoutMS int64
 		message:    compiled.messageEntry,
 		timer:      compiled.timerEntry,
 	}
-	err = r.invokeWithSender(runContext, script, "on_group_text", starlark.Tuple{toStarlarkMessage(message)}, captured, timeoutDuration(timeoutMS))
+	err = r.invokeWithSender(runContext, script, "on_group_text", starlark.Tuple{toStarlarkMessage(message, r.publicURL)}, captured, timeoutDuration(timeoutMS))
 	result.Replies = captured.replies
 	result.DurationMS = time.Since(started).Milliseconds()
 	if err != nil {

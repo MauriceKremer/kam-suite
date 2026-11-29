@@ -32,7 +32,34 @@ func (r apiChannels) Messages(ctx context.Context, name string, limit int, befor
 	}
 	page := api.ChannelPage{Messages: make([]api.ChannelMessage, 0, len(stored.Messages)), NextBeforeID: stored.NextBeforeID}
 	for _, item := range stored.Messages {
-		page.Messages = append(page.Messages, api.ChannelMessage{ID: item.ID, ReceivedAt: item.ReceivedAt, Sender: item.Sender, Body: item.Body, HopCount: item.HopCount, SNRDB: item.SNRDB, RSSIDBm: item.RSSIDBm})
+		page.Messages = append(page.Messages, channelMessageToAPI(item))
 	}
 	return page, nil
+}
+
+func (r apiChannels) Message(ctx context.Context, name string, id int64) (api.ChannelMessage, bool, error) {
+	stored, found, err := r.persistence.GetChannelMessage(ctx, name, id)
+	if err != nil || !found {
+		return api.ChannelMessage{}, found, err
+	}
+	return channelMessageToAPI(stored), true, nil
+}
+
+func (r apiChannels) MessageByCode(ctx context.Context, code string) (string, api.ChannelMessage, bool, error) {
+	stored, found, err := r.persistence.GetChannelMessageByCode(ctx, code)
+	if err != nil || !found {
+		return "", api.ChannelMessage{}, found, err
+	}
+	return stored.ChannelName, channelMessageToAPI(stored), true, nil
+}
+
+func channelMessageToAPI(item db.MonitorChannelMessage) api.ChannelMessage {
+	stations := item.HopStations
+	if stations == nil {
+		stations = []string{}
+	}
+	return api.ChannelMessage{
+		ID: item.ID, ReceivedAt: item.ReceivedAt, Sender: item.Sender, Body: item.Body,
+		HopCount: item.HopCount, HopStations: stations, ShareCode: item.ShareCode, SNRDB: item.SNRDB, RSSIDBm: item.RSSIDBm,
+	}
 }

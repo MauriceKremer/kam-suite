@@ -120,6 +120,27 @@ func (p *Poller) TextRequests(ctx context.Context) {
 			channel, err = p.Reader.ChannelMessages(readCtx, request.Channel, request.Limit, request.BeforeID, request.Query)
 		case "room":
 			posts, err = p.Reader.RoomPosts(readCtx, request.RoomID, request.Limit)
+		case "message":
+			var message kam.ChannelMessage
+			message, err = p.Reader.ChannelMessage(readCtx, request.Channel, request.MessageID)
+			if errors.Is(err, kam.ErrNotFound) {
+				// A pruned or unknown message is a successful empty answer, so the
+				// page can say so instead of showing "loading" for ever.
+				err = nil
+				channel = kam.ChannelMessages{Channel: request.Channel, Messages: []kam.ChannelMessage{}}
+			} else if err == nil {
+				channel = kam.ChannelMessages{Channel: request.Channel, Messages: []kam.ChannelMessage{message}}
+			}
+		case "message_code":
+			var message kam.ChannelMessage
+			var channelName string
+			channelName, message, err = p.Reader.MessageByCode(readCtx, request.Code)
+			if errors.Is(err, kam.ErrNotFound) {
+				err = nil
+				channel = kam.ChannelMessages{Channel: channelName, Messages: []kam.ChannelMessage{}}
+			} else if err == nil {
+				channel = kam.ChannelMessages{Channel: channelName, Messages: []kam.ChannelMessage{message}}
+			}
 		default:
 			err = errors.New("unknown text request")
 		}

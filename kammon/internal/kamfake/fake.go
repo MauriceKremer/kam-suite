@@ -191,6 +191,8 @@ func (f *Fake) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/events", f.events)
 	mux.HandleFunc("GET /v1/channels", f.channels)
 	mux.HandleFunc("GET /v1/channels/{name}/messages", f.channelMessages)
+	mux.HandleFunc("GET /v1/channels/{name}/messages/{id}", f.channelMessage)
+	mux.HandleFunc("GET /v1/messages/{code}", f.messageByCode)
 	mux.HandleFunc("GET /v1/rooms", f.rooms)
 	mux.HandleFunc("GET /v1/rooms/{id}/clients", f.roomClients)
 	mux.HandleFunc("GET /v1/rooms/{id}/posts", f.roomPosts)
@@ -210,16 +212,41 @@ func (f *Fake) Handler() http.Handler {
 	return mux
 }
 
+// channelTexts is the demo channel history shared by the list and single-message
+// handlers, so the message summary page shows a message the list also shows. Each
+// channel carries its own messages and share codes, so a summary link resolves to
+// the channel it was copied from (a public-channel link stays readable by a guest).
+func (f *Fake) channelTexts(name string) ([]kam.ChannelMessage, bool) {
+	now := f.now().UTC()
+	switch name {
+	case "#emmen":
+		return []kam.ChannelMessage{
+			{ID: 410, ReceivedAt: now.Add(-2 * time.Second), Sender: ptr("PA3M"), Body: ptr("Signal check from the north path"), HopCount: 2, HopStations: []string{"a1", "b2"}, ShareCode: "aaaaaaaaaaa", SNRdB: ptr(8.5), RSSIdBm: ptr(-97)},
+			{ID: 409, ReceivedAt: now.Add(-50 * time.Second), Sender: ptr("Scout"), Body: ptr("All clear at the bridge"), HopCount: 1, HopStations: []string{"cc"}, ShareCode: "bbbbbbbbbbb", SNRdB: ptr(4.25), RSSIdBm: ptr(-103)},
+			{ID: 408, ReceivedAt: now.Add(-3 * time.Minute), Sender: ptr("LoRaLab"), Body: ptr("Testing the new antenna"), HopCount: 0, HopStations: []string{}, ShareCode: "ccccccccccc"},
+		}, true
+	case "#public":
+		return []kam.ChannelMessage{
+			{ID: 410, ReceivedAt: now.Add(-4 * time.Second), Sender: ptr("Emma"), Body: ptr("Open net tonight at eight"), HopCount: 1, HopStations: []string{"d1"}, ShareCode: "ddddddddddd", SNRdB: ptr(7.0), RSSIdBm: ptr(-101)},
+			{ID: 409, ReceivedAt: now.Add(-70 * time.Second), Sender: ptr("Beacon"), Body: ptr("Weather: clear, 18 C"), HopCount: 0, HopStations: []string{}, ShareCode: "eeeeeeeeeee"},
+			{ID: 408, ReceivedAt: now.Add(-5 * time.Minute), Sender: ptr("Mira"), Body: ptr("Anyone for a field test?"), HopCount: 2, HopStations: []string{"e2", "e3"}, ShareCode: "fffffffffff", SNRdB: ptr(5.5), RSSIdBm: ptr(-99)},
+		}, true
+	case "#field":
+		return []kam.ChannelMessage{
+			{ID: 410, ReceivedAt: now.Add(-10 * time.Second), Sender: ptr("Rover"), Body: ptr("Grid AJ51, battery 82%"), HopCount: 1, HopStations: []string{"f1"}, ShareCode: "ggggggggggg", SNRdB: ptr(6.2), RSSIdBm: ptr(-100)},
+			{ID: 409, ReceivedAt: now.Add(-2 * time.Minute), Sender: ptr("Rover"), Body: ptr("Grid AJ52, battery 79%"), HopCount: 1, HopStations: []string{"f1"}, ShareCode: "hhhhhhhhhhh", SNRdB: ptr(6.0), RSSIdBm: ptr(-102)},
+			{ID: 408, ReceivedAt: now.Add(-8 * time.Minute), Sender: ptr("Base"), Body: ptr("Rover, check in on the hour"), HopCount: 0, HopStations: []string{}, ShareCode: "iiiiiiiiiii"},
+		}, true
+	}
+	return nil, false
+}
+
 func (f *Fake) channelMessages(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	if name != "#emmen" && name != "#public" && name != "#field" {
+	texts, ok := f.channelTexts(name)
+	if !ok {
 		http.Error(w, `{"error":"channel not found"}`, http.StatusNotFound)
 		return
-	}
-	texts := []kam.ChannelMessage{
-		{ID: 410, ReceivedAt: f.now().UTC().Add(-2 * time.Second), Sender: ptr("PA3M"), Body: ptr("Signal check from the north path"), HopCount: 2, SNRdB: ptr(8.5), RSSIdBm: ptr(-97)},
-		{ID: 409, ReceivedAt: f.now().UTC().Add(-50 * time.Second), Sender: ptr("Scout"), Body: ptr("All clear at the bridge"), HopCount: 1, SNRdB: ptr(4.25), RSSIdBm: ptr(-103)},
-		{ID: 408, ReceivedAt: f.now().UTC().Add(-3 * time.Minute), Sender: ptr("LoRaLab"), Body: ptr("Testing the new antenna"), HopCount: 0},
 	}
 	search := r.URL.Query().Get("q")
 	if search != "" {
@@ -246,6 +273,43 @@ func (f *Fake) channelMessages(w http.ResponseWriter, r *http.Request) {
 	}
 	texts = texts[:min(limit, len(texts))]
 	writeJSON(w, kam.ChannelMessages{Channel: name, Messages: texts})
+}
+
+// channelMessage serves one stored group text for the message summary page.
+func (f *Fake) channelMessage(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	texts, ok := f.channelTexts(name)
+	if !ok {
+		http.Error(w, `{"error":"channel not found"}`, http.StatusNotFound)
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		http.Error(w, `{"error":"message id must be a positive integer"}`, http.StatusBadRequest)
+		return
+	}
+	for _, message := range texts {
+		if message.ID == id {
+			writeJSON(w, map[string]any{"channel": name, "message": message})
+			return
+		}
+	}
+	http.Error(w, `{"error":"message not found"}`, http.StatusNotFound)
+}
+
+// messageByCode serves the summary link's message, looked up by share code.
+func (f *Fake) messageByCode(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	for _, name := range []string{"#emmen", "#public", "#field"} {
+		texts, _ := f.channelTexts(name)
+		for _, message := range texts {
+			if message.ShareCode == code {
+				writeJSON(w, map[string]any{"channel": name, "message": message})
+				return
+			}
+		}
+	}
+	http.Error(w, `{"error":"message not found"}`, http.StatusNotFound)
 }
 
 func containsFold(value, query string) bool {
