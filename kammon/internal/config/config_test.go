@@ -17,16 +17,15 @@ func write(t *testing.T, body string) string {
 	return path
 }
 
-func TestLoadAppliesDefaultsAndNormalizesChannels(t *testing.T) {
+// A file that still carries the retired viewer_text_channels key loads; the key is ignored
+// because KAM's per-channel viewable setting decides now (MON-AX-13).
+func TestLoadAppliesDefaultsAndIgnoresRetiredAllowList(t *testing.T) {
 	cfg, err := Load(write(t, "viewer_text_channels: [Public, \"#Makers\"]\nusers:\n  - {name: a, password: p, role: admin}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if cfg.Listen != ":8080" || cfg.KamMonitorURL != "http://127.0.0.1:8766" || cfg.SessionIdle().Hours() != 8 {
 		t.Fatalf("defaults not applied: %+v", cfg)
-	}
-	if got := strings.Join(cfg.ViewerTextChannels, ","); got != "#public,#makers" {
-		t.Fatalf("channels = %q", got)
 	}
 }
 

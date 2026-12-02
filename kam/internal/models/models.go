@@ -123,6 +123,21 @@ type ChannelConfig struct {
 	KeyStrategy string `yaml:"key_strategy"`
 	KeyHex      string `yaml:"key_hex,omitempty"`
 	Enabled     bool   `yaml:"enabled"`
+	// AdminOnly says the channel is for the operator only: clients should not
+	// show it to anyone else. Unset means the default for the key strategy (see
+	// IsViewable); the file keeps it unset.
+	AdminOnly *bool `yaml:"admin_only,omitempty"`
+}
+
+// IsViewable reports whether the channel may be shown beyond the operator: the
+// opposite of admin_only. An explicit admin_only setting wins; otherwise
+// channels with an explicit key are admin-only, and #public and derived
+// (hashtag) channels are not, because anyone can compute their key.
+func (ch ChannelConfig) IsViewable() bool {
+	if ch.AdminOnly != nil {
+		return !*ch.AdminOnly
+	}
+	return ch.KeyStrategy != KeyStrategyExplicit
 }
 
 func NormalizeChannelConfig(ch ChannelConfig) (ChannelConfig, error) {
@@ -179,6 +194,7 @@ func normalizeChannelEntry(i int, ch ChannelConfig, seen map[string]struct{}) (C
 		KeyStrategy: strategy,
 		KeyHex:      keyHex,
 		Enabled:     ch.Enabled,
+		AdminOnly:   ch.AdminOnly,
 	}, nil
 }
 

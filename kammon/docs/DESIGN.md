@@ -296,7 +296,7 @@ Signal strength is never a column in a table or a footer on a message. KAM usual
 ## 9. Access, privacy and enforcement
 
 - **Server decides.** Every route knows its required role. A viewer request to an admin route gets `403`, not a hidden control.
-- **Viewer sees metadata.** Counts, airtime, packet types, activity times, public keys, radio and modem state. Channel **text** only for channels in `viewer_text_channels` (an allow list in `kammon.yml`). Room posts and client labels are admin only.
+- **Viewer sees metadata.** Counts, airtime, packet types, activity times, public keys, radio and modem state. Channels KAM does not mark `viewable` (channels set `admin_only` in `kam.yml`, D70) are hidden from viewers completely: not listed, and their packets read "Unknown channel". Room posts and client labels are admin only.
 - **KAM returns everything.** KAMmon filters before rendering, so the filter must sit in one place (the view-model builder), not in each template.
 - **Forms.** State-changing routes accept only `POST`, `PUT` and `DELETE`, require the htmx header and a same-site session cookie.
 - **Untrusted text.** Names, senders and message bodies come from the radio. `html/template` escapes them; no template may mark them as safe.
@@ -350,7 +350,6 @@ freshness:
 users:
   - { name: maurice, password: "change-me", role: admin }
   - { name: observer, password: "change-me-too", role: viewer }
-viewer_text_channels: ["#public"]
 ```
 
 - Static files and templates are embedded with `go:embed`: one binary to copy and run.

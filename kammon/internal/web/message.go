@@ -41,6 +41,7 @@ type messageView struct {
 	GeoJSON                         string
 	Nodes                           []messageNode
 	Legs                            []messageLeg
+	viewable                        bool // KAM's flag for the message (API-CH-5); never rendered
 }
 
 // isShareCode reports whether code has the shape of a share code: a base64url
@@ -64,10 +65,10 @@ func (s *Server) messageSummaryPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := s.messageSummary(code)
-	// A summary page shows message text, so it follows the channel-text visibility
-	// rule exactly as the Channels page does (MON-MS-8). The channel is only known
+	// A summary page shows message text, so it follows the message's own viewable
+	// flag from KAM, as the Channels page does (MON-MS-8, API-CH-5). The channel is only known
 	// once the message is resolved; until then the page shows a loading note.
-	if data.Channel != "" && !view.CanReadChannelText(principalOf(r).Role, s.cfg.ViewerTextChannels, data.Channel) {
+	if data.Channel != "" && !view.CanReadMessage(principalOf(r).Role, data.viewable) {
 		http.Error(w, "Not found.", http.StatusNotFound)
 		return
 	}
@@ -87,7 +88,7 @@ func (s *Server) messagePartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := s.messageSummary(code)
-	if data.Channel != "" && !view.CanReadChannelText(principalOf(r).Role, s.cfg.ViewerTextChannels, data.Channel) {
+	if data.Channel != "" && !view.CanReadMessage(principalOf(r).Role, data.viewable) {
 		http.Error(w, "Not found.", http.StatusNotFound)
 		return
 	}
@@ -110,6 +111,7 @@ func (s *Server) messageSummary(code string) messageView {
 	}
 	v.Channel = page.Channel
 	msg := page.Messages[0]
+	v.viewable = msg.Viewable
 	if msg.Sender != nil && *msg.Sender != "" {
 		v.Sender = *msg.Sender
 	} else {

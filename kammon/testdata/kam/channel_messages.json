@@ -7,8 +7,11 @@
       "sender": "PA3M",
       "body": "Signal check",
       "hop_count": 2,
+      "hop_stations": ["a1", "b2"],
+      "share_code": "HvnqsrDEfrE",
       "snr_db": 8.5,
-      "rssi_dbm": -97
+      "rssi_dbm": -97,
+      "viewable": true
     }
   ],
   "next_before_id": null

@@ -81,7 +81,7 @@ There are two viable schemes, and they trade off simplicity against the Starlark
 - **Scheme A — encode the message id.** `code` is a reversible base58/base64url encoding of `(channel, id)` (or of the globally-unique `id`). KAMmon's `/{code}` route decodes it and calls a new single-message endpoint. This is the simplest, collision-free scheme, **but** KAM cannot build it inside a script, because the SQLite `id` is assigned by the async writer *after* automation runs (§6). So this scheme alone cannot satisfy GL-5.
 - **Scheme B — content-derived code (recommended).** KAM computes a short code from the message at parse time (a canonical serialization of `channel`, `sender`, `body`, `timestamp_unix`, `hop_stations`, `public_key_prefix`, hashed and truncated to ~10 base58 characters, ~58 bits), stores it in a new unique `group_texts.share_code` column, and exposes a lookup. KAM and KAMmon both agree because the code is stored in KAM and resolved through KAM. Collision risk at the bounded scale (default 1000 messages/channel) is negligible, and the insert extends the code on the rare collision. This is the only scheme that lets `message_url` work.
 
-Whichever scheme is chosen, the code must be URL-safe (no `+`, `/`, `=`), case-preserving, and short enough to type or send over LoRa. The `/{code}` route is registered at the KAMmon root and guarded by the same visibility rule as channel text: only an admin, or a viewer whose `viewer_text_channels` allow-lists that channel, may see the message; everyone else gets `403`/`404` (see §11).
+Whichever scheme is chosen, the code must be URL-safe (no `+`, `/`, `=`), case-preserving, and short enough to type or send over LoRa. The `/{code}` route is registered at the KAMmon root and guarded by the same visibility rule as channel text: only an admin, or a viewer when KAM marks the message `viewable` (D70; this was the `viewer_text_channels` allow list), may see the message; everyone else gets `403`/`404` (see §11).
 
 ## 6. The Starlark `message_url` capability and the id problem
 
@@ -136,11 +136,11 @@ IDs are stable. KAMmon prefix `MON-MS-*`, KAM API prefix `API-MS-*`, script capa
 | MON-MS-5 | For each pair of consecutive located nodes, the page shows distance (km, haversine) and direction (bearing, compass point + degrees). | MUST |
 | MON-MS-6 | A node without an advertised position is listed but skipped for every distance/direction leg; no coordinate is estimated. | MUST |
 | MON-MS-7 | `hostaddress` in `kammon.yml` sets the base URL for the rendered share link; when unset, the absolute link is omitted and the page notes it. | MUST |
-| MON-MS-8 | The summary page is served to an admin, or to a viewer only when the channel is in `viewer_text_channels`; otherwise the message text and route are not shown. | MUST |
+| MON-MS-8 | The summary page is served to an admin, or to a viewer only when KAM marks the message `viewable` (D70); otherwise the message text and route are not shown. | MUST |
 | MON-MS-9 | The page labels the path probable (hop hashes can collide) and positions "advertised", never "proven"/"verified"/"online" (rule 6). | MUST |
 | MON-MS-10 | The summary read is on-demand from KAM and is not added to the store; memory stays bounded. | MUST |
 | MON-MS-11 | The Channels message list offers a link to each message's summary page for roles allowed to read that text. | SHOULD |
-| MON-MS-12 | With `guest_access` on, an anonymous visitor may open `/{code}` and its live partial without signing in, as the built-in `Guest` viewer; `viewer_text_channels` still governs which messages are shown, and with `guest_access` off the route requires a session like any viewer page. | MUST |
+| MON-MS-12 | With `guest_access` on, an anonymous visitor may open `/{code}` and its live partial without signing in, as the built-in `Guest` viewer; KAM's `viewable` flag still governs which messages are shown, and with `guest_access` off the route requires a session like any viewer page. | MUST |
 
 ### 9.2 KAM API (Message Summary)
 
@@ -173,11 +173,11 @@ The summary page is a **read** of channel text, so it follows the existing chann
 
 | Element | Viewer | Admin |
 |---|---|---|
-| Message, sender, route, nodes, direction/distance | Only channels in `viewer_text_channels` | Yes |
+| Message, sender, route, nodes, direction/distance | Only messages KAM marks `viewable` | Yes |
 | The existence of a link | Only where text is allowed | Yes |
 | Key material, SNR/RSSI | Never shown (D19) | Never shown (D19) |
 
-A **guest** is the built-in `Guest` viewer (D58). With `guest_access` on, the `/{code}` route and its live partial open for an anonymous visitor without a sign-in; the visitor is still a viewer, so the table above still applies and a message outside `viewer_text_channels` returns "not found". With `guest_access` off, the route requires a session like any viewer page (D69, MON-MS-12).
+A **guest** is the built-in `Guest` viewer (D58). With `guest_access` on, the `/{code}` route and its live partial open for an anonymous visitor without a sign-in; the visitor is still a viewer, so the table above still applies and a message KAM does not mark `viewable` returns "not found". With `guest_access` off, the route requires a session like any viewer page (D69, MON-MS-12).
 
 SNR/RSSI stay out for the same reason as everywhere else (D19): they describe the hop to KAM, not the sender, so they carry no message on this page.
 

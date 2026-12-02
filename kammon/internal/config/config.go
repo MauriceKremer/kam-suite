@@ -80,18 +80,17 @@ type Config struct {
 	// HostAddress is the public base URL of this monitor, used to render the
 	// shareable message-summary links (MON-MS-7). Empty means links are not
 	// rendered; the summary page itself still works by its relative path.
-	HostAddress        string    `yaml:"hostaddress"`
-	KamMonitorURL      string    `yaml:"kam_monitor_url"`
-	Poll               Poll      `yaml:"poll"`
-	Freshness          Freshness `yaml:"freshness"`
-	SessionIdleHours   int       `yaml:"session_idle_hours"`
-	GuestAccess        bool      `yaml:"guest_access"` // anonymous viewer login; missing means false (MON-AX-24)
-	AuditFile          string    `yaml:"audit_file"`   // append-only trail; default next to kammon.yml (MON-AT-12)
-	ViewerTextChannels []string  `yaml:"viewer_text_channels"`
-	Users              []User    `yaml:"users"`
-	Location           *Location `yaml:"location"`
-	TLSCert            string    `yaml:"tls_cert"` // optional: serve HTTPS directly (MON-AX-21)
-	TLSKey             string    `yaml:"tls_key"`
+	HostAddress      string    `yaml:"hostaddress"`
+	KamMonitorURL    string    `yaml:"kam_monitor_url"`
+	Poll             Poll      `yaml:"poll"`
+	Freshness        Freshness `yaml:"freshness"`
+	SessionIdleHours int       `yaml:"session_idle_hours"`
+	GuestAccess      bool      `yaml:"guest_access"` // anonymous viewer login; missing means false (MON-AX-24)
+	AuditFile        string    `yaml:"audit_file"`   // append-only trail; default next to kammon.yml (MON-AT-12)
+	Users            []User    `yaml:"users"`
+	Location         *Location `yaml:"location"`
+	TLSCert          string    `yaml:"tls_cert"` // optional: serve HTTPS directly (MON-AX-21)
+	TLSKey           string    `yaml:"tls_key"`
 }
 
 // SessionIdle is the idle timeout of a login session.
@@ -114,7 +113,6 @@ func Demo() Config {
 	cfg := defaults()
 	cfg.Listen = "127.0.0.1:8080"
 	cfg.HostAddress = "http://127.0.0.1:8080"
-	cfg.ViewerTextChannels = []string{"#public"}
 	latitude, longitude := 52.7792, 6.9069 // Emmen
 	cfg.Location = &Location{Latitude: &latitude, Longitude: &longitude}
 	cfg.Users = []User{
@@ -133,6 +131,14 @@ func Load(path string) (Config, error) {
 	cfg := defaults()
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return Config{}, fmt.Errorf("parse %s: %w", path, err)
+	}
+	// viewer_text_channels was replaced by KAM's per-channel admin_only setting (MON-AX-13).
+	// An old file still loads; the key is ignored and the operator is told where it went.
+	var legacy struct {
+		ViewerTextChannels []string `yaml:"viewer_text_channels"`
+	}
+	if yaml.Unmarshal(data, &legacy) == nil && legacy.ViewerTextChannels != nil {
+		slog.Warn("viewer_text_channels is no longer used and is ignored; set admin_only per channel in kam.yml instead", "path", path)
 	}
 	// The audit trail lives beside the configuration unless the operator says otherwise.
 	if cfg.AuditFile == "" {
@@ -225,9 +231,6 @@ func (c *Config) normalize() error {
 			return fmt.Errorf("users[%d]: duplicate name %q", i, u.Name)
 		}
 		seen[u.Name] = true
-	}
-	for i, name := range c.ViewerTextChannels {
-		c.ViewerTextChannels[i] = NormalizeChannel(name)
 	}
 	return nil
 }
