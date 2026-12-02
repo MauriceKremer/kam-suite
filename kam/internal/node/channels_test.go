@@ -21,9 +21,9 @@ func TestAPIChannelsCarryViewable(t *testing.T) {
 	}
 	now := time.Unix(1_700_000_000, 0)
 	for _, message := range []parsers.GroupTextMessage{
-		{ChannelName: "#hashtag", Timestamp: now, Sender: "PA3M", Body: "open", ShareCode: "code-open"},
-		{ChannelName: "#team", Timestamp: now, Sender: "PA3M", Body: "closed", ShareCode: "code-team"},
-		{ChannelName: "#gone", Timestamp: now, Sender: "PA3M", Body: "orphan", ShareCode: "code-gone"},
+		{ChannelName: "#hashtag", Timestamp: now, Sender: "PA3M", Body: "open", ShareCode: "code-open", PublicKeyPrefix: []byte{0xaa, 0xbb, 0xcc, 0xdd}},
+		{ChannelName: "#team", Timestamp: now, Sender: "PA3M", Body: "closed", ShareCode: "code-team", PublicKeyPrefix: []byte{0xaa, 0xbb, 0xcc, 0xdd}},
+		{ChannelName: "#gone", Timestamp: now, Sender: "PA3M", Body: "orphan", ShareCode: "code-gone", PublicKeyPrefix: []byte{0xaa, 0xbb, 0xcc, 0xdd}},
 	} {
 		if !persistence.EnqueueGroupText(message) {
 			t.Fatal("enqueue refused")
@@ -51,17 +51,17 @@ func TestAPIChannelsCarryViewable(t *testing.T) {
 	}
 	for name, want := range map[string]bool{"#hashtag": true, "#team": false} {
 		page, err := reader.Messages(ctx, name, 50, 0, "")
-		if err != nil || len(page.Messages) != 1 || page.Messages[0].Viewable != want {
+		if err != nil || len(page.Messages) != 1 || page.Messages[0].Viewable != want || page.Messages[0].SenderHash != "aabbccdd" {
 			t.Fatalf("%s page: %+v, %v", name, page, err)
 		}
 		one, found, err := reader.Message(ctx, name, page.Messages[0].ID)
-		if err != nil || !found || one.Viewable != want {
+		if err != nil || !found || one.Viewable != want || one.SenderHash != "aabbccdd" {
 			t.Fatalf("%s single: %+v, %v, %v", name, one, found, err)
 		}
 	}
 	for code, want := range map[string]bool{"code-open": true, "code-team": false, "code-gone": false} {
 		_, message, found, err := reader.MessageByCode(ctx, code)
-		if err != nil || !found || message.Viewable != want {
+		if err != nil || !found || message.Viewable != want || message.SenderHash != "aabbccdd" {
 			t.Fatalf("%s: %+v, %v, %v", code, message, found, err)
 		}
 	}

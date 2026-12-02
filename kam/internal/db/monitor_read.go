@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,9 +33,12 @@ type MonitorChannelMessage struct {
 	// encoded, as the group-text writer stored them. Empty when none.
 	HopStations []string
 	// ShareCode is the short content-derived token, empty on legacy rows.
-	ShareCode string
-	SNRDB     *float64
-	RSSIDBm   *int
+	// SenderHash is the hex pubkey prefix the message payload declared for its
+	// sender (empty for messages that carry none, and on legacy rows).
+	ShareCode  string
+	SenderHash string
+	SNRDB      *float64
+	RSSIDBm    *int
 }
 
 type MonitorChannelPage struct {
@@ -170,7 +174,9 @@ func scanChannelMessage(row rowScanner) (MonitorChannelMessage, error) {
 	var hopStations string
 	var snr sql.NullInt64
 	var rssi sql.NullInt64
-	if err := row.Scan(&item.ChannelName, &item.ID, &received, &sender, &body, &item.HopCount, &hopStations, &item.ShareCode, &snr, &rssi); err != nil {
+	// A NULL prefix scans into a nil slice, which hex-encodes as "".
+	var senderHash []byte
+	if err := row.Scan(&item.ChannelName, &item.ID, &received, &sender, &body, &item.HopCount, &hopStations, &item.ShareCode, &senderHash, &snr, &rssi); err != nil {
 		return item, fmt.Errorf("scan channel message: %w", err)
 	}
 	item.ReceivedAt = time.Unix(received, 0).UTC()
@@ -182,6 +188,7 @@ func scanChannelMessage(row rowScanner) (MonitorChannelMessage, error) {
 		value := body.String
 		item.Body = &value
 	}
+	item.SenderHash = hex.EncodeToString(senderHash)
 	stations, err := decodeHopStations(hopStations)
 	if err != nil {
 		return item, err
@@ -219,7 +226,7 @@ func (p *Persistence) GetChannelMessage(ctx context.Context, channel string, id 
 	if id <= 0 {
 		return MonitorChannelMessage{}, false, fmt.Errorf("message id must be positive")
 	}
-	row := p.db.QueryRowContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, snr_quarter_db, rssi_dbm
+	row := p.db.QueryRowContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, public_key_prefix, snr_quarter_db, rssi_dbm
 FROM group_texts WHERE channel_name=? AND id=?`, channel, id)
 	item, err := scanChannelMessage(row)
 	if err != nil {
@@ -239,7 +246,7 @@ func (p *Persistence) GetChannelMessageByCode(ctx context.Context, code string) 
 	if code == "" {
 		return MonitorChannelMessage{}, false, fmt.Errorf("share code is required")
 	}
-	row := p.db.QueryRowContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, snr_quarter_db, rssi_dbm
+	row := p.db.QueryRowContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, public_key_prefix, snr_quarter_db, rssi_dbm
 FROM group_texts WHERE share_code=? AND share_code<>'' ORDER BY id DESC LIMIT 1`, code)
 	item, err := scanChannelMessage(row)
 	if err != nil {
@@ -264,7 +271,7 @@ func (p *Persistence) ListChannelMessages(ctx context.Context, channel string, l
 	if strings.TrimSpace(channel) == "" {
 		return page, fmt.Errorf("channel name is required")
 	}
-	rows, err := p.db.QueryContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, snr_quarter_db, rssi_dbm
+	rows, err := p.db.QueryContext(ctx, `SELECT channel_name, id, received_at, sender, body, hop_count, hop_stations, share_code, public_key_prefix, snr_quarter_db, rssi_dbm
 FROM group_texts
 WHERE channel_name=? AND (?=0 OR id<?)
 AND (?='' OR instr(lower(coalesce(sender,'') || ' ' || coalesce(body,'')),lower(?))>0)

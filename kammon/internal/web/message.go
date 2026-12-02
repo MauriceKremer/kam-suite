@@ -14,8 +14,8 @@ import (
 	"kammon.bytecoder.nl/internal/view"
 )
 
-// messageNode is one node on the message's path: a located relay, an unlocated
-// relay, or the base node (KAM at location in kammon.yml).
+// messageNode is one node on the message's path: the sender, a located relay,
+// an unlocated relay, or the base node (KAM at location in kammon.yml).
 type messageNode struct {
 	Number   int
 	Name     string
@@ -126,13 +126,18 @@ func (s *Server) messageSummary(code string) messageView {
 		v.Note = "Showing a cached copy; it may be out of date."
 	}
 	adverts, _, _ := s.store.Adverts()
-	v.Nodes = s.messageRoute(msg.HopStations, adverts)
+	v.Nodes = s.messageRoute(msg, adverts)
 	v.Legs = messageLegs(v.Nodes)
-	points := routePoints(v.Nodes)
-	v.GeoJSON = messageGeoJSON(points)
-	v.HasMap = len(points) >= 2
+	v.GeoJSON = messageGeoJSON(v.Nodes)
+	locatedPoints := 0
+	for _, node := range v.Nodes {
+		if node.Located {
+			locatedPoints++
+		}
+	}
+	v.HasMap = locatedPoints >= 2
 	if v.HasMap {
-		v.MapNote = "The line follows the message's hop hashes through nodes that advertised a position to your node. Hop hashes can collide, so the path is probable, not proven."
+		v.MapNote = "The line follows the sender's key prefix and the message's hop hashes through nodes that advertised a position to your node. Hashes can collide, so the path is probable, not proven."
 	} else {
 		v.MapNote = "Not enough positioned nodes to draw a route. Nodes that advertised no position are listed below and skipped for distance and direction."
 	}
@@ -153,16 +158,19 @@ func (s *Server) homePoint() *mapPoint {
 	return &mapPoint{lat: *s.cfg.Location.Latitude, lon: *s.cfg.Location.Longitude}
 }
 
-// messageRoute resolves the message's hop stations to located nodes, in path
-// order, then appends the base node. A hop with no located match is kept as an
-// unlocated node, never guessed onto the map (MON-MS-6, D59/D64).
-func (s *Server) messageRoute(hopStations []string, adverts []kam.Advert) []messageNode {
+// messageRoute resolves the message's path to nodes: the sender first, then
+// the hop stations in path order, then the base node. The sender is matched by
+// the payload's key prefix exactly like a hop hash (D67/D71); the message's
+// own stated name wins over the matched advert's nickname, which supplies only
+// a position (MON-MS-4). A hash with no located match stays an unlocated row
+// and is never guessed onto the map (MON-MS-6, D59/D64).
+func (s *Server) messageRoute(msg kam.ChannelMessage, adverts []kam.Advert) []messageNode {
 	type located struct {
 		lat, lon float64
 		name     string
 		key      string
 	}
-	var locatedNodes []located
+	locatedNodes := make([]located, 0, len(adverts))
 	for _, advert := range adverts {
 		if !advert.HasLocation || advert.Latitude == nil || advert.Longitude == nil {
 			continue
@@ -172,27 +180,54 @@ func (s *Server) messageRoute(hopStations []string, adverts []kam.Advert) []mess
 		}
 		locatedNodes = append(locatedNodes, located{lat: *advert.Latitude, lon: *advert.Longitude, name: advertName(advert), key: strings.ToLower(advert.PublicKey)})
 	}
-
-	nodes := make([]messageNode, 0, len(hopStations)+1)
-	for _, hop := range hopStations {
+	// match resolves a hash prefix to a located node, newest heard first;
+	// nil when the hash is empty or matches nothing.
+	match := func(hash string) *located {
+		hash = strings.ToLower(strings.TrimSpace(hash))
+		if hash == "" {
+			return nil
+		}
+		for i := range locatedNodes {
+			if strings.HasPrefix(locatedNodes[i].key, hash) {
+				return &locatedNodes[i] // one-byte hashes collide; the first (newest heard) match stands in
+			}
+		}
+		return nil
+	}
+	atLocation := func(name string, hit *located) messageNode {
+		if hit == nil {
+			return messageNode{Name: name}
+		}
+		return messageNode{Name: name, Located: true, Position: fmt.Sprintf("%.5f, %.5f", hit.lat, hit.lon), lat: hit.lat, lon: hit.lon}
+	}
+	sender := "Unknown sender"
+	if msg.Sender != nil && *msg.Sender != "" {
+		sender = *msg.Sender
+	}
+	nodes := make([]messageNode, 0, len(msg.HopStations)+2)
+	if hit := match(msg.SenderHash); hit != nil {
+		nodes = append(nodes, atLocation(sender, hit))
+		// A first hop that resolves to the sender's own node is not a hop:
+		// a node can repeat its own message.
+		if len(msg.HopStations) > 0 {
+			if first := match(msg.HopStations[0]); first != nil && first.key == hit.key {
+				msg.HopStations = msg.HopStations[1:]
+			}
+		}
+	} else {
+		nodes = append(nodes, messageNode{Name: sender})
+	}
+	for _, hop := range msg.HopStations {
+		if hit := match(hop); hit != nil {
+			nodes = append(nodes, atLocation(hit.name, hit))
+			continue
+		}
 		hop = strings.ToLower(strings.TrimSpace(hop))
-		matched := false
+		name := "Relay"
 		if hop != "" {
-			for _, candidate := range locatedNodes {
-				if strings.HasPrefix(candidate.key, hop) {
-					nodes = append(nodes, messageNode{Name: candidate.name, Located: true, Position: fmt.Sprintf("%.5f, %.5f", candidate.lat, candidate.lon), lat: candidate.lat, lon: candidate.lon})
-					matched = true
-					break // one-byte hashes collide; the first (newest heard) match stands in
-				}
-			}
+			name = "Relay " + hop
 		}
-		if !matched {
-			name := "Relay"
-			if hop != "" {
-				name = "Relay " + hop
-			}
-			nodes = append(nodes, messageNode{Name: name})
-		}
+		nodes = append(nodes, messageNode{Name: name})
 	}
 	if home := s.homePoint(); home != nil {
 		nodes = append(nodes, messageNode{Name: "Your node (KAM)", Located: true, Base: true, Position: fmt.Sprintf("%.5f, %.5f", home.lat, home.lon), lat: home.lat, lon: home.lon})
@@ -223,39 +258,34 @@ func messageLegs(nodes []messageNode) []messageLeg {
 	return legs
 }
 
-// routePoints returns the distinct [lon, lat] points of the located nodes, in
-// travel order.
-func routePoints(nodes []messageNode) [][2]float64 {
-	points := make([][2]float64, 0, len(nodes))
+// messageGeoJSON marshals the route as one LineString through the located
+// nodes in travel order plus one Point per located node, numbered like the
+// nodes table; co-located nodes stay separate overlapping dots. It carries no
+// radio text, so the map stays numbers-only (rule 5).
+func messageGeoJSON(nodes []messageNode) string {
+	var line [][2]float64
+	for _, node := range nodes {
+		if node.Located {
+			line = append(line, [2]float64{node.lon, node.lat})
+		}
+	}
+	if len(line) < 2 {
+		return ""
+	}
+	features := make([]any, 0, len(nodes)+1)
+	features = append(features, map[string]any{
+		"type":       "Feature",
+		"geometry":   map[string]any{"type": "LineString", "coordinates": line},
+		"properties": map[string]any{"kind": "route"},
+	})
 	for _, node := range nodes {
 		if !node.Located {
 			continue
 		}
-		point := [2]float64{node.lon, node.lat}
-		if len(points) == 0 || points[len(points)-1] != point {
-			points = append(points, point)
-		}
-	}
-	return points
-}
-
-// messageGeoJSON marshals the route as one LineString plus one Point per node.
-// It carries no radio text, so the map stays numbers-only (rule 5).
-func messageGeoJSON(points [][2]float64) string {
-	if len(points) < 2 {
-		return ""
-	}
-	features := make([]any, 0, len(points)+1)
-	features = append(features, map[string]any{
-		"type":       "Feature",
-		"geometry":   map[string]any{"type": "LineString", "coordinates": points},
-		"properties": map[string]any{"kind": "route"},
-	})
-	for i, point := range points {
 		features = append(features, map[string]any{
 			"type":       "Feature",
-			"geometry":   map[string]any{"type": "Point", "coordinates": point},
-			"properties": map[string]any{"kind": "node", "number": i + 1},
+			"geometry":   map[string]any{"type": "Point", "coordinates": []float64{node.lon, node.lat}},
+			"properties": map[string]any{"kind": "node", "number": node.Number},
 		})
 	}
 	raw, err := json.Marshal(map[string]any{"type": "FeatureCollection", "features": features})
@@ -264,8 +294,6 @@ func messageGeoJSON(points [][2]float64) string {
 	}
 	return string(raw)
 }
-
-// haversineKm is the great-circle distance between two points in kilometres.
 func haversineKm(lat1, lon1, lat2, lon2 float64) float64 {
 	const earthRadiusKm = 6371.0088
 	dLat := radians(lat2 - lat1)

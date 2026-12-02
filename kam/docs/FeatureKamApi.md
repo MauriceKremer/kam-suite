@@ -306,7 +306,7 @@ planned (the §7.6 additions).
 | Endpoint | Purpose |
 |---|---|
 | `GET /v1/channels` | Configured channels: `name`, `key_strategy` (`public`, `derived`, `explicit`), `enabled`, `viewable`, `stored_messages`, `last_message_at`. Never a key. |
-| `GET /v1/channels/{name}/messages?limit=&before_id=&q=` | Stored group texts, newest first: `id`, `received_at`, `sender`, `body`, `hop_count`, `hop_stations`, `share_code`, `viewable`, and `snr_db` / `rssi_dbm` when stored. `limit` defaults to 50, maximum 200. `q` is a plain substring match on sender and body. |
+| `GET /v1/channels/{name}/messages?limit=&before_id=&q=` | Stored group texts, newest first: `id`, `received_at`, `sender`, `body`, `hop_count`, `hop_stations`, `share_code`, `sender_hash`, `viewable`, and `snr_db` / `rssi_dbm` when stored. `limit` defaults to 50, maximum 200. `q` is a plain substring match on sender and body. |
 | `GET /v1/channels/{name}/messages/{id}` | One stored group text by channel and id, same fields as the list. `404` when the channel or message is unknown. |
 | `GET /v1/messages/{code}` | One stored group text by its `share_code` (API-MS-1). Returns `channel` and `message`; the newest match wins. `404` when no message has that code. |
 
@@ -319,10 +319,10 @@ Response examples:
 ```
 
 ```json
-{"channel":"#emmen","messages":[{"id":410,"received_at":"2026-10-11T14:59:58.000Z","sender":"PA3M","body":"Signal check","hop_count":2,"hop_stations":["a1","b2"],"share_code":"HvnqsrDEfrE","snr_db":8.5,"rssi_dbm":-97,"viewable":true}],"next_before_id":410}
+{"channel":"#emmen","messages":[{"id":410,"received_at":"2026-10-11T14:59:58.000Z","sender":"PA3M","body":"Signal check","hop_count":2,"hop_stations":["a1","b2"],"share_code":"HvnqsrDEfrE","sender_hash":"aabbccdd","snr_db":8.5,"rssi_dbm":-97,"viewable":true}],"next_before_id":410}
 ```
 
-`hop_stations` is the packet's per-hop path hashes in path order (hex, `[]` when the packet carried none). A hop hash is a short node hash and may collide, so it names a *probable* relay, not a proven one. `share_code` is a short token derived from the message content and path, computed at parse time; rows written before KAM stored it carry `""`.
+`hop_stations` is the packet's per-hop path hashes in path order (hex, `[]` when the packet carried none). A hop hash is a short node hash and may collide, so it names a *probable* relay, not a proven one. `share_code` is a short token derived from the message content and path, computed at parse time; rows written before KAM stored it carry `""`. `sender_hash` is the 4-byte public-key prefix the payload declared for its sender (hex, `""` when the payload carried none, so a client can distinguish an unmarked message from an unmarked sender): identified group texts carry it, plain broadcasts do not. Like a hop hash it names a *probable* sender, not a proven one.
 
 `viewable` says whether the channel's message text may be shown to people other than the operator (API-CH-5). It is the opposite of the channel's optional `admin_only` setting in `kam.yml`; when that is left out, `explicit` channels are admin-only and `#public` and `derived` channels are viewable, because anyone can compute their key. A message carries its channel's current setting, so changing it in `kam.yml` applies to stored history too, without a restart. A message whose channel is no longer configured is `viewable: false`. The flag is advice to clients: KAM still returns the full text.
 
@@ -626,6 +626,7 @@ IDs are stable. "From" lists the KAMmon feature document that needs the item (`t
 | ID | Requirement | Level | From |
 |---|---|---|---|
 | API-MS-1 | Channel messages expose `hop_stations` and a content-derived `share_code`, and `GET /v1/messages/{code}` returns `{channel, message}` for the newest message with that code. The code is computed at parse time, before SQLite assigns an `id`, so a Starlark script and the stored row agree. Two byte-identical messages may share a code. | MUST | Message summary |
+| API-MS-4 | Channel messages expose `sender_hash`, the hex pubkey prefix the payload declared for its sender (`""` when none); no key material beyond this identifier (API-MS-2). | MUST | Message summary |
 | API-MS-2 | `share_code` and `hop_stations` are identifiers, not secrets; no key material is returned (API-F-4). | MUST | Message summary |
 | API-MS-3 | A top-level `public_url` in `kam.yml` (optional, http/https, no query or fragment) is the base for the Starlark `message["share_url"]` field: `{public_url}/{share_code}`, empty when unset. | MUST | Message summary |
 

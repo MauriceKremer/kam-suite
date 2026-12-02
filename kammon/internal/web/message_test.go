@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"io"
 	"math"
 	"net/http"
@@ -14,6 +15,49 @@ import (
 
 func testShareCode() string {
 	return base64.RawURLEncoding.EncodeToString([]byte("12345678"))
+}
+
+func TestMessageGeoJSONKeepsCoLocatedDots(t *testing.T) {
+	nodes := []messageNode{
+		{Name: "A", Located: true, Number: 1, lat: 52.5, lon: 6.9},
+		{Name: "B", Located: true, Number: 2, lat: 52.5, lon: 6.9},
+		{Name: "Relay x", Number: 3},
+		{Name: "C", Located: true, Number: 4, lat: 53.0, lon: 7.0, Position: "53.00000, 7.00000"},
+	}
+	var collection struct {
+		Features []json.RawMessage `json:"features"`
+	}
+	if err := json.Unmarshal([]byte(messageGeoJSON(nodes)), &collection); err != nil {
+		t.Fatal(err)
+	}
+	// One line and one dot per located node, even when two advertise the same
+	// spot: the dots are numbered like the nodes table, not collapsed.
+	if len(collection.Features) != 4 {
+		t.Fatalf("features = %d, want 4 (line + 3 dots)", len(collection.Features))
+	}
+	type dot struct {
+		Geometry struct {
+			Coordinates []float64 `json:"coordinates"`
+		} `json:"geometry"`
+		Properties struct {
+			Kind   string `json:"kind"`
+			Number int    `json:"number"`
+		} `json:"properties"`
+	}
+	xs := make([]float64, 0, 3)
+	for i, want := range []int{1, 2, 4} {
+		var dot dot
+		if err := json.Unmarshal(collection.Features[i+1], &dot); err != nil {
+			t.Fatal(err)
+		}
+		if dot.Properties.Kind != "node" || dot.Properties.Number != want {
+			t.Errorf("dot %d = kind %q number %d, want kind node number %d", i, dot.Properties.Kind, dot.Properties.Number, want)
+		}
+		xs = append(xs, dot.Geometry.Coordinates[0])
+	}
+	if xs[0] != xs[1] {
+		t.Errorf("co-located dots no longer overlap: %.5f vs %.5f", xs[0], xs[1])
+	}
 }
 
 func TestIsShareCode(t *testing.T) {
@@ -56,11 +100,12 @@ func TestMessageSummaryPage(t *testing.T) {
 		{PublicKey: "bbccddee", Nickname: ptr("North ridge"), HasLocation: true, Latitude: ptr(52.8000), Longitude: ptr(6.9500)},
 	}, false, t0)
 	code := testShareCode()
-	// One message with a located hop, an unlocated hop, and a located hop.
+	// One message with a located sender, a located hop, an unlocated hop, and a
+	// hop that resolves to the sender's own node (absorbed into the sender row).
 	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
 		kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{
 			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("PA3M"), Body: ptr("Signal check from the north path"),
-			HopCount: 3, HopStations: []string{"aa", "ff", "bb"},
+			HopCount: 4, HopStations: []string{"aa", "bb", "ff", "ccccc"}, SenderHash: "aabbccdd",
 		}}}, nil, t0, nil)
 
 	client := h.login(t, "admin", "admin")
@@ -75,7 +120,7 @@ func TestMessageSummaryPage(t *testing.T) {
 	}
 	for _, want := range []string{
 		"PA3M", "Signal check from the north path",
-		"Canal relay", "North ridge", "Your node (KAM)",
+		"North ridge", "Your node (KAM)",
 		"No position", // the ff hop has no located match
 		"km", "°",     // distance and direction are measured
 		"http://127.0.0.1:8080/" + code, // the hostaddress share link
@@ -84,6 +129,65 @@ func TestMessageSummaryPage(t *testing.T) {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("page misses %q", want)
 		}
+	}
+	// The sender row comes first (positioned through the payload's key
+	// prefix), and the first hop was absorbed into it.
+	if got := `<tr><td class="mono muted">1</td><td>PA3M</td><td>52.78000, 6.90600</td></tr>`; !strings.Contains(string(body), got) {
+		t.Errorf("first row is not the located sender; page: %s", body)
+	}
+	// The ccc hop does not match the sender's node, so it stays a relay.
+	for _, absent := range []string{"Relay aa", "Relay aabbccdd"} {
+		if strings.Contains(string(body), absent) {
+			t.Errorf("page lists the absorbed hop %q", absent)
+		}
+	}
+	// The map keeps its own class, so only message-map.js draws it: the route
+	// line and the numbered dots travel with it.
+	for _, want := range []string{`class="route-map"`, `&#34;kind&#34;:&#34;route&#34;`} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("page misses %q", want)
+		}
+	}
+	if strings.Contains(string(body), `class="advert-map"`) {
+		t.Error("the message map must not advertise the class adverts-map.js scans")
+	}
+}
+
+// The sender row is listed even when the key cannot place it: no position,
+// first in the list, and the line simply starts at the first located node.
+func TestMessageSummarySenderWithoutLocation(t *testing.T) {
+	h := newHarness(t)
+	h.st.SetAdverts([]kam.Advert{
+		{PublicKey: "bbccddee", Nickname: ptr("North ridge"), HasLocation: true, Latitude: ptr(52.8000), Longitude: ptr(6.9500)},
+	}, false, t0)
+	code := testShareCode()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("PA3M"), Body: ptr("where am I?"),
+			HopCount: 1, HopStations: []string{"bb"}, SenderHash: "aabbccdd",
+		}}}, nil, t0, nil)
+
+	client := h.login(t, "admin", "admin")
+	resp, err := client.Get(h.ts.URL + "/" + code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("status = %d: %s", resp.StatusCode, body)
+	}
+	senderRow := `<tr><td class="mono muted">1</td><td>PA3M</td><td><span class="muted">No position</span></td></tr>`
+	hopRow := `<tr><td class="mono muted">2</td><td>North ridge</td><td>52.8`
+	if !strings.Contains(string(body), senderRow) {
+		t.Errorf("first row is not the unlocated sender; page: %s", body)
+	}
+	if !strings.Contains(string(body), hopRow) {
+		t.Errorf("second row is not the located hop; page: %s", body)
+	}
+	// The map stays away: the sender and the hop make only one positioned node.
+	if strings.Contains(string(body), `data-geojson="[{`) {
+		t.Errorf("a single positioned node must not draw a map; page: %s", body)
 	}
 }
 

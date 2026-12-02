@@ -29,7 +29,7 @@
     <div class="section-head"><div><h3>Route</h3></div></div>
     {{if .HasMap}}
     <div class="advert-map-box">
-      <div class="advert-map" id="message-map" role="region" aria-label="Route map: the message's path through located nodes" data-geojson="{{.GeoJSON}}"></div>
+      <div class="route-map" id="message-map" role="region" aria-label="Route map: the message's path from the sender through located nodes to your node" data-geojson="{{.GeoJSON}}"></div>
       <div class="map-attribution">© <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
       <p class="map-offline small" data-map-offline hidden>Basemap unavailable: OpenFreeMap's tiles could not load. The route is drawn from KAMmon's own store.</p>
     </div>
@@ -38,7 +38,7 @@
   </section>
 
   <section class="section">
-    <div class="section-head"><div><h3>Nodes</h3><p class="small muted">In travel order, from the sender's first relay to your node.</p></div></div>
+    <div class="section-head"><div><h3>Nodes</h3><p class="small muted">In travel order, from the sender to your node.</p></div></div>
     <div class="table-scroll"><table>
       <thead><tr><th>#</th><th>Node</th><th>Position</th></tr></thead>
       <tbody>
@@ -61,7 +61,7 @@
   <p class="small muted">Not enough positioned nodes to measure distance and direction.</p>
   {{end}}
 
-  <p class="small muted">The path follows the packet's hop hashes through nodes that advertised a position. Hop hashes can collide, so the path is probable, not proven. Nodes without a position are listed but not measured. Positions are what each node advertised, not verified.</p>
+  <p class="small muted">The path starts at the sender's declared key prefix and follows the packet's hop hashes through nodes that advertised a position. Hashes can collide, so the path is probable, not proven. Nodes without a position are listed but not measured. Positions are what each node advertised, not verified.</p>
   {{end}}
 </section>
 {{end}}

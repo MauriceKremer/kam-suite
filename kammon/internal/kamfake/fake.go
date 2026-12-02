@@ -235,7 +235,7 @@ func (f *Fake) channelHistory(name string) ([]kam.ChannelMessage, bool) {
 	switch name {
 	case "#emmen":
 		return []kam.ChannelMessage{
-			{ID: 410, ReceivedAt: now.Add(-2 * time.Second), Sender: ptr("PA3M"), Body: ptr("Signal check from the north path"), HopCount: 2, HopStations: []string{"a1", "b2"}, ShareCode: "aaaaaaaaaaa", SNRdB: ptr(8.5), RSSIdBm: ptr(-97)},
+			{ID: 410, ReceivedAt: now.Add(-2 * time.Second), Sender: ptr("PA3M"), Body: ptr("Signal check from the north path"), HopCount: 2, HopStations: []string{"a1", "b2"}, ShareCode: "aaaaaaaaaaa", SenderHash: "05", SNRdB: ptr(8.5), RSSIdBm: ptr(-97)},
 			{ID: 409, ReceivedAt: now.Add(-50 * time.Second), Sender: ptr("Scout"), Body: ptr("All clear at the bridge"), HopCount: 1, HopStations: []string{"cc"}, ShareCode: "bbbbbbbbbbb", SNRdB: ptr(4.25), RSSIdBm: ptr(-103)},
 			{ID: 408, ReceivedAt: now.Add(-3 * time.Minute), Sender: ptr("LoRaLab"), Body: ptr("Testing the new antenna"), HopCount: 0, HopStations: []string{}, ShareCode: "ccccccccccc"},
 		}, true
