@@ -32,7 +32,7 @@ Use these words in code, tests, docs and screens.
 | **Echo** | The modem returns the values the host stored. It does not prove the radio chip accepted them. |
 | **Viewer** | A logged-in user who can only look. |
 | **Admin** | A user with full control, wherever they log in from. KAMmon adds no transport rules; serving beyond the LAN is the operator's setup (D31). |
-| **Allow list** | `viewer_text_channels`: channels whose message text viewers may read. |
+| **Viewable** | KAM's flag on every channel and message, the opposite of the channel's `admin_only` setting in `kam.yml`: whether viewers may see the channel at all; a channel that is not viewable is hidden from them completely. Replaced the `viewer_text_channels` allow list (D70). |
 | **Advert inventory** | KAM's stored adverts: the newest advert per public key, kept for `adverts.keep_days` (default 30). Not a log of every reception. |
 | **Advert plan** | The Adverts page's description of the inventory: table, map and copyable text. Descriptive, never advice. |
 | **Advertised position** | A coordinate a node chose to include in its advert. Only these are plotted on the map; a node without one stays in the table and is counted, never placed by estimate (D48). |

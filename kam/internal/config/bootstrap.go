@@ -65,6 +65,10 @@ func UpsertChannelInConfigFile(configPath string, channel models.ChannelConfig) 
 	}
 
 	if idx := cfg.ChannelIndex(normalized.Name); idx >= 0 {
+		// An upsert that does not mention admin_only keeps the operator's choice.
+		if normalized.AdminOnly == nil {
+			normalized.AdminOnly = cfg.Channels[idx].AdminOnly
+		}
 		cfg.Channels[idx] = normalized
 	} else {
 		cfg.Channels = append(cfg.Channels, normalized)

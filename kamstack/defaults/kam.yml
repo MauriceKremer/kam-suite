@@ -8,6 +8,8 @@ radio:
   bandwidth_hz: 62500
   spreading_factor: 7
   coding_rate: 5
+# admin_only (optional, per channel): show this channel to you only, never to
+# others. Left out: true for explicit channels, false for #public and derived.
 channels:
   - name: "#public"
     key_strategy: "public"

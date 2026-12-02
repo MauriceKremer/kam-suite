@@ -52,7 +52,7 @@ type trafficData struct {
 
 // trafficView filters the event ring and returns the page state for one request.
 func (s *Server) trafficView(role config.Role, q url.Values) trafficData {
-	allow := s.cfg.ViewerTextChannels
+	allow := s.viewableChannels()
 	f := trafficFilterFrom(q)
 	data := trafficData{Text: f.text, Type: f.typ, Direction: f.dir, HideRepeats: f.hide}
 	matches := s.trafficMatches(role, allow, f)
@@ -106,6 +106,9 @@ func (s *Server) trafficMatches(role config.Role, allow []string, f trafficFilte
 		if ev.Kind != kam.KindRX && ev.Kind != kam.KindTX {
 			continue // room, script and modem activity are not packets (MON-TR-4)
 		}
+		// A hidden channel's name never reaches a viewer, not even through the text filter or
+		// the row details (MON-AX-13).
+		ev = view.VisibleEvent(role, allow, ev)
 		if !f.matches(ev, view.PacketLabel(role, allow, ev, s.roomNames())) {
 			continue
 		}
@@ -439,7 +442,7 @@ func (s *Server) trafficPartial(w http.ResponseWriter, r *http.Request) {
 // csvPage exports every matching row the store holds, not only the visible ones (MON-TR-10).
 func (s *Server) csvPage(w http.ResponseWriter, r *http.Request) {
 	role := principalOf(r).Role
-	allow := s.cfg.ViewerTextChannels
+	allow := s.viewableChannels()
 	f := trafficFilterFrom(r.URL.Query())
 	matches := s.trafficMatches(role, allow, f)
 

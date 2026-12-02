@@ -6,18 +6,12 @@
       <div class="section-head"><div><h2>{{.Content.Selected}}</h2><p class="small muted">{{.Content.KeyType}} key · {{if eq .Content.State "Enabled"}}Decoding enabled{{else}}Decoding disabled{{end}}</p></div><button type="button" id="pause" aria-pressed="false" title="Pause live refresh"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#pause"></use></svg>Pause</button></div>
       {{template "channel-metrics" .Content}}
       <p class="small muted resource-caption">{{.Content.ActivityNote}}</p>
-      {{if .Content.CanRead}}
-        <form class="filters resource-search" action="/channels" method="get" role="search" data-apply-on-blur>
-          <input type="hidden" name="channel" value="{{.Content.Selected}}">
-          <input type="search" name="q" value="{{.Content.Query}}" placeholder="Search sender or message" aria-label="Search sender or message">
-          <button type="submit">Search</button>
-        </form>
-        {{template "channel-messages" .Content}}
-      {{else}}
-        <div class="section"><h3>Observed messages</h3><div class="table-scroll"><table><thead><tr><th>Time</th><th>Route</th><th>Hops</th><th>Text</th></tr></thead><tbody>
-          {{range .Content.Events}}<tr><td class="mono muted">{{.Time}}</td><td>{{.Route}}</td><td>{{.Hops}}</td><td>Text hidden</td></tr>{{else}}<tr><td colspan="4" class="muted">No decoded group texts in the last hour.</td></tr>{{end}}
-        </tbody></table></div></div>
-      {{end}}
+      <form class="filters resource-search" action="/channels" method="get" role="search" data-apply-on-blur>
+        <input type="hidden" name="channel" value="{{.Content.Selected}}">
+        <input type="search" name="q" value="{{.Content.Query}}" placeholder="Search sender or message" aria-label="Search sender or message">
+        <button type="submit">Search</button>
+      </form>
+      {{template "channel-messages" .Content}}
       <p class="small muted resource-caption">Channel keys and enabled states live in kam.yml. No key material is shown.</p>
     {{else}}<p class="muted">{{if .Stale.Show}}Waiting for KAM's channel list.{{else}}No configured channels.{{end}}</p>{{end}}
   </section>

@@ -166,6 +166,7 @@ type Channel struct {
 	Name           string     `json:"name"`
 	KeyStrategy    string     `json:"key_strategy"`
 	Enabled        bool       `json:"enabled"`
+	Viewable       bool       `json:"viewable"` // text may be shown beyond the operator (API-CH-5)
 	StoredMessages int64      `json:"stored_messages"`
 	LastMessageAt  *time.Time `json:"last_message_at"`
 }
@@ -183,6 +184,9 @@ type ChannelMessage struct {
 	SenderHash string   `json:"sender_hash"`
 	SNRdB      *float64 `json:"snr_db"`
 	RSSIdBm    *int     `json:"rssi_dbm"`
+	// Viewable is the channel's setting in kam.yml (API-CH-5). A KAM that predates
+	// the field leaves it false, so viewers then see no text.
+	Viewable bool `json:"viewable"`
 }
 
 type ChannelMessages struct {

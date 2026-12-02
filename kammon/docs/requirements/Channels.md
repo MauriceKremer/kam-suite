@@ -51,7 +51,7 @@ Keys are secrets. KAMmon never shows them and does not edit channels in version 
 | MON-CH-5 | The message list for an allowed viewer or an admin is fetched on demand from `GET /v1/channels/{name}/messages` (50 per request) and cached for 5 seconds. | MUST |
 | MON-CH-6 | "Older messages" loads the next 50 with `before_id`. | MUST |
 | MON-CH-7 | Search sends `q` to KAM and shows the result. Empty results say "No messages match this filter." | MUST |
-| MON-CH-8 | For a viewer on a channel that is not allow-listed, the page shows the metrics and a list of rows built from events (time, route, hops) with "Text hidden". No call is made to the messages endpoint. | MUST |
+| MON-CH-8 | A viewer sees only channels KAM marks `viewable`; a channel that is not viewable is left out of the list, a link to it opens the first viewable channel instead, and its partials answer `404` (MON-AX-13). | MUST |
 | MON-CH-9 | SNR and RSSI arrive with the events and stored messages but are not displayed (decision D19: KAM listens through a local repeater, so they describe the hop to KAM, not the sender). A message row shows the hop count beside the text; no route and no signal numbers. | MUST |
 | MON-CH-10 | The unreadable-text line counts `rx` events with `payload_type = GRP_TXT` and no `channel`, per hour. | SHOULD |
 | MON-CH-11 | Message text is escaped when rendered. Names and text from the radio are untrusted. | MUST |
@@ -74,9 +74,8 @@ Nothing on the page depends on the signal columns (D19).
 
 | Element | Viewer | Admin |
 |---|---|---|
-| Channel list, key type, counts, airtime, last activity | Yes | Yes |
-| Message text and sender | Only channels in `viewer_text_channels` | Yes |
-| Rows with time, route and hops | Yes, "Text hidden" where needed | Yes |
+| Channel list, key type, counts, airtime, last activity | Viewable channels only | Yes |
+| Message text and sender | Only messages KAM marks `viewable` | Yes |
 | Key material | Never | Never |
 
 ## 7. Tests

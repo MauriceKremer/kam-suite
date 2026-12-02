@@ -49,6 +49,10 @@ type Node struct {
 	dbPath               string
 	modem                *modemController
 	radioState           *radioRuntime
+	// channels is the configured channel list the API reads. The config
+	// watcher replaces it on every valid reload, so an admin_only or enabled
+	// change reaches the API without a restart.
+	channels *channelCatalog
 }
 
 // radioRuntime is the node's radio truth: the configured settings (as saved
@@ -226,6 +230,7 @@ func New(cfg *models.KamConfig, dbPath, configPath string) (*Node, error) {
 		configPath:           configPath,
 		dbPath:               dbPath,
 		radioState:           radioState,
+		channels:             newChannelCatalog(cfg.Channels),
 	}
 	node.startAPI(cfg, persistence, len(roomConfigs), probes.signalReport)
 	return node, nil
@@ -433,7 +438,7 @@ func (n *Node) Run(ctx context.Context) error {
 	watchDone := make(chan struct{})
 	go func() {
 		defer close(watchDone)
-		config.WatchConfig(watchCtx, n.configPath, 0, config.BootstrapChannels)
+		config.WatchConfig(watchCtx, n.configPath, 0, n.applyChannels)
 	}()
 
 	healthCtx, stopHealth := context.WithCancel(ctx)
@@ -520,6 +525,18 @@ func (n *Node) ConfigPath() string { return n.configPath }
 // directly).
 func (n *Node) UpsertChannel(channel models.ChannelConfig) error {
 	return config.UpsertRuntimeChannelAndApply(n.configPath, channel)
+}
+
+// applyChannels is the watcher's reload step: the parser registry first, then
+// the API's channel list, so both describe the same valid config.
+func (n *Node) applyChannels(cfg *models.KamConfig) error {
+	if err := config.BootstrapChannels(cfg); err != nil {
+		return err
+	}
+	if n.channels != nil {
+		n.channels.set(cfg.Channels)
+	}
+	return nil
 }
 
 // roomPoster adapts the room service to automation.RoomPoster.

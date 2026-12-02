@@ -160,7 +160,7 @@ func (s *Server) overview(role config.Role, rangeKey string) overviewData {
 		data.Classes = append(data.Classes, classRow{Key: c.Key(), Name: c.String(), Count: thousands(w.Count[c]), Percent: fmt.Sprintf("%.0f%%", pct)})
 	}
 
-	allow := s.cfg.ViewerTextChannels
+	allow := s.viewableChannels()
 	for _, ev := range s.store.Recent(120) {
 		if len(data.Recent) == 6 {
 			break
@@ -168,7 +168,7 @@ func (s *Server) overview(role config.Role, rangeKey string) overviewData {
 		if ev.Kind != kam.KindRX && ev.Kind != kam.KindTX {
 			continue
 		}
-		data.Recent = append(data.Recent, s.packetRowFor(role, allow, ev))
+		data.Recent = append(data.Recent, s.packetRowFor(role, allow, view.VisibleEvent(role, allow, ev)))
 	}
 
 	rooms, clients := s.store.Rooms()

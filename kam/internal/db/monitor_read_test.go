@@ -39,6 +39,9 @@ func TestMonitorChannelCatalogAndHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !channels[0].Viewable || channels[1].Viewable {
+		t.Fatalf("viewable defaults: derived must be viewable, explicit not: %+v", channels)
+	}
 	if len(channels) != 2 || channels[0].StoredMessages != 3 || channels[0].LastMessageAt == nil || channels[1].StoredMessages != 0 || channels[1].LastMessageAt != nil {
 		t.Fatalf("channels: %+v", channels)
 	}
