@@ -8,7 +8,8 @@
       "body": "Signal check",
       "hop_count": 2,
       "snr_db": 8.5,
-      "rssi_dbm": -97
+      "rssi_dbm": -97,
+      "sender_hash": "aabbccdd"
     }
   ],
   "next_before_id": null

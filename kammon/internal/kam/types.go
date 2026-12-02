@@ -178,8 +178,11 @@ type ChannelMessage struct {
 	HopCount    int       `json:"hop_count"`
 	HopStations []string  `json:"hop_stations"`
 	ShareCode   string    `json:"share_code"`
-	SNRdB       *float64  `json:"snr_db"`
-	RSSIdBm     *int      `json:"rssi_dbm"`
+	// SenderHash is the hex pubkey prefix the payload declared for its sender;
+	// "" when the message carried none. A probable identity, like hop_stations.
+	SenderHash string   `json:"sender_hash"`
+	SNRdB      *float64 `json:"snr_db"`
+	RSSIdBm    *int     `json:"rssi_dbm"`
 }
 
 type ChannelMessages struct {

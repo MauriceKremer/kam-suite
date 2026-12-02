@@ -342,10 +342,10 @@ body.login-page { display: block; }
 .map-zoom button:hover:not(:disabled) { background: var(--bg-3); color: var(--text-primary); }
 .map-zoom button:disabled { opacity: .35; cursor: default; }
 .map-zoom .map-reset { width: auto; padding: 0 12px; border-radius: 6px; font: 600 12px/1 var(--font-body); }
-.advert-map { position: relative; display: block; width: 100%; height: min(58vh, 520px); min-height: 320px; background: var(--bg-1); cursor: grab; }
-.advert-map:active { cursor: grabbing; }
-.advert-map .maplibregl-canvas { outline: none; }
-.advert-map .maplibregl-canvas:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.advert-map, .route-map { position: relative; display: block; width: 100%; height: min(58vh, 520px); min-height: 320px; background: var(--bg-1); cursor: grab; }
+.advert-map:active, .route-map:active { cursor: grabbing; }
+.advert-map .maplibregl-canvas, .route-map .maplibregl-canvas { outline: none; }
+.advert-map .maplibregl-canvas:focus-visible, .route-map .maplibregl-canvas:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
 .maplibregl-ctrl-scale { border-color: var(--border-default) !important; background: color-mix(in srgb, var(--bg-1) 82%, transparent) !important; color: var(--text-muted) !important; font: 10px/1 var(--font-code) !important; }
 .map-attribution { position: absolute; right: 10px; bottom: 8px; z-index: 5; padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, var(--bg-1) 86%, transparent); color: var(--text-muted); font-size: 10px; line-height: 1.4; }
 .map-attribution a { color: inherit; }
