@@ -12,6 +12,7 @@ type Channel struct {
 	Name           string     `json:"name"`
 	KeyStrategy    string     `json:"key_strategy"`
 	Enabled        bool       `json:"enabled"`
+	Viewable       bool       `json:"viewable"`
 	StoredMessages int64      `json:"stored_messages"`
 	LastMessageAt  *time.Time `json:"last_message_at"`
 }
@@ -26,6 +27,9 @@ type ChannelMessage struct {
 	ShareCode   string    `json:"share_code"`
 	SNRDB       *float64  `json:"snr_db"`
 	RSSIDBm     *int      `json:"rssi_dbm"`
+	// Viewable is the message's channel setting: whether its text may be shown
+	// publicly. KAM still returns the full text either way.
+	Viewable bool `json:"viewable"`
 }
 
 type ChannelPage struct {

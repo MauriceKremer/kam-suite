@@ -113,9 +113,30 @@ func Find(key string) (Page, bool) {
 	return Page{}, false
 }
 
-// CanReadChannelText: admins read every channel; viewers only those on the allow list (MON-AX-13).
-func CanReadChannelText(role config.Role, allow []string, channel string) bool {
-	return role == config.RoleAdmin || slices.Contains(allow, config.NormalizeChannel(channel))
+// CanReadChannelText: admins read every channel; viewers only the channels KAM marks viewable,
+// passed in as their names (MON-AX-13, API-CH-5).
+func CanReadChannelText(role config.Role, viewable []string, channel string) bool {
+	return role == config.RoleAdmin || slices.Contains(viewable, config.NormalizeChannel(channel))
+}
+
+// VisibleEvent is ev as role may see it. A channel KAM does not mark viewable is hidden from a
+// viewer completely: its name and the sender are removed, so the packet reads like a group text
+// KAM could not decode (MON-AX-13, API-CH-5). Admins see every event unchanged.
+func VisibleEvent(role config.Role, viewable []string, ev kam.Event) kam.Event {
+	if ev.Channel == "" || CanReadChannelText(role, viewable, ev.Channel) {
+		return ev
+	}
+	ev.Channel = ""
+	if ev.PayloadType == "GRP_TXT" {
+		ev.Name = ""
+	}
+	return ev
+}
+
+// CanReadMessage: admins read every message; viewers only a message KAM marks viewable
+// (MON-AX-13, API-CH-5).
+func CanReadMessage(role config.Role, viewable bool) bool {
+	return role == config.RoleAdmin || viewable
 }
 
 // CanEditScripts: editors, dry runs and every script action are admin-only; viewers see the
@@ -131,9 +152,10 @@ func CanSeeServerStats(role config.Role) bool {
 }
 
 // PacketLabel is the source or destination text of a packet event (docs/requirements/Traffic.md §3.1).
-// Sender names on channels a viewer may not read are replaced, and never appear in the page.
+// A channel a viewer may not read is hidden with its sender (VisibleEvent) and never appears in the page.
 // Events carry room ids, not room names; the caller supplies a resolver against the room snapshot.
 func PacketLabel(role config.Role, allow []string, ev kam.Event, roomName func(id string) string) string {
+	ev = VisibleEvent(role, allow, ev)
 	resolve := func(room string) string {
 		if room == "" {
 			return "—"
@@ -164,10 +186,10 @@ func PacketLabel(role config.Role, allow []string, ev kam.Event, roomName func(i
 	case ev.PayloadType == "GRP_TXT" && ev.Channel == "":
 		return "Unknown channel"
 	case ev.PayloadType == "GRP_TXT":
-		if CanReadChannelText(role, allow, ev.Channel) && ev.Name != "" {
+		if ev.Name != "" {
 			return fmt.Sprintf("%s → %s", ev.Name, ev.Channel)
 		}
-		return "Sender hidden → " + ev.Channel
+		return "Unknown sender → " + ev.Channel
 	case ev.Room != "":
 		return "→ " + resolve(ev.Room) + " (probable)"
 	case ev.DestHash != "":

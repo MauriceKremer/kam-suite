@@ -16,6 +16,7 @@ type MonitorChannel struct {
 	Name           string
 	KeyStrategy    string
 	Enabled        bool
+	Viewable       bool
 	StoredMessages int64
 	LastMessageAt  *time.Time
 }
@@ -80,7 +81,7 @@ func (p *Persistence) ListMonitorChannels(ctx context.Context, configured []mode
 		if err != nil {
 			return nil, fmt.Errorf("count channel messages: %w", err)
 		}
-		item := MonitorChannel{Name: channel.Name, KeyStrategy: channel.KeyStrategy, Enabled: channel.Enabled, StoredMessages: count}
+		item := MonitorChannel{Name: channel.Name, KeyStrategy: channel.KeyStrategy, Enabled: channel.Enabled, Viewable: channel.IsViewable(), StoredMessages: count}
 		if last.Valid {
 			stamp := time.Unix(last.Int64, 0).UTC()
 			item.LastMessageAt = &stamp

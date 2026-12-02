@@ -37,7 +37,11 @@ func (n *Node) startAPI(cfg *models.KamConfig, persistence *db.Persistence, room
 	}
 	var channelReader api.ChannelReader
 	if persistence != nil {
-		channelReader = apiChannels{persistence: persistence, configured: cfg.Channels}
+		catalog := n.channels
+		if catalog == nil {
+			catalog = newChannelCatalog(cfg.Channels)
+		}
+		channelReader = apiChannels{persistence: persistence, catalog: catalog}
 	}
 	var roomSource api.RoomSource
 	if n.rooms != nil && n.roomRepository != nil && persistence != nil {

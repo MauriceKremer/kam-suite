@@ -53,6 +53,20 @@ channels:
 	if index < 0 || !cfg.Channels[index].Enabled {
 		t.Fatalf("CLI did not persist enabled channel: %+v", cfg.Channels)
 	}
+	if cfg.Channels[index].AdminOnly != nil || !cfg.Channels[index].IsViewable() {
+		t.Fatalf("without -admin-only the default must apply: %+v", cfg.Channels[index])
+	}
+
+	if err := runChannelCommand([]string{"upsert", "-config", path, "-name", "#cli-test", "-key-strategy", "derived", "-admin-only"}); err != nil {
+		t.Fatalf("run channel command with -admin-only: %v", err)
+	}
+	cfg, err = config.LoadKamConfig(path)
+	if err != nil {
+		t.Fatalf("reload config: %v", err)
+	}
+	if channel := cfg.Channels[cfg.ChannelIndex("#cli-test")]; channel.IsViewable() {
+		t.Fatalf("-admin-only not persisted: %+v", channel)
+	}
 }
 
 const roomShowConfig = `version: 1

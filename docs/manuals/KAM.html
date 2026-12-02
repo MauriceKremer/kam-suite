@@ -223,7 +223,7 @@ go build -o kam .</code></pre>
                         <tr><td><code>radio.baud</code></td><td>The USB serial communication speed. The KISS protocol documents 115200 baud; match your modem.</td></tr>
                         <tr><td><code>radio.frequency_hz</code></td><td>The radio's tuning frequency in hertz. Match your local network and legal band.</td></tr>
                         <tr><td><code>radio.bandwidth_hz</code>, <code>spreading_factor</code>, <code>coding_rate</code></td><td>LoRa signal settings. Bandwidth is the signal's frequency width; spreading factor and coding rate affect how data is encoded. Match the local network rather than guessing.</td></tr>
-                        <tr><td><code>channels</code></td><td>The channel names, key choices, and enabled states KAM uses to decode group messages.</td></tr>
+                        <tr><td><code>channels</code></td><td>The channel names, key choices, and enabled states KAM uses to decode group messages, plus an optional <code>admin_only</code> choice per channel (see step 3).</td></tr>
                         <tr><td><code>adverts.keep_days</code>, <code>adverts.max_kept</code></td><td>How much advert history the database keeps: not heard for this many days, and at most this many records (defaults 30 and 10000). The example file leaves them out, so KAM uses the defaults; 0 keeps everything.</td></tr>
                     </tbody>
                 </table>
@@ -237,6 +237,12 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
                 <h3>3. Understand channel keys</h3>
                 <p><code>key_strategy</code> tells KAM how to obtain a channel's key. <code>public</code> is reserved for <code>#public</code> and uses its configured public key. <code>derived</code> calculates a key from the normalized channel name. <code>explicit</code> uses the key supplied in <code>key_hex</code>, a hexadecimal representation containing digits and letters a-f.</p>
                 <p>Use the same compatible key as the other devices on the channel. Public and name-derived keys should not be treated as private secrets. An explicitly shared secret can restrict who decrypts traffic, but everyone holding it belongs to the same trust group.</p>
+                <p>Each channel can also say that it is for you only, so programs that show your messages to others, such as a web page that reads KAM's API, leave it out. Add <code>admin_only: true</code> or <code>admin_only: false</code> under the channel. When you leave it out, <code>explicit</code> channels are admin-only, and <code>#public</code> and <code>derived</code> channels are not, because anyone who knows the name can compute their key. KAM still stores and returns every message in full; the setting only tells the programs that show your messages what you want shared.</p>
+                <pre><code class="language-yaml">channels:
+  - name: "#club"
+    key_strategy: "derived"
+    enabled: true
+    admin_only: true   # keep this hashtag channel to yourself</code></pre>
                 <h3>4. Start KAM and check reception</h3>
                 <pre><code class="language-bash">./kam -config kam.local.yml</code></pre>
                 <p>KAM opens local storage, contacts the modem, applies radio settings, and prints startup information. It keeps running in this terminal; an occupied terminal is normal. A serial-port or modem error is not a successful start.</p>

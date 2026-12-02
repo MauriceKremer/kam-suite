@@ -146,18 +146,18 @@ func TestMessageSummaryPageRejectsBadCode(t *testing.T) {
 }
 
 // MON-MS-12: with guest_access on, an anonymous visitor opens the summary link
-// for an allow-listed channel without a login, as the built-in viewer.
+// for a message KAM marks viewable without a login, as the built-in viewer.
 func TestMessageSummaryPageIsGuestReadable(t *testing.T) {
 	h := newGuestHarness(t, true)
 	code := testShareCode()
 	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
 		kam.ChannelMessages{Channel: "#public", Messages: []kam.ChannelMessage{{
-			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("OpenSender"), Body: ptr("Public status"),
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("OpenSender"), Body: ptr("Public status"), Viewable: true,
 		}}}, nil, t0, nil)
 
 	status, body, _ := get(t, h.client(t), h.ts.URL+"/"+code)
 	if status != http.StatusOK {
-		t.Fatalf("anonymous guest on an allow-listed channel: %d", status)
+		t.Fatalf("anonymous guest on a viewable message: %d", status)
 	}
 	for _, want := range []string{"OpenSender", "Public status", "Guest"} {
 		if !strings.Contains(body, want) {
@@ -166,8 +166,8 @@ func TestMessageSummaryPageIsGuestReadable(t *testing.T) {
 	}
 }
 
-// MON-MS-12: the guest is still a viewer, so a message on a channel outside
-// viewer_text_channels stays hidden even when guest access is on.
+// MON-MS-12: the guest is still a viewer, so a message KAM does not mark viewable
+// stays hidden even when guest access is on (API-CH-5).
 func TestMessageSummaryPageGuestRespectsChannelVisibility(t *testing.T) {
 	h := newGuestHarness(t, true)
 	code := testShareCode()
@@ -178,7 +178,7 @@ func TestMessageSummaryPageGuestRespectsChannelVisibility(t *testing.T) {
 
 	status, body, _ := get(t, h.client(t), h.ts.URL+"/"+code)
 	if status != http.StatusNotFound {
-		t.Fatalf("guest on a non-allow-listed channel: %d", status)
+		t.Fatalf("guest on a message that is not viewable: %d", status)
 	}
 	if strings.Contains(body, "hidden text") {
 		t.Fatal("guest was sent hidden message text")

@@ -152,3 +152,24 @@ rooms:
 		t.Fatalf("room settings lost by a channel upsert: mesh=%+v rooms=%+v", cfg.Mesh, cfg.Rooms)
 	}
 }
+
+func TestChannelUpsertSetsAndKeepsAdminOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "kam.yml")
+	writeConfigFile(t, path, baseConfig)
+	adminOnly := true
+	if err := UpsertChannelInConfigFile(path, models.ChannelConfig{Name: "#mesh-dev", KeyStrategy: models.KeyStrategyDerived, Enabled: true, AdminOnly: &adminOnly}); err != nil {
+		t.Fatalf("upsert with admin_only: %v", err)
+	}
+	// A later upsert that does not mention admin_only keeps the operator's choice.
+	if err := UpsertChannelInConfigFile(path, models.ChannelConfig{Name: "#mesh-dev", KeyStrategy: models.KeyStrategyDerived, Enabled: false}); err != nil {
+		t.Fatalf("upsert without admin_only: %v", err)
+	}
+	cfg, err := LoadKamConfig(path)
+	if err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	channel := cfg.Channels[cfg.ChannelIndex("#mesh-dev")]
+	if channel.AdminOnly == nil || !*channel.AdminOnly || channel.IsViewable() || channel.Enabled {
+		t.Fatalf("admin_only not kept: %+v", channel)
+	}
+}

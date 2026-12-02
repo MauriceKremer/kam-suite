@@ -316,6 +316,7 @@ The configured channels; no parameters. Responses never contain a channel key.
 | `name` | Channel name, e.g. `#emmen`. |
 | `key_strategy` | `public`, `derived` or `explicit`. |
 | `enabled` | Whether the channel is active. |
+| `viewable` | Whether the channel may be shown to people other than the operator: the opposite of the channel's `admin_only` setting in `kam.yml`. When `admin_only` is left out, `explicit` channels are admin-only and `public` and `derived` ones are viewable. |
 | `stored_messages` | How many group texts are kept in SQLite. |
 | `last_message_at` | Time of the newest stored text; `null` when none. |
 
@@ -337,9 +338,10 @@ name (`/v1/channels/%23emmen/messages` when it starts with `#`).
 | `q` | Case-insensitive substring filter over sender and body; at most 200 UTF-8 bytes. |
 
 **Response**: `channel` (the name as requested), `messages` (each with `id`,
-`received_at`, `sender`, `body`, `hop_count`, and `snr_db`/`rssi_dbm` when
-stored), and `next_before_id` — the id to pass as `before_id` for the next
-older page, `null` when this is the last one. `sender` or `body` is `null`
+`received_at`, `sender`, `body`, `hop_count`, `hop_stations`, `share_code`,
+`viewable` (the opposite of the channel's `admin_only`), and
+`snr_db`/`rssi_dbm` when stored), and `next_before_id` — the id to pass as
+`before_id` for the next older page, `null` when this is the last one. `sender` or `body` is `null`
 when unknown. Unknown channel names return `404`.
 
 ```sh

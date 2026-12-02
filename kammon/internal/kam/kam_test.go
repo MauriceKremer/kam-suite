@@ -67,7 +67,7 @@ func TestFixturesDecodeStrictly(t *testing.T) {
 
 	var channels struct{ Channels []Channel }
 	decodeStrict(t, "channels.json", &channels)
-	if len(channels.Channels) != 3 || channels.Channels[2].LastMessageAt != nil {
+	if len(channels.Channels) != 3 || channels.Channels[2].LastMessageAt != nil || !channels.Channels[0].Viewable || channels.Channels[2].Viewable {
 		t.Fatalf("channels = %+v", channels)
 	}
 
@@ -87,7 +87,7 @@ func TestFixturesDecodeStrictly(t *testing.T) {
 	}
 	var messages ChannelMessages
 	decodeStrict(t, "channel_messages.json", &messages)
-	if messages.Channel != "#emmen" || len(messages.Messages) != 1 || messages.Messages[0].SNRdB == nil {
+	if messages.Channel != "#emmen" || len(messages.Messages) != 1 || messages.Messages[0].SNRdB == nil || !messages.Messages[0].Viewable {
 		t.Fatalf("channel messages = %+v", messages)
 	}
 	var posts struct {

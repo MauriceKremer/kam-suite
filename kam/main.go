@@ -181,7 +181,7 @@ func runRoomCommand(args []string, stdout, stderr io.Writer) error {
 
 func runChannelCommand(args []string) error {
 	if len(args) == 0 || args[0] != "upsert" {
-		return fmt.Errorf("usage: kam channel upsert -config kam.yml -name '#channel' -key-strategy derived|explicit [-key-hex hex] [-enabled=false]")
+		return fmt.Errorf("usage: kam channel upsert -config kam.yml -name '#channel' -key-strategy derived|explicit [-key-hex hex] [-enabled=false] [-admin-only=true|false]")
 	}
 
 	flags := flag.NewFlagSet("channel upsert", flag.ContinueOnError)
@@ -191,9 +191,16 @@ func runChannelCommand(args []string) error {
 	keyStrategy := flags.String("key-strategy", "", "channel key strategy: derived or explicit")
 	keyHex := flags.String("key-hex", "", "explicit channel key in hex")
 	enabled := flags.Bool("enabled", true, "whether the channel is enabled")
+	adminOnly := flags.Bool("admin-only", false, "show the channel to the operator only; left out, an existing setting is kept and a new channel uses the default for its key strategy (explicit keys are admin-only)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
+	var adminOnlySetting *bool
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "admin-only" {
+			adminOnlySetting = adminOnly
+		}
+	})
 	if flags.NArg() != 0 {
 		return fmt.Errorf("unexpected positional arguments: %v", flags.Args())
 	}
@@ -206,5 +213,6 @@ func runChannelCommand(args []string) error {
 		KeyStrategy: *keyStrategy,
 		KeyHex:      *keyHex,
 		Enabled:     *enabled,
+		AdminOnly:   adminOnlySetting,
 	})
 }

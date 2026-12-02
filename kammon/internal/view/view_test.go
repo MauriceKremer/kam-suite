@@ -1,7 +1,6 @@
 package view
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -52,6 +51,15 @@ func TestCanReadChannelText(t *testing.T) {
 	}
 }
 
+func TestCanReadMessage(t *testing.T) {
+	if !CanReadMessage(config.RoleViewer, true) || CanReadMessage(config.RoleViewer, false) {
+		t.Error("a viewer reads exactly the messages KAM marks viewable")
+	}
+	if !CanReadMessage(config.RoleAdmin, false) {
+		t.Error("admins read every message")
+	}
+}
+
 // The last sidebar entry links to the hosted manuals; it is external and open to every role (D38).
 func TestManualsLinkOpenToEveryRole(t *testing.T) {
 	for _, role := range []config.Role{config.RoleAdmin, config.RoleViewer} {
@@ -94,11 +102,23 @@ func TestCanEditScripts(t *testing.T) {
 	}
 }
 
+// A channel that is not viewable is hidden from a viewer completely: the label names neither
+// the sender nor the channel, like a group text KAM could not decode (MON-AX-13).
 func TestPacketLabelHidesSendersFromViewers(t *testing.T) {
 	allow := []string{"#public"}
 	hidden := kam.Event{Kind: kam.KindRX, PayloadType: "GRP_TXT", Channel: "#emmen", Name: "PA3M"}
-	if got := PacketLabel(config.RoleViewer, allow, hidden, nil); strings.Contains(got, "PA3M") || !strings.Contains(got, "#emmen") {
+	if got := PacketLabel(config.RoleViewer, allow, hidden, nil); got != "Unknown channel" {
 		t.Errorf("viewer label = %q", got)
+	}
+	sent := kam.Event{Kind: kam.KindTX, PayloadType: "GRP_TXT", Origin: "automation", Channel: "#emmen"}
+	if got := PacketLabel(config.RoleViewer, allow, sent, nil); got != "KAM" {
+		t.Errorf("viewer label for KAM's own send = %q", got)
+	}
+	if got := VisibleEvent(config.RoleViewer, allow, hidden); got.Channel != "" || got.Name != "" {
+		t.Errorf("visible event keeps the hidden channel: %+v", got)
+	}
+	if got := VisibleEvent(config.RoleAdmin, allow, hidden); got != hidden {
+		t.Errorf("admins see events unchanged: %+v", got)
 	}
 	if got := PacketLabel(config.RoleAdmin, allow, hidden, nil); got != "PA3M → #emmen" {
 		t.Errorf("admin label = %q", got)

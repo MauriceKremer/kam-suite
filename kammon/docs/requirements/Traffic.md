@@ -76,11 +76,11 @@ Plain words: **route** says how a packet travels. A *flood* is repeated by every
 |---|---|---|
 | Time, direction, type, route, hops, airtime | Yes | Yes |
 | Advert names | Yes (adverts are public over the air) | Yes |
-| Group-text sender | Only for channels in `viewer_text_channels` | Yes |
-| Channel name | Yes | Yes |
+| Group-text sender | Only for channels KAM marks `viewable` | Yes |
+| Channel name | Only for channels KAM marks `viewable` | Yes |
 | Export CSV | Yes, with the same hidden fields | Yes |
 
-Hidden senders show as "Sender hidden". Filtering by text never matches hidden fields, so a viewer cannot find a sender by searching.
+A group text on a channel that is not viewable reads "Unknown channel" for a viewer, with no channel name or sender in the row, its details or the CSV, exactly like one KAM could not decode (MON-AX-13). Filtering by text never matches hidden fields, so a viewer cannot find a sender or a hidden channel by searching.
 
 ## 7. Tests
 

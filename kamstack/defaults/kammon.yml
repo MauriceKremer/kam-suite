@@ -20,8 +20,8 @@ freshness:
   stale_after: 30s
   down_after:  2m
 
-# Channels whose message text web viewers may read. Everyone else sees metadata only.
-viewer_text_channels: ["#public"]
+# Which channels web viewers may see is set per channel in kam.yml (admin_only:
+# true/false). Admin-only channels are hidden from viewers completely.
 
 # Passwords are plain text, like channel keys in kam.yml. KAMmon adds no transport
 # restrictions of its own: an admin keeps admin power from any address, wherever they

@@ -11,7 +11,6 @@ func TestUpdateUsersFile(t *testing.T) {
 	origYAML := `# Top comment
 listen: ":8080"
 kam_monitor_url: "http://127.0.0.1:8766"
-viewer_text_channels: ["#public"]
 
 # User section
 users:
