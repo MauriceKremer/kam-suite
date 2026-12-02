@@ -60,6 +60,7 @@ func channelMessageToAPI(item db.MonitorChannelMessage) api.ChannelMessage {
 	}
 	return api.ChannelMessage{
 		ID: item.ID, ReceivedAt: item.ReceivedAt, Sender: item.Sender, Body: item.Body,
-		HopCount: item.HopCount, HopStations: stations, ShareCode: item.ShareCode, SNRDB: item.SNRDB, RSSIDBm: item.RSSIDBm,
+		HopCount: item.HopCount, HopStations: stations, ShareCode: item.ShareCode, SenderHash: item.SenderHash,
+		SNRDB: item.SNRDB, RSSIDBm: item.RSSIDBm,
 	}
 }

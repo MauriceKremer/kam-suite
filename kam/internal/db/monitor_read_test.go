@@ -20,16 +20,17 @@ func TestMonitorChannelCatalogAndHistory(t *testing.T) {
 		received           int64
 		hopStations        string
 		shareCode          string
+		prefix             []byte
 		snr                *int
 		rssi               *int
 	}{
-		{"#emmen", "PA3M", "first trail report", 100, `["a1","b2"]`, "code-1", ptrInt(34), ptrInt(-97)},
-		{"#emmen", "Scout", "second report", 200, `["cc"]`, "code-2", nil, nil},
-		{"#emmen", "Other", "literal %_ marker", 250, `[]`, "code-3", nil, nil},
-		{"#public", "PA3M", "public beacon", 300, `[]`, "code-4", ptrInt(9), ptrInt(-110)},
+		{"#emmen", "PA3M", "first trail report", 100, `["a1","b2"]`, "code-1", []byte{0xaa, 0xbb, 0xcc, 0xdd}, ptrInt(34), ptrInt(-97)},
+		{"#emmen", "Scout", "second report", 200, `["cc"]`, "code-2", nil, nil, nil},
+		{"#emmen", "Other", "literal %_ marker", 250, `[]`, "code-3", nil, nil, nil},
+		{"#public", "PA3M", "public beacon", 300, `[]`, "code-4", []byte{0x01, 0x02}, ptrInt(9), ptrInt(-110)},
 	}
 	for _, row := range rows {
-		_, err := p.db.Exec(`INSERT INTO group_texts(channel_name,sender,body,txt_type,attempt,message_timestamp,time_drift_seconds,received_at,hop_stations,share_code,snr_quarter_db,rssi_dbm) VALUES(?,?,?,0,0,?,?,?,?,?,?,?)`, row.name, row.sender, row.body, row.received, 0, row.received, row.hopStations, row.shareCode, row.snr, row.rssi)
+		_, err := p.db.Exec(`INSERT INTO group_texts(channel_name,sender,body,txt_type,attempt,message_timestamp,time_drift_seconds,received_at,hop_stations,share_code,public_key_prefix,snr_quarter_db,rssi_dbm) VALUES(?,?,?,0,0,?,?,?,?,?,?,?,?)`, row.name, row.sender, row.body, row.received, 0, row.received, row.hopStations, row.shareCode, row.prefix, row.snr, row.rssi)
 		if err != nil {
 			t.Fatalf("seed: %v", err)
 		}
@@ -57,6 +58,10 @@ func TestMonitorChannelCatalogAndHistory(t *testing.T) {
 	if page.Messages[0].ShareCode != "code-2" || page.Messages[0].ChannelName != "#emmen" {
 		t.Fatalf("share code/channel: %+v", page.Messages[0])
 	}
+	// A message without a stored prefix reads as an empty sender hash.
+	if page.Messages[0].SenderHash != "" {
+		t.Fatalf("sender hash: %+v", page.Messages[0])
+	}
 	older, err := p.ListChannelMessages(ctx, "#emmen", 50, *page.NextBeforeID, "")
 	if err != nil || len(older.Messages) != 1 || older.Messages[0].ID != 1 || older.Messages[0].SNRDB == nil || *older.Messages[0].SNRDB != 8.5 || older.Messages[0].RSSIDBm == nil || *older.Messages[0].RSSIDBm != -97 {
 		t.Fatalf("older: %+v, %v", older, err)
@@ -72,6 +77,10 @@ func TestMonitorChannelCatalogAndHistory(t *testing.T) {
 	}
 	if len(one.HopStations) != 2 || one.HopStations[0] != "a1" || one.HopStations[1] != "b2" {
 		t.Fatalf("one message hop stations: %+v", one.HopStations)
+	}
+	// The stored 4-byte pubkey prefix reads back as lowercase hex.
+	if one.SenderHash != "aabbccdd" {
+		t.Fatalf("sender hash: %q", one.SenderHash)
 	}
 	if _, found, err := p.GetChannelMessage(ctx, "#emmen", 999); err != nil || found {
 		t.Fatalf("missing message: found=%v, err=%v", found, err)
