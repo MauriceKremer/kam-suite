@@ -135,6 +135,31 @@ For major user guides, use the applicable sections in this order:
 
 Write concise, professional, active prose: "Configure the radio baud rate." or "KAM stores announcements in SQLite." Describe actual behavior only. Keep requirements, future plans, and current capabilities clearly distinguished with explicit text labels.
 
+### Natural cadence
+
+A manual should read like a person wrote it for another person. The full rules
+are in [AGENTS.md](../AGENTS.md) § *Writing Style & Natural Cadence*; for the
+manuals they mean:
+
+- Start with the point. Cut throat-clearing intros and wrap-ups that restate the
+  last paragraph.
+- Vary sentence length. A short sentence after two long ones is fine; a page of
+  identically shaped paragraphs is not.
+- Prefer the plain verb: *use*, not *utilize*; *help*, not *facilitate*; *decide*,
+  not *make a decision*.
+- Skip the stock phrases: *delve*, *robust*, *seamless*, *leverage*, *it's
+  important to note*, *not just X but Y*. A technical term stays when it is the
+  accurate word.
+- Anchor claims in the concrete: a command, a default, a limit, a real failure.
+  "The poller backs off after a 404" beats "the poller is resilient".
+- No artificial enthusiasm and no exclamation marks.
+- Do not bold every list lead-in or force every section into the same
+  three-item shape. Structure earns its place by helping a reader scan.
+
+Translations keep this cadence in their own language (DOC-MAN-07): plain words,
+short sentences beside long ones, no new markup, and never a literal
+transliteration of an English idiom.
+
 ## Code And Tables
 
 - Every code block must include a language identifier.
