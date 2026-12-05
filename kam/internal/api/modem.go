@@ -1,7 +1,7 @@
 // Modem routes and the modem capability seam: a cached snapshot, one
 // read-only command at a time, and radio changes with a preview. The handler
 // is transport only; internal/node's adapter owns the cached state, the
-// refresh cycle and the modem conversation (FeatureKamApi.md §7.5).
+// refresh cycle and the modem conversation (FeatureKamApi.md §4.5).
 
 package api
 

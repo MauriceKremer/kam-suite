@@ -188,7 +188,7 @@ collected at most once every `system_interval_sec` seconds (`0` disables the
 throttle). Invalid
 `monitor` settings or a busy port are
 logged without stopping radio ingestion. Changes to this block require a restart.
-The API has no authentication; it binds loopback by default and `monitor.listen` may name another IP address for a client on another device ([FeatureKamApi.md](docs/FeatureKamApi.md) D20). KAMmon, the
+The API has no authentication; it binds loopback by default and `monitor.listen` may name another IP address for a client on another device ([DECISIONS.md](docs/DECISIONS.md) API-D20). KAMmon, the
 separate web-monitor project, owns its web authentication. JSON events contain
 metadata, never message bodies or keys.
 

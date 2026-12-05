@@ -98,9 +98,10 @@ settings.
 - KAM's code and docs never mention KAMmon.
 
 Read [kam/docs/APP_STRUCTURE.md](kam/docs/APP_STRUCTURE.md),
-[kam/docs/SYSTEM_DESIGN.md](kam/docs/SYSTEM_DESIGN.md) and
-[kam/docs/APIdetails.md](kam/docs/APIdetails.md) before changing KAM's runtime
-or API. The API contract source of truth is
+[kam/docs/SYSTEM_DESIGN.md](kam/docs/SYSTEM_DESIGN.md),
+[kam/docs/APIdetails.md](kam/docs/APIdetails.md) and
+[kam/docs/DECISIONS.md](kam/docs/DECISIONS.md) before changing KAM's runtime or
+API. The API contract source of truth is
 [kam/docs/FeatureKamApi.md](kam/docs/FeatureKamApi.md).
 
 ## KAMmon rules

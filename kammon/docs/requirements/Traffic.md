@@ -1,6 +1,6 @@
 # KAMmon Requirements: Traffic Page
 
-**Status:** Phase 2 page implemented; the row detail line (MON-TR-14) is covered by `internal/web` tests.
+**Status:** Implemented; the row detail line (MON-TR-14) is covered by `internal/web` tests.
 **Scope:** A live table of what the radio hears and sends, with its type, route, strength and airtime. It answers "what kind of messages are being sent?". Design: [DESIGN.md](../DESIGN.md) §4.2 (filter and table). Data: [DataStore.md](DataStore.md).
 
 ## 1. Summary

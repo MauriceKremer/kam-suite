@@ -161,7 +161,7 @@ flowchart LR
 
 ## Room Servers
 
-Room servers are implemented for plan phases 1-3; the requirements, decisions and deviations from the reference firmware are in [FeatureRoomServer.md](FeatureRoomServer.md), and the end-to-end flows are in [SYSTEM_DESIGN.md §10](SYSTEM_DESIGN.md).
+The room server protocol and its requirements are in [FeatureRoomServer.md](FeatureRoomServer.md), its decisions in [DECISIONS.md](DECISIONS.md), and the end-to-end flows are in [SYSTEM_DESIGN.md §10](SYSTEM_DESIGN.md).
 
 - Each room has its own Ed25519 identity, stored as a hex seed in `<database directory>/rooms/<id>.key` (mode `0600`). The public key is the room's address.
 - `kam room show` prints each room's public key, a `meshcore://contact/add` URI and the signed advert as hex, creating a missing identity file first.

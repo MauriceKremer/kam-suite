@@ -11,7 +11,7 @@ propose again is worth a line too.
 | D3 | systemd owns the services. `kamstack` writes unit files and calls `systemctl`; it never supervises a process, tails logs for storage, or rotates them (`journalctl` does that). | One supervisor, no half-reimplemented process management, logs where the platform already puts them. |
 | D4 | Secrets are plain text in the YAML configs, generated at setup and printed once. No secrets store, no environment plumbing. | Matches KAM and KAMmon's own stance; a hobbyist node does not need a vault. |
 | D5 | Release integrity is SHA-256 checksums only. No signing. | Corruption and a truncated download are the realistic failures, not a targeted attacker rewriting a hobby project's binaries. |
-| D6 | No auto-update timer. `kamstack update` runs only when a person runs it. | Rollback has to prove itself on real hardware first (plan Phase 6). |
+| D6 | No auto-update timer. `kamstack update` runs only when a person runs it. | Rollback has to prove itself on real hardware first. |
 | D7 | Backups copy the database and `rooms/` while the services are stopped; there is no SQLite dependency and no `sqlite3` CLI on the Pi. | Copying a stopped WAL database is the documented safe method and adds no dependency. |
 | D8 | A fresh install serves KAMmon on `:8080` over the LAN with generated passwords. Anyone exposing it beyond the LAN puts TLS in front (a reverse proxy or KAMmon's own `tls_cert`/`tls_key`). | Easy setup first; TLS is the operator's call when they cross the LAN boundary. |
 | D9 | The module lives in the `kamstack/` subdirectory of the working tree (nested as `kamstack/kamstack` next to `kam/` and `kammon/`). | Keeps the three related modules together in one working copy; the nesting is accepted. |

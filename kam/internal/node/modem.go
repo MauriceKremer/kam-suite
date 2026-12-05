@@ -1,4 +1,4 @@
-// The modem capability behind the /v1/modem routes (FeatureKamApi.md §7.5,
+// The modem capability behind the /v1/modem routes (FeatureKamApi.md §4.5,
 // requirements API-MD-1..11): a cached snapshot refreshed every 10 s, one
 // read-only query command at a time, and guarded radio changes with save and
 // recovery. The controller owns the state and the modem conversation; the

@@ -8,10 +8,10 @@ commit pin file.
 Links inside the copy are written relative to KAM's own `kam/docs/`
 directory, because the copy is byte-identical to the source. From
 `docs/kam-api/` those paths do not resolve; follow the source in `kam/docs/` or
-open the file in the repository. In particular its supersession notes about the
-unified listener point at
-[kam/docs/FeatureUnifiedApi.md](../../kam/docs/FeatureUnifiedApi.md), and the
-shipped endpoints at [kam/docs/APIdetails.md](../../kam/docs/APIdetails.md).
+open the file in the repository. The transport rules behind the one listener are
+in [kam/docs/FeatureUnifiedApi.md](../../kam/docs/FeatureUnifiedApi.md), the API's
+decisions in [kam/docs/DECISIONS.md](../../kam/docs/DECISIONS.md), and the shipped
+endpoints in [kam/docs/APIdetails.md](../../kam/docs/APIdetails.md).
 
 ## Check for drift
 

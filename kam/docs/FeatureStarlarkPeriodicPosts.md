@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented: all six phases. Compile-time interval and entry-point rules, `rest_get`, `room_post` and room system posts, timer scheduling, the API field, and the example plus docs. The timer line gained a second form on 2026-11-19: cron expressions via `timer_schedule` ([FeatureStarlarkTimerSchedules.md](FeatureStarlarkTimerSchedules.md)); the interval stays valid. |
+| Status | Implemented. The timer line has a second form: cron expressions via `timer_schedule` ([FeatureStarlarkTimerSchedules.md](FeatureStarlarkTimerSchedules.md)); the interval stays valid. |
 | Scope | Timer-driven scripts, the `room_post` host function, the `rest_get` host function, `json`/`time` predeclared modules, room service system posts, scripts API exposure, docs and examples. |
 | Related | [FeatureStarlark.md](FeatureStarlark.md) (runtime and scripts API), [FeatureRoomServer.md](FeatureRoomServer.md) (room posts and push), [FeatureUnifiedApi.md](FeatureUnifiedApi.md) (transport rules). |
 
@@ -39,7 +39,7 @@ Everything is implemented against code that exists today (2026-11-06): the
 automation runtime (`internal/automation/runtime.go`), the automation
 repository (`internal/db/automation.go`), the room service
 (`internal/room/room.go`), and the node wiring (`internal/node/node.go`).
-Findings this plan relies on:
+Findings this design relies on:
 
 - `compileWithContext(parent, id, source, timeoutMS)` (with the small wrapper
   `compile()` at `runtime.go:418`) in `internal/automation/runtime.go` builds a
@@ -79,70 +79,6 @@ Findings this plan relies on:
   (meshcore.js `JobBuilder` intervals that pause while the radio is down), but
   KAM's model is simpler: intervals are wall-clock coarse, best-effort, and
   documented as such in this file.
-
-## Goals
-
-- A stored script can run periodically without any configuration outside its
-  own source: `timer_interval_minutes = N` plus `def on_timer(now)`.
-- `N` is in whole minutes and must be at least 1. This keeps a mistake in a
-  source file from becoming a tight loop against the radio, and it makes the
-  floor plain: one fire a minute, at the fastest, without unit conversion.
-- A script can post to a running room from any handler with one call,
-  `room_post(room_id, text)`, and posts follow the normal room rules
-  (150-byte truncate, dedupe timestamp, backlog, push).
-- A script can fetch over HTTP(S) with `rest_get(url, headers=…)` and gets the
-  body text and status code; network errors surface as script errors, not
-  crashes.
-- Every script has `json` and `time` available as predeclared modules.
-- Timer-only scripts are possible (no `on_group_text`); message-only scripts
-  keep working exactly as before.
-- All execution keeps the existing invariants: one worker, bounded queue,
-  sequential invokes, per-script timeout with FROZEN on overrun, intake never
-  blocks, shutdown order unchanged.
-- The transport package `internal/api` stays free of KAM capabilities: it sees
-  only one new read-only struct field, delivered by the existing `Scripts`
-  seam.
-
-## Non-goals
-
-- No cron expressions, date/DST-aware schedules, or catch-up runs. An interval
-  missed while the runtime was busy or restarting is skipped; the next fire is
-  one interval after the current time.
-- No per-room or per-script concurrency: a timer fire and a group-text event
-  for the same script still run one after the other on the single worker.
-- No HTTP methods beyond GET, no response headers returned, no response
-  history, no caching. `rest_get` is the one-call fetch a status line needs.
-- No access control on `rest_get`: no allowlist, no private-address blocking, no
-  proxy policy. KAM runs on the operator's own machine and the operator writes
-  the script; this matches the project philosophy ([README.md](../README.md),
-  Philosophy & intent). The scheme/userinfo/size limits below are correctness
-  guards, not security hardening.
-- No secrets plumbing for `rest_get`. Headers to a trusted endpoint (including
-  an API key header) are written inline in the script, like channel keys in
-  `kam.yml`.
-- No `room_post` on behalf of a client key, no role checks — the script acts
-  as the room itself.
-- No new persistence for timers: no schedule table, no last-fire timestamps, no
-  drift correction across restarts. After a restart, a timer's first fire is
-  one full interval after startup.
-- No weather script in scope; the post-v1 weather item in
-  [FeatureStarlark.md](FeatureStarlark.md) Phase 5 stays where it is (with
-  `rest_get`, that work becomes a script instead of a provider adapter — a
-  follow-up note is recorded in that doc).
-
-## Sources
-
-| Key | Source |
-|---|---|
-| AUTO | `internal/automation/runtime.go` (pinned by `git log -1` on implementation day) |
-| DB | `internal/db/automation.go`, `internal/db/rooms.go` |
-| ROOM | `internal/room/room.go`, `internal/room/service.go`, `internal/room/push.go`, `internal/room/send.go` |
-| ADAPT | `internal/node/node.go`, `internal/node/scripts.go`, `internal/node/api.go`, `internal/node/status.go` |
-| API | `internal/api/api.go`, `internal/api/scripts.go` |
-| MODELS | `internal/models/rooms.go`, `internal/models/monitor.go` |
-| LIB | `go.starlark.net v0.0.0-20261005163335-bcb1a1a55bf9` (`lib/json`, `lib/time`, `starlarkstruct`, `syntax`) |
-| FS-STARLARK | [FeatureStarlark.md](FeatureStarlark.md) |
-| FRS | [FeatureRoomServer.md](FeatureRoomServer.md) |
 
 ## Design
 
@@ -470,7 +406,7 @@ What the shape tells the design (all confirmed on the real response):
 
 - Plain GET, no headers, no auth header — the key rides in the query string,
   so `rest_get(url)`'s single-argument form covers it. `json`/`time`
-  predeclaration (Phase 1) is what makes the payload decodable without glue.
+  predeclaration is what makes the payload decodable without glue.
 - 851 bytes ≪ the 1 MiB cap; the cap never interferes with free-tier APIs.
 - The interesting numbers are top-level scalars inside `current` —
   `temp_c`, `condition.text`, `wind_kph`, `humidity` — so `json.decode`
@@ -485,7 +421,7 @@ What the shape tells the design (all confirmed on the real response):
   quota); the `(body, status)` tuple lets the script branch on `status` and
   stay quiet on failures rather than post error pages into the room.
 
-The example script for Phase 6, `docs/examples/periodic.star`:
+A full example, `docs/examples/periodic.star`:
 
 ```starlark
 timer_interval_minutes = 15
@@ -615,150 +551,3 @@ func (r *Runtime) TimerIntervals() map[string]int64
 | `internal/api` imports only stdlib + models | The only api change is a struct field; the value arrives via the `Scripts` seam |
 | Automation never imports `internal/room` and vice versa | New `RoomPoster` interface lives in `internal/automation`; the concrete adapter lives in `internal/node` |
 | Transport purity of `internal/db` vs runtime | No db changes at all |
-
-## Implementation plan
-
-Order matters only in that compile changes (Phase 1) come first; everything
-after is independently testable against compile's new contract.
-
-### Phase 1: Compile-time interval parsing and entry-point rules
-
-- [x] Update `compile` (`runtime.go:418`) to carry the second value;
-      `compileWithContext` returns `(*starlark.Program, compiledProgram,
-      error)`. Adjust `Save`, `Validate` (ignores the fields), and the message
-      load in `NewRuntimeWithQueueSize`; store interval/flags on
-      `compiledScript`.
-- [x] Add `parseTimerInterval` over the `*syntax.File` return of
-      `SourceProgram` with the literal grammar and the three error texts.
-- [x] New compile rules: message-or-timer requirement; interval-without-
-      `on_timer`; `on_timer`-without-interval; 1-minute floor via
-      `minTimerInterval` package var (test seam).
-- [x] Predeclare `json` (`go.starlark.net/lib/json`.Module) and `time`
-      (`go.starlark.net/lib/time`.Module) in resolver, validation stubs, and
-      runtime builtins, through one shared name/value helper.
-- [x] Tests: literal grammar (all error cases, absent → 0); entry-point rule
-      matrix (message-only, timer-only, both, neither, mismatched pairs);
-      `json`/`time` usable at top level and inside handlers; existing compile
-      tests still pass. Duplicate assignment is a parser error, covered as
-      such.
-
-### Phase 2: `rest_get`
-
-- [x] Add `hostRestGet` to `hostFunctions`; shared `http.Client` on the
-      runtime; scheme, userinfo, header-dict, and size-cap checks; tuple
-      return `(body, status)`; request ctx = invocation ctx.
-- [x] Tests with `httptest`: status passthrough, headers param, body as text,
-      redirect, size cap (exactly at cap, one byte over), scheme rejection,
-      userinfo rejection, malformed URL, invocation-deadline cancellation,
-      header value type errors; a READY-status check that an ordinary fetch
-      error does not freeze.
-
-### Phase 3: `room_post` and room service system posts
-
-- [x] `room.Service`: `systemPostRequest` type, bounded channel (16),
-      `AddSystemPost` (non-blocking enqueue, ctx-bounded wait, stopped-service
-      and full-queue errors), worker select case, `addSystemPost` (lookup,
-      truncate, uniqueNow retry, `AppendPost` with nil client key, in-memory
-      backlog + trim + `nextPush` + counter + `recordRoomEvent(..., "system")`).
-- [x] `internal/automation`: `RoomPoster` interface, nil-poster refusal error
-      in `hostRoomPost`, `room_post` entry in `hostFunctions` with arg
-      unpacking and empty-text/empty-id checks.
-- [x] `internal/node`: `roomPoster` adapter, new `NewRuntime` parameter,
-      nil when no rooms run.
-- [x] Tests: room package (unknown room, busy queue, stopped service, own-key
-      author, 150-byte truncation, backlog visibility, push to a client,
-      timestamp-retry path); automation package (arg errors, nil poster, fake
-      poster call-through); node package (adapter wiring into a real room
-      service).
-
-### Phase 4: Timer scheduling
-
-- [x] Widen the queue to `runtimeEvent`; switch `Handle`, worker, and
-      `dropQueuedEvents` to the event type; timer drops merged into the
-      dropped counter with their own log text.
-- [x] `timerLoop` per the algorithm above: snapshot from compiled scripts,
-      stagger-free first fire, `timerChanged` nudge from `Save`/`SetEnabled`
-      /`Recover`/`Delete`, no catch-up, non-blocking fire enqueue.
-- [x] `dispatchTimer`: per-id eligibility snapshot, frozen dict
-      a `time.time` fire value, shared `invoke`, freeze-on-timeout.
-- [x] `TimerIntervals()` snapshot helper.
-- [x] Tests: fire cadence with an overridable minute floor; interval change
-      resets; disabled/frozen/deleted scripts stop firing; recovered scripts
-      rejoin; queue-full fire drop increments the counter; timer-only scripts
-      never run on group texts; a script with both entries runs both paths;
-      race detector over the loop and Stop.
-
-### Phase 5: API field and node adapter exposure
-
-- [x] `api.Script.TimerIntervalMinutes` field; node adapter fills it from
-      `TimerIntervals()` for `List` and `Get`; request copies ignored.
-- [x] API package tests: field serialization; malformed-request behavior
-      unchanged; guard test (import rule) still passes.
-
-### Phase 6: Examples and documentation
-
-- [x] New example `docs/examples/periodic.star`: every-15-minutes fetch of a
-      JSON status URL (`rest_get` + `json.decode` + `time`), formatted line
-      posted with `room_post`, with `timeout_ms = 30000` commented why.
-- [x] Working sample on the real WeatherAPI endpoint included in this spec
-      (§ Sample script against WeatherAPI) and shipped as the example's
-      subject: `https://api.weatherapi.com/v1/current.json?key=…&q=Emmen`.
-      The example keeps the operator's key in the script source, like channel
-      keys in `kam.yml`.
-- [x] [docs/APIdetails.md](APIdetails.md): script-object section documents
-      `timer_interval_minutes` (read-only, source-derived; 0 when none).
-- [x] [FeatureStarlark.md](FeatureStarlark.md): summary and host-capability
-      lists point to this doc; the first-release non-goal "Multiple event
-      types beyond group text" is annotated as superseded (see Corrections);
-      Phase 5 (weather) notes that `rest_get` makes a plain provider script
-      possible.
-- [x] README scripts section: two sentences (timers + the two new calls) and a
-      pointer to the example. Plain words per the projects docs rule.
-
-## Decisions
-
-| # | Decision | Rationale |
-|---|---|---|
-| D1 | The interval is declared in script source as a module-level integer literal (`timer_interval_minutes`), not stored as a column and not configurable in `kam.yml`. | Source already is the single definition of a script's behavior; a column would add a migration and a second place scripts diverge from settings. The literal is machine-checkable at compile time. |
-| D2 | Timer floor is 1 minute, compile-enforced. | A typo must not become a tight loop hammering the radio, and minutes make the floor self-evident — no second-to-minute conversion to explain or get wrong. |
-| D3 | Timer entry is a separate `on_timer(now)` handler, and the group-text message dict is unchanged. | Reusing `on_group_text` for timer fires would make the name and the argument lie for scripts that never see group texts; a second entry point costs one compile check. |
-| D4 | Timer fires go through the existing bounded worker queue; no parallel dispatch. | Preserves the sequential-execution invariant and reuses timeout/freeze/snapshot logic verbatim; fire-and-recompute (no catch-up) keeps bursts impossible. |
-| D5 | `rest_get` returns `(body, status)`, GET-only, no allowlist/private-IP rules, no returned headers, 1 MiB cap. | The tuple mirrors how scripts read HTTP; the caps are correctness guards. KAM is single-operator; its scripts are trusted code, matching the README philosophy. |
-| D6 | Script posts are authored by the room's own identity, via a new bounded command channel into the room worker. | Room state is worker-owned (existing invariant); the room key is the anticipated author for system posts (db schema comment), and delivery/backlog/push then work with zero new mesh code. |
-| D7 | `room_post` resolves success at enqueue, not at persist; persist errors are logged and returned to the waiting script when the worker gets there within the caller's deadline, otherwise the post may still land. | The script's timeout budget should not be hostage to the room worker's push cadence; the documented race (ctx-first → post may still store) is harmless for periodic content. |
-| D8 | `json` and `time` are predeclared module values, not `load()`ed, and both host functions are compiled-in names even when the corresponding seam is nil (runtime call fails with a clear message). | No new dependency, no filesystem access, keeps `hostFunctions` a static table; nil-seam scripts fail loudly at the call site, not mysteriously at compile. |
-| D9 | The API script object gains one read-only `timer_interval_minutes` field derived from compiled state; no request-side handling. | Operators and dashboards should not parse Starlark to know a script's cadence; requests can't set it because storage never owns it. |
-| D10 | No database schema change; no `kam.yml` change. | The interval lives in source (D1); timers need no persistence beyond the script itself (Non-goals). |
-
-## Corrections
-
-| When | Correction |
-|---|---|
-| 2026-11-06 | [FeatureStarlark.md](FeatureStarlark.md) listed "Multiple event types beyond group text" as a first-release non-goal; this feature intentionally supersedes that line with the timer entry (D3). No other statement in that doc was contradicted: the runtime, its policy table, and the scripts API described there hold as written. |
-| 2026-11-06 | §1 said a second top-level `timer_interval_minutes` assignment is allowed and the last one wins. It is not: Starlark's resolver rejects rebinding a global, so the script fails with `cannot reassign global timer_interval_minutes`. One assignment per script; the parser-level error is now part of the grammar table. |
-| 2026-11-06 | §Sample script used `"%.1f" %` for temperatures on the belief that Starlark floats print with a trailing dot. Starlark's `%` has no precision/width flags (`unknown conversion %.`) and no `round()`, so the sample uses `%s`, which prints `4.9` for `4.9` and `4.0` for an integral float. |
-| 2026-11-19 | A save that changed an existing script's declared period left the old pending fire in place, so a new schedule only took effect after one more old-period fire (observed live: a schedule changed to 21:50 did not fire at 21:50). The loop now keeps the declaration each pending fire came from and replaces it when that declaration changes. |
-| 2026-11-19 | Timers gained a second, mutually exclusive source declaration: `timer_schedule = "<cron>"` ([FeatureStarlarkTimerSchedules.md](FeatureStarlarkTimerSchedules.md)). The §1 rule above changes accordingly: `on_timer` alone now fails with `…timer_interval_minutes or timer_schedule`. Existing interval scripts keep compiling and running unchanged, and `timer_interval_minutes = 0` still means "no timer". |
-
-## Verification
-
-Focused acceptance, in order of the phases:
-
-1. `go test ./internal/automation/... ./internal/room/... ./internal/node/... ./internal/api/...` green, plus
-   `go test -race ./...` green — the timer loop, the worker, and the room
-   worker are the concurrency surfaces this feature adds.
-2. Compile matrix from Phase 1: each rule fires with its error text; a
-   message-only echo-style script and a timer-only room-poster script both
-   compile and store as READY.
-3. Behavior probe with a fake HTTP server and a fake poster:
-   `on_timer` receives the fire time (`now.unix`, `now.format(...)`) at the configured cadence (tests
-   shrink the floor via `minTimerInterval`), `rest_get` reports body/status
-   through the caps, and `room_post` lands a room-key-authored post that
-   `LatestPosts` and the push path serve to a logged-in client.
-4. `GET /scripts/{id}` shows `timer_interval_minutes`; `GET /` index is
-   unchanged; `POST /scripts` with an interval script and then
-   `POST /scripts/{id}/disable` stops the timer fires.
-5. Manual end-to-end on a real node (operator script): store
-   `docs/examples/periodic.star`, watch the room backlog receive the fetched
-   line each interval, then restart KAM and observe the cycle restart one full
-   interval after startup (D1/D4 semantics visible).

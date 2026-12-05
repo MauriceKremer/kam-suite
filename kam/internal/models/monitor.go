@@ -47,7 +47,7 @@ func (c MonitorConfig) Validate() error {
 	}
 	// Hostnames stay rejected: the Host guard in internal/api accepts address
 	// literals only, so a hostname would bind an API that could never be called
-	// under that name (FeatureKamApi.md D20).
+	// under that name (API-D20, docs/DECISIONS.md).
 	if host != "" {
 		if _, err := netip.ParseAddr(host); err != nil {
 			return fmt.Errorf("monitor.listen must use an IP address, or an empty host for all interfaces")

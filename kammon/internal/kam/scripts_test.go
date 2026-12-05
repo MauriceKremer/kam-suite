@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// The script fixtures are the contract in machine form (docs/kam-api/FeatureKamApi.md §7.6):
+// The script fixtures are the contract in machine form (docs/kam-api/FeatureKamApi.md §4.6):
 // scripts.json is the wire KAM serves today (API-AU-1), scripts-run.json adds the phase-5 run
 // object (API-AU-2), script-dry-run.json the dry-run answer (API-AU-3).
 func TestScriptFixturesDecodeStrictly(t *testing.T) {

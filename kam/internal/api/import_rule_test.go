@@ -9,7 +9,7 @@ import (
 )
 
 // TestTransportOnlyImports enforces the API package's dependency rule
-// (FeatureUnifiedApi.md §4.1): the transport layer implements no KAM
+// (FeatureUnifiedApi.md §2.1): the transport layer implements no KAM
 // capability and imports nothing from this repository except internal/models,
 // the shared data types. Test files are exempt; they wire fakes and real
 // rings deliberately.

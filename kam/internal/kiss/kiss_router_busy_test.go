@@ -1,6 +1,6 @@
 package kiss
 
-// Regression test for D9 (docs/FeatureKissModem.md §7), written after the
+// Regression test for KM-D9 (docs/DECISIONS.md), written after the
 // 2026-10-18 hardware smoke run: a TxBusy reply that a pending request
 // consumes must also reach the writer's TX gate, or the in-flight data frame
 // dies at the gate timeout instead of being resent.

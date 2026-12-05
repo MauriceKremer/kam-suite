@@ -9,7 +9,7 @@ import (
 
 // Collect on unsupported platforms reports only what pure Go can know: the
 // database size. Machine memory, CPU model, load averages and disk space
-// stay nil until a metric library earns its keep (docs/FeatureSystemStatus.md D3).
+// stay nil until a metric library earns its keep (docs/docs/DECISIONS.md SS-D3).
 func Collect(dbPath string) Snapshot {
 	snapshot := Snapshot{CollectedAt: time.Now().UTC().Truncate(time.Millisecond)}
 

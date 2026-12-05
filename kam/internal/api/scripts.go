@@ -1,7 +1,7 @@
 // Script routes and the automation seam for this package: the handler is
 // transport only, so every script operation goes through Scripts, implemented
 // by an adapter in internal/node that maps the capability's stored rows and
-// domain sentinels into these shapes (D6, D8). See docs/FeatureUnifiedApi.md.
+// domain sentinels into these shapes (UA-D6, UA-D8). See docs/FeatureUnifiedApi.md.
 
 package api
 
