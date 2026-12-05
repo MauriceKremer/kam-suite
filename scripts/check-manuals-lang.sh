@@ -8,8 +8,10 @@
 #     so deep links (#installation) survive a language switch
 #   - working links: every relative href/src to a .html file exists, and the
 #     English page links to it too — a translation does not invent navigation
-#   - links stay home: a page may only point outside its own tree at an English
-#     page directly in docs/manuals/, and only with data-english-only="true"
+#   - links stay home: a navigation link may only point outside its own tree at an
+#     English page directly in docs/manuals/, and only with data-english-only="true";
+#     a <link rel="alternate" hreflang> is the exception, because naming the other
+#     languages of the same page is exactly what it is for (DOC-MAN-03)
 #   - <html lang="xx"> names the directory the page lives in
 #
 # What it cannot check: whether the prose is any good, whether it says what the
@@ -131,6 +133,12 @@ for dir in "$root"/*/; do
                 resolved=$(canon "$dir/$path")
                 if [ ! -f "$resolved" ]; then
                     problem "$file" "dead link: $target"
+                    continue
+                fi
+                # rel="alternate" is metadata, not navigation: it is the one link that
+                # must cross trees, because it names the other languages of this page
+                # (DOC-MAN-03). It still has to exist, but it needs no marker.
+                if printf '%s\n' "$line" | grep -qE '<link[^>]*rel="alternate"'; then
                     continue
                 fi
                 if ! printf '%s\n' "$english_links" | grep -qxF "$(basename "$path")"; then
