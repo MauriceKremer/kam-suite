@@ -350,6 +350,8 @@ body.login-page { display: block; }
 .map-attribution { position: absolute; right: 10px; bottom: 8px; z-index: 5; padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, var(--bg-1) 86%, transparent); color: var(--text-muted); font-size: 10px; line-height: 1.4; }
 .map-attribution a { color: inherit; }
 .map-offline { position: absolute; left: 10px; top: 10px; z-index: 6; max-width: 320px; margin: 0; padding: 8px 10px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--bg-2); color: var(--text-secondary); }
+.map-route-note { position: absolute; left: 10px; bottom: 8px; z-index: 6; max-width: 320px; margin: 0; padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, var(--bg-1) 86%, transparent); color: var(--text-secondary); }
+.route-gap-badge { display: flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border: 1px solid var(--border-default); border-radius: 9px; background: var(--bg-2); color: var(--text-secondary); font: 500 10px/1 var(--font-code); }
 .map-a11y { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .map-a11y:focus-within { left: 8px; top: 8px; z-index: 8; width: min(300px, 82%); height: auto; max-height: 50%; overflow: auto; margin: 0; padding: 8px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--bg-2); list-style: none; }
 .map-a11y li { margin: 2px 0; }

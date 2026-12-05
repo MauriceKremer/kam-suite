@@ -30,10 +30,11 @@ func TestMessageGeoJSONKeepsCoLocatedDots(t *testing.T) {
 	if err := json.Unmarshal([]byte(messageGeoJSON(nodes)), &collection); err != nil {
 		t.Fatal(err)
 	}
-	// One line and one dot per located node, even when two advertise the same
-	// spot: the dots are numbered like the nodes table, not collapsed.
-	if len(collection.Features) != 4 {
-		t.Fatalf("features = %d, want 4 (line + 3 dots)", len(collection.Features))
+	// One line, one dot per located node, even when two advertise the same
+	// spot, and one badge for the unlocated relay in between: the dots are
+	// numbered like the nodes table, not collapsed.
+	if len(collection.Features) != 5 {
+		t.Fatalf("features = %d, want 5 (line + 3 dots + 1 gap)", len(collection.Features))
 	}
 	type dot struct {
 		Geometry struct {
@@ -57,6 +58,80 @@ func TestMessageGeoJSONKeepsCoLocatedDots(t *testing.T) {
 	}
 	if xs[0] != xs[1] {
 		t.Errorf("co-located dots no longer overlap: %.5f vs %.5f", xs[0], xs[1])
+	}
+}
+
+// MON-MS-13: an unlocated relay between two located nodes becomes a gap badge
+// halfway along the straight segment, carrying only a count.
+func TestMessageGeoJSONMarksSkippedNodes(t *testing.T) {
+	nodes := []messageNode{
+		{Name: "A", Located: true, Number: 1, lat: 52.0, lon: 6.0},
+		{Name: "Relay x", Number: 2},
+		{Name: "Relay y", Number: 3},
+		{Name: "B", Located: true, Number: 4, lat: 53.0, lon: 7.0},
+	}
+	var collection struct {
+		Features []struct {
+			Geometry struct {
+				Coordinates json.RawMessage `json:"coordinates"`
+			} `json:"geometry"`
+			Properties struct {
+				Kind  string `json:"kind"`
+				Count int    `json:"count"`
+			} `json:"properties"`
+		} `json:"features"`
+	}
+	if err := json.Unmarshal([]byte(messageGeoJSON(nodes)), &collection); err != nil {
+		t.Fatal(err)
+	}
+	var gaps int
+	for _, feature := range collection.Features {
+		if feature.Properties.Kind != "gap" {
+			continue
+		}
+		gaps++
+		if feature.Properties.Count != 2 {
+			t.Errorf("gap count = %d, want 2", feature.Properties.Count)
+		}
+		var point []float64
+		if err := json.Unmarshal(feature.Geometry.Coordinates, &point); err != nil {
+			t.Fatal(err)
+		}
+		if point[0] != 6.5 || point[1] != 52.5 {
+			t.Errorf("gap midpoint = %v, want [6.5 52.5]", point)
+		}
+	}
+	if gaps != 1 {
+		t.Fatalf("gaps = %d, want 1", gaps)
+	}
+}
+
+// MON-MS-13: nothing is skipped, so no badge is drawn.
+func TestMessageGeoJSONWithoutGaps(t *testing.T) {
+	nodes := []messageNode{
+		{Name: "A", Located: true, Number: 1, lat: 52.0, lon: 6.0},
+		{Name: "B", Located: true, Number: 2, lat: 53.0, lon: 7.0},
+	}
+	if strings.Contains(messageGeoJSON(nodes), `"kind":"gap"`) {
+		t.Fatal("a route without skipped nodes drew a gap badge")
+	}
+}
+
+// MON-MS-15: the leg counts the radio hops it covers, so an unlocated relay in
+// between makes it 2 rather than 1.
+func TestMessageLegsCountHops(t *testing.T) {
+	nodes := []messageNode{
+		{Name: "A", Located: true, lat: 52.0, lon: 6.0},
+		{Name: "Relay x"},
+		{Name: "B", Located: true, lat: 53.0, lon: 7.0},
+		{Name: "C", Located: true, lat: 53.1, lon: 7.1},
+	}
+	legs := messageLegs(nodes)
+	if len(legs) != 2 {
+		t.Fatalf("legs = %d, want 2", len(legs))
+	}
+	if legs[0].Hops != 2 || legs[1].Hops != 1 {
+		t.Errorf("hops = %d, %d, want 2, 1", legs[0].Hops, legs[1].Hops)
 	}
 }
 
@@ -302,5 +377,39 @@ func TestMessageSummaryPageRequiresLoginWithoutGuestAccess(t *testing.T) {
 	status, _, header := get(t, h.client(t), h.ts.URL+"/"+code)
 	if status != http.StatusSeeOther || header.Get("Location") != "/login" {
 		t.Fatalf("guest_access off: %d %q", status, header.Get("Location"))
+	}
+}
+
+// MON-MS-14: when the sender has no position, the map says so instead of
+// looking like the line starts at a relay.
+func TestMessageSummarySenderWithoutLocationNotesTheMap(t *testing.T) {
+	h := newHarness(t)
+	h.st.SetAdverts([]kam.Advert{
+		{PublicKey: "bbccddee", Nickname: ptr("North ridge"), HasLocation: true, Latitude: ptr(52.8000), Longitude: ptr(6.9500)},
+		{PublicKey: "ccddeeff", Nickname: ptr("South dike"), HasLocation: true, Latitude: ptr(52.7500), Longitude: ptr(6.8500)},
+	}, false, t0)
+	code := testShareCode()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("PA3M"), Body: ptr("two located relays"),
+			HopCount: 2, HopStations: []string{"bb", "cc"}, SenderHash: "aabbccdd",
+		}}}, nil, t0, nil)
+
+	client := h.login(t, "admin", "admin")
+	resp, err := client.Get(h.ts.URL + "/" + code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("status = %d: %s", resp.StatusCode, body)
+	}
+	if !strings.Contains(string(body), "The sender has no position, so the line starts at the first located node.") {
+		t.Errorf("the map does not explain the unlocated sender; page: %s", body)
+	}
+	// The legs count the hops that reach the base node, not the map segments.
+	if !strings.Contains(string(body), `<th>Hops</th>`) {
+		t.Error("the legs table has no hops column")
 	}
 }

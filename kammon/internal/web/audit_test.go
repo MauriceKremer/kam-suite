@@ -11,6 +11,7 @@ import (
 	"kammon.bytecoder.nl/internal/audit"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/kamfake"
+	"kammon.bytecoder.nl/internal/store"
 )
 
 // auditForm calls a change route the way the browser's htmx does (Origin + HX-Request, MON-AX-18).
@@ -343,5 +344,114 @@ func TestAuditVersionNeedsAdmin(t *testing.T) {
 	h.login(t, "viewer", "viewer")
 	if status, _ := h.get(t, "/audit/version?script=echo&fingerprint=ab12cd34ef567890"); status != http.StatusForbidden {
 		t.Fatalf("viewer version view: %d, want 403", status)
+	}
+}
+
+// MON-AT-30: one visit to a message's summary page is one record, written when
+// the page shows the message; the message text stays out of it.
+func TestAuditRecordsMessageViews(t *testing.T) {
+	h := newHarness(t)
+	code := testShareCode()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("PA3M"), Body: ptr("Signal check"),
+			HopCount: 1,
+		}}}, nil, t0, nil)
+
+	c := h.login(t, "admin", "admin")
+	before := h.s.auditLog.Total()
+	status, body, _ := get(t, c, h.ts.URL+"/"+code)
+	if status != http.StatusOK {
+		t.Fatalf("status = %d", status)
+	}
+	if got := h.s.auditLog.Total() - before; got != 1 {
+		t.Fatalf("one visit wrote %d records, want 1", got)
+	}
+	rec := newestRecord(t, h.s.auditLog)
+	if rec.Action != "message.view" || rec.Actor != "admin" || rec.Outcome != audit.OK {
+		t.Fatalf("view record = %+v", rec)
+	}
+	if rec.Target == nil || rec.Target.Type != "message" || rec.Target.ID != code || rec.Target.Name != "#emmen" {
+		t.Fatalf("target = %+v", rec.Target)
+	}
+	if strings.Contains(fmt.Sprint(rec), "Signal check") || strings.Contains(fmt.Sprint(rec), "PA3M") {
+		t.Error("the view record leaked the message or its sender")
+	}
+	if !strings.Contains(body, code) {
+		t.Error("the page does not show the message")
+	}
+	// The record words itself for the audit page.
+	if got := targetWords(rec.Target); got != "message on #emmen ("+code+")" {
+		t.Errorf("target words = %q", got)
+	}
+}
+
+// MON-AT-30: a guest opening a share link is recorded as Guest.
+func TestAuditRecordsGuestMessageView(t *testing.T) {
+	h := newGuestHarness(t, true)
+	code := testShareCode()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#public", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("OpenSender"), Body: ptr("Public status"), Viewable: true,
+		}}}, nil, t0, nil)
+
+	if status, _, _ := get(t, h.client(t), h.ts.URL+"/"+code); status != http.StatusOK {
+		t.Fatalf("guest status = %d", status)
+	}
+	rec := newestRecord(t, h.s.auditLog)
+	if rec.Action != "message.view" || rec.Actor != "Guest" || rec.Role != "viewer" {
+		t.Fatalf("guest view record = %+v", rec)
+	}
+}
+
+// MON-AT-30: a page that only says "loading" or "not found" records nothing.
+func TestAuditSkipsUnshownMessageViews(t *testing.T) {
+	h := newHarness(t)
+	code := testShareCode()
+	c := h.login(t, "admin", "admin")
+	before := h.s.auditLog.Total()
+	if status, _, _ := get(t, c, h.ts.URL+"/"+code); status != http.StatusOK {
+		t.Fatalf("cold-store page status = %d", status)
+	}
+	if got := h.s.auditLog.Total() - before; got != 0 {
+		t.Fatalf("the loading state wrote %d records, want 0", got)
+	}
+	// A refused message records nothing either (the viewer gets a 404).
+	v := h.login(t, "viewer", "viewer")
+	before = h.s.auditLog.Total()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("SecretSender"), Body: ptr("hidden text"),
+		}}}, nil, t0, nil)
+	if status, _, _ := get(t, v, h.ts.URL+"/"+code); status != http.StatusNotFound {
+		t.Fatalf("refused message status = %d", status)
+	}
+	if got := h.s.auditLog.Total() - before; got != 0 {
+		t.Fatalf("a refused message wrote %d records, want 0", got)
+	}
+}
+
+// MON-AT-30: on a cold store the partial is the render that delivers the
+// message, so that is where the single record is written.
+func TestAuditRecordsViewDeliveredByPartial(t *testing.T) {
+	h := newHarness(t)
+	code := testShareCode()
+	c := h.login(t, "admin", "admin")
+	before := h.s.auditLog.Total()
+	if status, _, _ := get(t, c, h.ts.URL+"/"+code); status != http.StatusOK {
+		t.Fatalf("cold-store page status = %d", status)
+	}
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("PA3M"), Body: ptr("Signal check"),
+		}}}, nil, t0, nil)
+	if status, _, _ := get(t, c, h.ts.URL+"/ui/message?code="+code); status != http.StatusOK {
+		t.Fatalf("partial status = %d", status)
+	}
+	if got := h.s.auditLog.Total() - before; got != 1 {
+		t.Fatalf("the delivering partial wrote %d records, want 1", got)
+	}
+	if rec := newestRecord(t, h.s.auditLog); rec.Action != "message.view" {
+		t.Fatalf("record = %+v", rec)
 	}
 }
