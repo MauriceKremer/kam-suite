@@ -414,3 +414,10 @@ items are ticked; the remaining items need a remote push or a real Pi.
 10. [ ] Update the Pi using `kamstack update`; keep the old repos archived/read-only with a pointer to `kam-suite`.
 
 Keep the `kamstack` binary name unchanged. The repository becomes `kam-suite`; the operational tool remains `kamstack`.
+
+## Manual languages
+
+Translating the reader manuals into Dutch, German, French and Spanish, with the
+English pages untouched at their current URLs, is planned in
+[PLAN-Manuals-I18n.md](PLAN-Manuals-I18n.md) (DOC-MAN-01..10, MONO-08..MONO-13).
+Requirements: [manuals/REQUIREMENTS.md](manuals/REQUIREMENTS.md).

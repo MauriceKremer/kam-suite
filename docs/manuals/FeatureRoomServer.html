@@ -69,10 +69,10 @@
             <!-- Overview -->
             <section id="overview">
                 <h2>Overview</h2>
-                <p>A <strong class="text-blue-600">Room Server</strong> is a MeshCore node type (advert type <code>ROOM</code>) that works as a shared bulletin board. Clients log in with a password, post messages, and the server stores them and later <em>pushes</em> them to clients, including ones that were offline when the post was made. A room is different from a channel (group text): a channel is a shared-key broadcast that only people online at that moment see, while a room has its own identity and access control and keeps a history.</p>
+                <p>A <strong class="text-blue-600">Room Server</strong> is a MeshCore node type (advert type <code>ROOM</code>) that works as a shared bulletin board. Clients log in with a password and post messages. The server stores each post and later <em>pushes</em> it to clients, including ones that were offline when the post was made. A room is different from a channel (group text): a channel is a shared-key broadcast that only people online at that moment see, while a room has its own identity and access control and keeps a history.</p>
 
                 <div class="info-box info-box-blue">
-                    <strong class="text-blue-700">Key concept:</strong> think of a digital message board. Users log in to the board, leave messages, and when they come back online the board pushes them what they missed, one message at a time.
+                    <strong class="text-blue-700">Key concept:</strong> think of a digital message board. Users log in to the board, leave messages, and when they come back online the board pushes what they missed, one message at a time.
                 </div>
 
                 <p><strong>Example.</strong> You run KAM at a hilltop site and add a room called "KAM Lobby". A hiker with the MeshCore app imports the room, logs in with the guest password and posts "Trail closed at the ridge". Ten minutes later a second hiker, who was out of range, logs in. KAM pushes the post to that hiker's app. Both posts survive a KAM restart.</p>
@@ -110,7 +110,7 @@
             <!-- Terminology -->
             <section id="terminology">
                 <h2>Terminology</h2>
-                <p>To understand how Room Servers function, it is important to know these terms:</p>
+                <p>These terms come up throughout the manual:</p>
                 <table>
                     <thead>
                         <tr>
@@ -201,7 +201,7 @@ rooms:
             <!-- Workflow -->
             <section id="workflow">
                 <h2>How it Works</h2>
-                <p>The interaction follows a specific lifecycle:</p>
+                <p>The exchange moves through four stages.</p>
 
                 <h3>1. Discovery</h3>
                 <p>The room announces itself with a signed <strong class="text-blue-600">ROOM advert</strong> containing its public key, name and optionally location. KAM sends a flood advert at start-up (in the default scope), a zero-hop advert every 2 minutes and a flooded one every 47 hours, all configurable; several rooms start 2 seconds apart. A client does not log in automatically when it hears an advert. Whether the app adds the room as a contact depends on its own policy and hop limit, and importing the contact link is the fallback. Clients ignore an advert whose timestamp is not newer than the last one they stored for that room.</p>
@@ -215,7 +215,7 @@ rooms:
                         <tr><td>Password equals the admin password</td><td>Logged in as <code>ADMIN</code>.</td></tr>
                         <tr><td>Password equals the guest password (or blank on an open room)</td><td>Logged in as <code>READ_WRITE</code> (despite the name, this is the posting role).</td></tr>
                         <tr><td>Anything else, and <code>allow_read_only</code> is on</td><td>Logged in as <code>GUEST</code>.</td></tr>
-                        <tr><td>Anything else, and <code>allow_read_only</code> is off</td><td><strong>No response at all.</strong> The client simply times out; the server never says "wrong password".</td></tr>
+                        <tr><td>Anything else, and <code>allow_read_only</code> is off</td><td><strong>No response at all.</strong> The client times out; the server never says "wrong password".</td></tr>
                         <tr><td>New login with a timestamp not newer than the last one from that client</td><td>Dropped as a replay.</td></tr>
                         <tr><td>Too many attempts from one key (more than 5 quickly, then one every 2 seconds) or from all keys together</td><td>Dropped without any work, so password guessing over the radio stays slow.</td></tr>
                     </tbody>
@@ -223,7 +223,7 @@ rooms:
                 <p>On success the server stores the client's cursor, clears any pending push and failure count, remembers the shared secret, and waits 2 seconds before its first push. It answers with a small <strong>Login Response</strong> (server time, role and permissions, a random value and a firmware level) about 300 ms later.</p>
 
                 <h3>3. Posting a message</h3>
-                <p>A client sends a text message to the server. The server drops replays, checks the client's role, stores the post and, <strong>only after the post is durably stored</strong>, sends an <strong class="text-blue-600">ACK</strong> about 200 ms later. If the write fails, KAM sends no ACK and the client simply retries. A retry with the same client timestamp is acknowledged again but not stored twice. A <code>GUEST</code> post is not accepted and gets no ACK. Post text is limited to 150 bytes. An empty post is acknowledged but not stored.</p>
+                <p>A client sends a text message to the server. The server drops replays, checks the client's role, stores the post and, <strong>only after the post is durably stored</strong>, sends an <strong class="text-blue-600">ACK</strong> about 200 ms later. If the write fails, KAM sends no ACK and the client retries. A retry with the same client timestamp is acknowledged again but not stored twice. A <code>GUEST</code> post is not accepted and gets no ACK. Post text is limited to 150 bytes. An empty post is acknowledged but not stored.</p>
 
                 <h3>4. Receiving pushes (catching up)</h3>
                 <p>The server walks through its clients in turn. For a client that is due, it pushes the oldest post newer than the client's cursor (never the client's own posts, and only if the post is at least 6 seconds old). The client must acknowledge each push before the server sends the next to that client, which keeps the radio link from being flooded. A matching ACK moves the cursor forward. A missing ACK counts as a failure; after 3 failures the server stops pushing to that client until the client shows activity again.</p>
@@ -404,7 +404,7 @@ rooms:
                     </tbody>
                 </table>
                 <p>These numbers are why KAM has an airtime budget: pushes and adverts wait when the estimated airtime in the last hour would exceed <code>duty_cycle_percent</code>, while ACKs and login replies are never delayed or dropped for it.</p>
-                <p>The budget keeps your own node polite, but the air in your area is shared with every other node. KAMmon, the companion dashboard, shows your observed airtime; use it to watch how much of the hour your node is transmitting, and tune <code>duty_cycle_percent</code>, advert intervals and the number of rooms so your node does not crowd the network around you. The cap automatically holds back pushes and adverts, but you choose the settings that keep the shared channel free for others.</p>
+                <p>The budget keeps your own node polite, but the air in your area is shared with every other node. KAMmon, the companion dashboard, shows your observed airtime; use it to watch how much of the hour your node is transmitting, and tune <code>duty_cycle_percent</code>, advert intervals and the number of rooms so your node does not crowd the network around you.</p>
             </section>
 
             <!-- How KAM differs -->
@@ -469,12 +469,12 @@ rooms:
             <!-- Technical Deep Dive -->
             <section id="technical">
                 <h2 class="text-red-600">Technical Deep Dive</h2>
-                <p><em>Note: This section contains implementation details intended for developers.</em></p>
+                <p><em>Implementation details for developers reading the code.</em></p>
 
                 <details>
                     <summary>The Push State Machine</summary>
                     <div class="prose">
-                        <p>The server manages pushes through a state machine (diagram under How it Works) to stay reliable over unreliable radio links:</p>
+                        <p>The server manages pushes with a state machine (diagram under How it Works). One push stays in flight until the client acknowledges it, which keeps the link from flooding:</p>
                         <ol>
                             <li><strong>Idle:</strong> a client is eligible when it has no push pending, has been active in this run, and has fewer than 3 failures. After a push the next scan is 1200 ms away, otherwise 150 ms.</li>
                             <li><strong>Choosing a post:</strong> the oldest cached post newer than the cursor, not authored by that client, at least 6 s old. The cache holds the newest <code>backlog_posts</code> posts, so a returning client is never sent more than that.</li>

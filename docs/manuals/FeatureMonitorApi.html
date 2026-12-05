@@ -60,13 +60,13 @@
             <span>Architecture &amp; API Manual</span>
             <h1>KAM Backend API</h1>
             <p>How another program can monitor and control KAM without becoming part of its radio service.</p>
-            <p><span class="badge badge-green">Implemented</span><span>Status, events, channel history, room resources with client removal, post deletion and a forced advert, script management and the modem snapshot, query and radio-apply routes are available. Script dry runs and run information remain planned; real-radio verification is pending.</span></p>
+            <p><span class="badge badge-green">Implemented</span><span>Status, events, channel history and room resources (with client removal, post deletion and a forced advert) are available, as are script management and the modem snapshot, query and radio-apply routes. Script dry runs and run information remain planned; real-radio verification is pending.</span></p>
         </header>
         <article class="prose">
             <section id="overview">
                 <h2>Overview</h2>
-                <p>An <strong>API</strong>, or application programming interface, lets one program ask another program for information or request a change. KAM's backend API provides status, recent radio and room events, configured channels with message history, room summaries, clients, posts and room management (forget a client, delete a post, send an advert now), script management and modem monitoring and radio changes. Any local dashboard or command-line script can use the same API.</p>
-                <p>For example, KAMmon could ask, "Which packets arrived since my last request?" KAM would return a list. KAMmon would draw the chart and decide which of its signed-in web users may see the details.</p>
+                <p>An <strong>API</strong>, or application programming interface, lets one program ask another program for information or request a change. KAM's backend API provides status, recent radio and room events, configured channels with their message history, and room summaries, clients and posts. It also covers room management (forget a client, delete a post, send an advert now), script management, and modem monitoring and radio changes. Any local dashboard or command-line script can use the same API.</p>
+                <p>For example, KAMmon asks, "Which packets arrived since my last request?" KAM returns a list; KAMmon draws the chart and decides which of its signed-in web users may see the details.</p>
                 <p><strong>KAM does the radio work. KAMmon provides the web interface.</strong> KAM remains an open system: it starts, receives, stores messages and runs scripts without KAMmon. It does not register KAMmon as a client, check whether KAMmon is alive, or wait for it to consume events.</p>
                 <div class="info-box info-box-blue"><p><strong>Available now:</strong> one loopback listener on port 8766 serving the bounded event ring, status and event reads, channel list/history, room reads and management (forget a client, delete a post, send an advert now), script management (the old script API on port 8765 is retired) and modem monitoring with radio changes. Script dry runs and run information are still planned. The listener answers <code>GET /</code> with the routes it serves right now; <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/APIdetails.md">APIdetails.md</a> is the full reference.</p></div>
             </section>
@@ -74,7 +74,7 @@
             <section id="concepts">
                 <h2>Concepts &amp; Responsibilities</h2>
                 <p>The <strong>host computer</strong> runs both Go programs. The separate <strong>radio board</strong> runs MeshCore KISS modem firmware. MeshCore is the mesh radio system; <strong>KISS</strong> (Keep It Simple, Stupid) is the serial protocol KAM uses to exchange packets and commands with that board. A <strong>serial port</strong> is the computer's byte-by-byte connection to the modem.</p>
-                <p><strong>REST</strong> is a conventional way to organise requests over HTTP. A request such as <code>GET /v1/rooms</code> asks for a resource. The reply uses <strong>JSON</strong>, a text format containing named values and lists. The HTTP method says what the request does; the path identifies the resource.</p>
+                <p><strong>REST</strong> is a common way to organise requests over HTTP. A request such as <code>GET /v1/rooms</code> asks for a resource. The reply uses <strong>JSON</strong>, a text format containing named values and lists. The method says what the request does; the path names the resource.</p>
                 <table>
                     <thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
                     <tbody>
@@ -93,7 +93,7 @@
 
             <section id="requirements">
                 <h2>Requirements &amp; Status</h2>
-                <p>The design assumes one KAM instance and KAMmon on the same device. It does not require a cloud service, a message broker, a second database or a permanent connection between the programs.</p>
+                <p>The design assumes one KAM instance and KAMmon on the same device. It needs no cloud service, message broker, second database or permanent connection between the programs.</p>
                 <table>
                     <thead><tr><th>Area</th><th>Status</th><th>What is available</th></tr></thead>
                     <tbody>
@@ -132,7 +132,7 @@
                         <tr><td><code>127.0.0.1:8766</code></td><td>Status, events, channels, rooms (including client removal, post deletion and a forced advert), scripts and modem routes; later script dry runs and run information.</td><td>Implemented, except the planned script run routes</td></tr>
                     </tbody>
                 </table>
-                <p>The event-ring capacity may be 256 to 65536 events. It is a <strong>count limit, not a guaranteed duration</strong>. A busy network fills the ring sooner than a quiet network.</p>
+                <p>The event ring holds between 256 and 65536 events. That is a <strong>count limit, not a guaranteed duration</strong>: a busy network fills the ring sooner than a quiet one.</p>
                 <p><code>system_interval_sec</code> limits how often KAM reads machine statistics for <code>GET /v1/status?system=true</code>: memory used and available, CPU load, disk space on the database's filesystem and the size of the SQLite database (including its WAL companion file; <strong>WAL</strong>, write-ahead log, is the file SQLite writes changes to before folding them into the main database). A request that asks for the <code>system</code> section inside the window receives the last snapshot with its <code>collected_at</code> time instead of a fresh one. The default is 5 seconds; <code>0</code> allows every request to collect again. Nothing is collected while no request asks for the section.</p>
                 <p>KAMmon uses these local addresses. Browsers connect to KAMmon, not directly to KAM's API. KAMmon owns web authentication and any outward-facing HTTPS setup.</p>
             </section>
@@ -140,7 +140,7 @@
             <section id="usage">
                 <h2>Usage &amp; Goroutines</h2>
                 <p>A <strong>goroutine</strong> is a lightweight Go task that runs alongside other tasks in the same process. It is not another program or another copy of KAM.</p>
-                <p><strong>Yes: the HTTP server runs in its own goroutine.</strong> Go's <code>net/http</code> package also creates goroutines to handle connections and requests. There is no permanent application worker assigned to KAMmon and no subscription registered for each monitoring client.</p>
+                <p><strong>The HTTP server runs in its own goroutine.</strong> Go's <code>net/http</code> package also creates goroutines to handle connections and requests. There is no permanent application worker assigned to KAMmon and no subscription registered for each monitoring client.</p>
                 <figure style="margin:24px 0">
                     <div role="region" aria-label="Backend data-flow diagram" tabindex="0" style="overflow-x:auto">
                         <svg role="img" aria-labelledby="flow-title flow-description" viewBox="0 0 780 260" style="display:block;width:100%;min-width:720px;font-family:var(--font-code);font-size:14px">
@@ -182,12 +182,12 @@
                 <p>Normal requests have a 5-second deadline, with at most eight monitor requests admitted at once. Extra requests receive a busy response. Modem apply/recovery has a longer bounded budget, explained below. Reads do not create another recording worker or a separate event queue.</p>
                 <h3>When KAMmon Is Absent</h3>
                 <p>KAM does not change its radio processing to accommodate an absent viewer. If no one reads the ring, the oldest events are replaced. If the API listener cannot start, KAM logs that failure and continues its normal work. If KAMmon stops, KAM does not wait for a disconnect message.</p>
-                <p>This isolates API failures; it does not make the hardware invulnerable. A real serial-link failure still follows KAM's existing fail-stop behavior, described in the <a href="FeatureKissModem.html#troubleshooting">KISS modem troubleshooting section</a>.</p>
+                <p>This isolates API failures; it does not make the hardware immune to failure. A real serial-link failure still follows KAM's existing fail-stop behavior, described in the <a href="FeatureKissModem.html#troubleshooting">KISS modem troubleshooting section</a>.</p>
             </section>
 
             <section id="events">
                 <h2>Event History</h2>
-                <p>The <strong>event ring</strong> is a fixed-size list in KAM's memory. Each event has a number, <code>seq</code>, and a time, <code>at</code>. A <strong>cursor</strong> is simply the last number the caller has received. An <strong>epoch</strong> is a new identifier created whenever KAM starts; it tells a client when sequence numbers have restarted.</p>
+                <p>The <strong>event ring</strong> is a fixed-size list in KAM's memory. Each event has a number, <code>seq</code>, and a time, <code>at</code>. A <strong>cursor</strong> is the last number the caller has received. An <strong>epoch</strong> is a new identifier created whenever KAM starts; it tells a client when sequence numbers have restarted.</p>
                 <p>Events carry packet type, route, lengths, signal measurements when available and estimated airtime. Room events also carry activity names and client keys. Events do not contain raw payload bytes or decoded message bodies. Message text is read separately through the channel and room history endpoints.</p>
                 <table>
                     <thead><tr><th>Field</th><th>Plain meaning</th></tr></thead>
@@ -221,7 +221,7 @@
                 <p>Run these commands in a terminal on the KAM computer while KAM is running. All shown routes are implemented; real-radio acceptance for the modem routes is still pending.</p>
                 <h3>Ask KAM What It Serves</h3>
                 <pre><code class="language-bash">curl --fail-with-body http://127.0.0.1:8766/</code></pre>
-                <p>The listener answers <code>GET /</code> with the routes it serves, with a one-line purpose per route.</p>
+                <p>The listener answers <code>GET /</code> with the routes it serves and a one-line purpose for each.</p>
                 <h3>Read Status</h3>
                 <pre><code class="language-bash">curl --fail-with-body http://127.0.0.1:8766/v1/status</code></pre>
                 <p>To include the machine snapshot, add <code>?system=true</code> (or <code>?system=1</code>); any other value is rejected with <code>400</code>:</p>
@@ -262,7 +262,7 @@ curl --fail-with-body http://127.0.0.1:8766/v1/rooms/lobby/clients
 curl --fail-with-body 'http://127.0.0.1:8766/v1/rooms/lobby/posts?limit=20'</code></pre>
                 <p>Room lists include per-room counters and remembered-client totals. Client roles describe the existing radio login; they are not REST permissions. The room subsystem returns <code>503</code> when disabled.</p>
                 <h3>Manage a Room</h3>
-                <p>Three write routes exist: forget a client session, delete one post, and send the room's advert now instead of waiting for its interval. Use the client's public key (64 hexadecimal characters, in either case) and the post <code>id</code> from the posts list.</p>
+                <p>Three write routes: forget a client session, delete one post, and send the room's advert now instead of waiting for its interval. Use the client's public key (64 hexadecimal characters, in either case) and the post <code>id</code> from the posts list.</p>
                 <pre><code class="language-bash">curl --fail-with-body -X DELETE http://127.0.0.1:8766/v1/rooms/lobby/clients/REPLACE-WITH-CLIENT-KEY
 curl --fail-with-body -X DELETE http://127.0.0.1:8766/v1/rooms/lobby/posts/91
 curl --fail-with-body -X POST -H 'Content-Type: application/json' \
@@ -361,7 +361,7 @@ curl --fail-with-body -X POST -H 'Content-Type: application/json' \
 
             <section id="scripts">
                 <h2>Script Testing</h2>
-                <p><strong>Starlark</strong> is the restricted scripting language KAM uses for automation. Script management shares the unified listener on port 8766 with the monitoring surfaces, keeping its current revision checks. The planned additions are in-memory last-run information and <code>POST /scripts/dry-run</code> (see <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKamApi.md">FeatureKamApi.md</a>), so script writes keep their <code>revision</code> checks today.</p>
+                <p><strong>Starlark</strong> is the restricted scripting language KAM uses for automation. Script management shares the unified listener on port 8766 with the monitoring surfaces. The planned additions are in-memory last-run information and <code>POST /scripts/dry-run</code> (see <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKamApi.md">FeatureKamApi.md</a>), so script writes keep their <code>revision</code> checks today.</p>
                 <p>A dry run compiles and runs supplied source against a <strong>fixture</strong>, a made-up input message. Calls to <code>reply(channel, text)</code> are captured as output instead of being transmitted. The test does not save the script, change its enabled state or freeze the live version.</p>
                 <table>
                     <thead><tr><th>Test limit</th><th>Meaning</th></tr></thead>
@@ -378,7 +378,7 @@ curl --fail-with-body -X POST -H 'Content-Type: application/json' \
 
             <section id="sources">
                 <h2>Sources</h2>
-                <p>This manual explains the public behavior; <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/APIdetails.md">APIdetails.md is the detailed reference for the endpoints KAM serves today</a>. The plan that keeps requirement ids, decisions and planned endpoints is <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKamApi.md">FeatureKamApi.md</a> (formerly FeatureMonitorApi.md).</p>
+                <p>This manual explains the public behavior; <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/APIdetails.md">APIdetails.md is the detailed reference for the endpoints KAM serves today</a>. <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKamApi.md">FeatureKamApi.md</a> (formerly FeatureMonitorApi.md) holds the plan, with its requirement ids, decisions and planned endpoints.</p>
                 <ul>
                     <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/APIdetails.md">API details</a>: parameters and responses for every served endpoint.</li>
                     <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKamApi.md">FeatureKamApi.md</a>: the feature plan and its remaining phases.</li>

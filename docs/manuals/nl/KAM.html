@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Een beginnersgids voor KAM: de ontwerpvisie, MeshCore-radionetwerken, de eerste installatie en het dagelijks gebruik.">
+    <title>KAM-handleiding</title>
+    <link href="../manuals.css" rel="stylesheet">
+    <link rel="alternate" hreflang="en" href="../KAM.html">
+    <link rel="alternate" hreflang="nl" href="../nl/KAM.html">
+    <link rel="alternate" hreflang="de" href="../de/KAM.html">
+    <link rel="alternate" hreflang="fr" href="../fr/KAM.html">
+    <link rel="alternate" hreflang="es" href="../es/KAM.html">
+    <link rel="alternate" hreflang="x-default" href="../KAM.html">
+    <script>try{var t=localStorage.getItem("kam-theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+    <script src="../manuals.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Naar de inhoud</a>
+    <aside>
+        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentatie</span></span><div class="manual-lang"><label for="manual-lang">Taal</label><select id="manual-lang"><option value="../KAM.html" lang="en" hreflang="en">English</option><option value="../nl/KAM.html" lang="nl" hreflang="nl" selected>Nederlands</option><option value="../de/KAM.html" lang="de" hreflang="de">Deutsch</option><option value="../fr/KAM.html" lang="fr" hreflang="fr">Français</option><option value="../es/KAM.html" lang="es" hreflang="es">Español</option></select></div><button class="theme-toggle" type="button" aria-label="Naar de donkere modus"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+</div>
+        <details class="manual-navigation" open>
+            <summary>Inhoud</summary>
+            <details class="navigation-section" open>
+                <summary>Op deze pagina</summary>
+                <nav aria-label="Op deze pagina">
+                    <a href="#origins">Het verhaal</a>
+                    <a href="#overview">Wat KAM is</a>
+                    <a href="#meshcore">Basisbegrippen</a>
+                    <a href="#philosophy">Ontwerpfilosofie</a>
+                    <a href="#message-flow">De reis van een bericht</a>
+                    <a href="#requirements">Wat je nodig hebt</a>
+                    <a href="#installation">De eerste installatie</a>
+                    <a href="#operation">Dagelijks gebruik</a>
+                    <a href="#limits">Privacy &amp; grenzen</a>
+                    <a href="#troubleshooting">Problemen oplossen</a>
+                    <a href="#reference">Begrippen &amp; bronnen</a>
+                </nav>
+            </details>
+            <details class="navigation-section" open>
+                <summary>Handleidingen</summary>
+                <nav aria-label="Handleidingen">
+                    <a href="KAMSuite.html">KAM Suite</a>
+                    <a href="KAM.html" aria-current="page">KAM-handleiding</a>
+                    <a href="KAMmon.html">KAMmon</a>
+                    <a href="../Architecture.html" data-english-only="true">Architecture</a>
+                    <a href="../FeatureStarlark.html" data-english-only="true">Starlark Automations</a>
+                    <a href="../FeatureKissModem.html" data-english-only="true">KISS Modem</a>
+                    <a href="../FeatureRoomServer.html" data-english-only="true">Room Server</a>
+                    <a href="../FeatureMonitorApi.html" data-english-only="true">Backend API</a>
+                </nav>
+            <details class="navigation-section" open>
+                <summary>Online</summary>
+                <nav aria-label="Online">
+                    <a href="https://mauricekremer.github.io/kam-suite/" target="_blank" rel="noopener">Online lezen <span aria-hidden="true">&#8599;</span></a>
+                </nav>
+            </details>
+            </details>
+        </details>
+    </aside>
+    <main id="main-content" tabindex="-1">
+        <header>
+            <span>Aan de slag</span>
+            <h1>KAM</h1>
+            <p>Begrijp de software, het radionetwerk waarop hij aansluit, en de keuzes achter het ontwerp.</p>
+            <p><span class="badge badge-green">Kernfuncties geïmplementeerd</span><span>Voor beginners en beginnende operators. Kamerservers zijn geïmplementeerd maar nog niet op echte radio's gecontroleerd. Scripts kunnen een weerdienst ophalen en in kamers posten. Status gecontroleerd op 21 november 2026.</span></p>
+        </header>
+        <article class="prose">
+            <section id="origins">
+                <h2>Het verhaal van KAM</h2>
+                <p>De naam <strong>KAM</strong> staat voor <strong>KickAss Meshcore</strong>. Het project begon tijdens de "May Month Meshcore Month" van 2026, toen de community aan regionale dekking bouwde en het gereedschap voor hobbyisten nog dun gezaaid was. Maurice Kremer, lid van Hackerspace Drenthe, wilde een kamerserver en een monitor als metgezel, om mee te helpen aan het regionale noodnet dat MeshCore mogelijk maakt.</p>
+                <p>MeshCore stuurt pakketten door de lucht en vergeet ze daarna. KAM vangt die pakketten op, geeft ze een geheugen in SQLite en draait er Starlark-automatisering bovenop. De radio zendt en ontvangt; KAM is het deel dat onthoudt en reageert.</p>
+                <p><em class="disclaimer-note">KAM begon bij Hackerspace Drenthe maar is een zelfstandig project. Het vertegenwoordigt de hackerspace niet officieel.</em></p>
+            </section>
+
+            <section id="overview">
+                <h2>Wat KAM is</h2>
+                <p>KAM is software die draait op een computer die aan een kleine radio hangt. Het ontvangt ondersteund MeshCore-radioverkeer, maakt er leesbare records van en bewaart die lokaal. Je kunt er kleine scripts bij zetten die op berichten reageren.</p>
+                <p><strong>MeshCore</strong> is een radionetwerkproject waarmee compatibele apparaten kleine berichten uitwisselen zonder internet. KAM werkt naast dat netwerk: het levert opslag en automatisering aan de computerkant, terwijl de aangesloten radio het zenden en ontvangen door de lucht doet.</p>
+                <p>Een lokale radiogroep kan KAM bijvoorbeeld op een computer laten draaien die altijd aan staat, om kanaalberichten bij te houden die zijn radio hoort. Later kan de beheerder een script installeren dat op een bepaald testbericht antwoordt. Voor geen van beide taken is een database in de cloud nodig.</p>
+                <h3>Doel en richting voor de langere termijn</h3>
+                <p>KAM is gebouwd voor communicatie binnen een gemeenschap wanneer internet of mobiel bereik wegvalt. De richting voor de langere termijn omvat operationele bulletins, diepere analyse en rapportage over de gezondheid van het netwerk. Die doelen sturen het ontwerp; het zijn niet allemaal afgeleverde functies. Sommige werken al via scripts: het meegeleverde voorbeeld gebruikt een timer om een weer-API over HTTPS op te halen en één regel in een kamer te posten. Dat is een voorbeeldscript, geen ingebouwde weerdienst.</p>
+                <table>
+                    <thead><tr><th>Mogelijkheid</th><th>Status nu</th></tr></thead>
+                    <tbody>
+                        <tr><td>Aankondigingen van apparaten en berichten op geconfigureerde kanalen decoderen; records lokaal bewaren</td><td>Geïmplementeerd</td></tr>
+                        <tr><td>Geïnstalleerde Starlark-scripts draaien: reageren op kanaalberichten, op een timer draaien, en posten in kamers of naar vertrouwde HTTP(S)-diensten</td><td>Geïmplementeerd; scripts moeten geïnstalleerd en aangezet zijn. Het meegeleverde weerbericht-voorbeeld gebruikt dit alles: een timer, één HTTPS-oproep naar de weer-API en één post in een kamer</td></tr>
+                        <tr><td>Een KISS-radiomodem configureren en uitlezen</td><td>Geïmplementeerd in de code; rooktests op echte radio's en metingen van de timing staan nog open</td></tr>
+                        <tr><td>MeshCore-kamerservers hosten (prikborden waar MeshCore-apps op inloggen)</td><td>Geïmplementeerd en in software getest; controle op echte radio's staat nog open. Optioneel en uit tot je een <code>rooms:</code>-lijst toevoegt</td></tr>
+                        <tr><td>Weer opvragen via een script: een timerscript haalt een weer-API over HTTPS op en post één regel in een kamer</td><td>Geïmplementeerd als mogelijkheid en als meegeleverd voorbeeld. KAM heeft geen ingebouwde weerdienst en bewaart niets van de opgehaalde gegevens; er is geen analysedashboard voor de beheerder</td></tr>
+                    </tbody>
+                </table>
+                <p>KAM is geen chatprogramma, geen vervanging van radiofirmware en geen repeater. De bewaarde geschiedenis is niet automatisch een prikbord dat andere radio's kunnen ophalen.</p>
+                <div class="info-box info-box-amber"><p><strong>Gebruik het als hulpmiddel.</strong> Radioberichten kunnen gemist worden, en KAM kan geen bezorging of een volledig archief garanderen. Gebruik het niet als je enige manier van noodcommunicatie.</p></div>
+            </section>
+
+            <section id="meshcore">
+                <h2>Basisbegrippen van MeshCore</h2>
+                <h3>Vier verschillende onderdelen</h3>
+                <ul>
+                    <li><strong>Hostcomputer:</strong> de computer waarop KAM draait. Die levert rekenkracht, schijfruimte en stroom voor de software.</li>
+                    <li><strong>Radiohardware:</strong> het fysieke board en de antenne die radiosignalen zenden en ontvangen.</li>
+                    <li><strong>Firmware:</strong> de software op het radioboard. De rol ervan bepaalt hoe het board zich gedraagt.</li>
+                    <li><strong>KAM:</strong> het aparte programma op de hostcomputer. Het praat via een USB-kabel met de radio.</li>
+                </ul>
+                <p><strong>LoRa</strong> is de radiotechnologie die veel MeshCore-apparaten gebruiken. Het draagt kleine hoeveelheden data door de lucht. Het is geen wifi of mobiel internet, en het is geen LoRaWAN, een ander netwerksysteem dat ook LoRa-radio's kan gebruiken.</p>
+                <h3>Een mesh en zijn rollen</h3>
+                <p>Een <strong>knooppunt</strong> is een apparaat dat meedoet. Een <strong>mesh</strong> is een netwerk waarin sommige knooppunten berichten doorgeven. Een <strong>repeater</strong> geeft radiopakketten door en kan zo plekken bereiken die de oorspronkelijke zender niet direct haalt. Elke doorgeefstap is een <strong>hop</strong>. Het werkelijke bereik hangt af van antennes, terrein, opstelling, radioinstellingen en storing.</p>
+                <p>Een <strong>companion-radio</strong> verbindt met een chatprogramma. Een <strong>kamerserver</strong> biedt een prikbord met een eigen login en eigen regels voor het delen van berichten. Een <strong>KISS-modem</strong> stelt radiopakketten beschikbaar aan een hostprogramma zoals KAM. Dit zijn verschillende firmwarerollen, geen namen die je kunt uitwisselen.</p>
+                <div class="info-box info-box-blue"><p><strong>KAM heeft de KISS-modem-rol nodig.</strong> Een ondersteund board met gewone companion-firmware wordt niet vanzelf een KAM-modem omdat het USB heeft. Controleer firmware en board op compatibiliteit voordat je het aansluit.</p></div>
+                <h3>Wat de USB-verbinding vervoert</h3>
+                <p>Een <strong>seriële poort</strong> is een verbinding die een stroom bytes tussen computer en radio vervoert. Het besturingssysteem geeft hem een naam als <code>/dev/ttyUSB0</code>. <strong>KISS</strong>, kort voor <em>Keep It Simple, Stupid</em>, is het protocol dat pakketten en modemopdrachten op deze verbinding verpakt. De USB-verbinding is lokaal; LoRa is de aparte verbinding door de lucht.</p>
+                <h3>Aankondigingen, kanalen en kamers</h3>
+                <p>Een <strong>advert</strong> is een aankondiging van een apparaat met identiteit en andere apparaatgegevens. KAM controleert de digitale handtekening, een cryptografische controle dat de aankondiging bij de ondertekenende identiteit hoort. Die controle bewijst niet dat de eigenaar van het apparaat te vertrouwen is.</p>
+                <p>Een <strong>kanaal</strong> is een gesprek in een groep met een gedeelde sleutel, bijvoorbeeld <code>#public</code>. Een <strong>sleutel</strong> is de waarde waarmee berichten versleuteld en ontsleuteld worden. KAM heeft een passende kanaalsleutel nodig om ontvangen groepstekst-pakketten in leesbare tekst te veranderen. Alleen een kanaalnaam die klopt is niet genoeg als apparaten een sleutel gebruiken die expliciet is ingesteld.</p>
+                <p>Een <strong>kamer</strong> is een prikbord dat door een kamerserver gehost wordt, niet een andere naam voor een kanaal. KAM kan kamers hosten: MeshCore-apps loggen in met een wachtwoord, posten, en ontvangen wat ze gemist hebben. Dit is optioneel en wordt apart ingesteld in <code>kam.yml</code>; zie de <a href="../FeatureRoomServer.html" data-english-only="true">room-server manual</a>, die in het Engels is. KAM biedt geen algemene inbox voor directe berichten, en de kanaalgeschiedenis die het bewaart wordt niet via een kamer gedeeld.</p>
+                <p>MeshCore-radioverkeer heeft geen internetverbinding nodig, maar wel apparaten met stroom en bruikbare radiopaden. KAM downloaden, bouwgereedschap installeren of afhankelijkheden ophalen kan tijdens het instellen wel internet vragen.</p>
+            </section>
+
+            <section id="philosophy">
+                <h2>Ontwerpfilosofie</h2>
+                <h3 id="maker-friendly">Maker-vriendelijk &amp; pragmatisch</h3>
+                <p>KAM is voor hobbyisten. Instellen en onderhouden blijven eenvoudig, zodat je een knooppunt online krijgt en kunt beginnen met praten. Waar een streng ontwerp of zware beveiliging de software moeilijker te draaien maakt, kiest KAM de pragmatische weg. Het is gereedschap voor een gemeenschap, bedoeld om aan te sleutelen.</p>
+                <h3>Lokaal eerst, met weinig onderdelen</h3>
+                <p>KAM is één Go-programma, geen verzameling losse services. <strong>Go</strong> is de taal waarin het geschreven is. <strong>SQLite</strong> is de ingebouwde database: die bewaart gestructureerde records in lokale bestanden, zonder databaseserver ernaast. De uitrol blijft eenvoudig, en normaal gebruik heeft geen cloud nodig.</p>
+                <h3>Blijven ontvangen ook als ander werk traag is</h3>
+                <p>Radioverkeer lezen, records bewaren en scripts draaien zijn aparte taken. Kleine wachtlijsten, <strong>queues</strong>, laten die taken werk aan elkaar doorgeven. Elke wachtrij heeft een vaste grootte, zodat een piek in het verkeer het geheugengebruik niet onbeperkt laat groeien.</p>
+                <p>Dat kiest voor een ontvangstpad dat blijft reageren boven elk record bewaren. Loopt een wachtrij voor opslag of automatisering vol, dan laat KAM werk vallen in plaats van de radioverwerking eindeloos te laten wachten. De database is nuttige geschiedenis, geen bewijs dat elk verzonden bericht aankwam.</p>
+                <h3>Eén eigenaar voor een beperkte radio</h3>
+                <p>KAM's radiobeheer is het enige deel dat de seriële verbinding gebruikt. Het coördineert opdrachten en uitgaande berichten, zodat scripts en andere onderdelen de modem niet los van elkaar kunnen overbelasten. Dat is nodig omdat de modem maar beperkt werk kan vasthouden en elk antwoord niet van een eigen verzoeknummer kan voorzien.</p>
+                <h3>Optioneel gedrag vervangbaar maken</h3>
+                <p><strong>Starlark</strong> is een kleine scripttaal die op Python lijkt. Je installeert een script om te reageren op een gedecodeerd kanaalbericht, of om op een timer te draaien, zoals het meegeleverde script doet wanneer het elke 15 minuten het actuele weer in een kamer post. Hoe dan ook hoeft KAM niet opnieuw gebouwd te worden. Scripts draaien met beperkte mogelijkheden: ze kunnen via KAM antwoorden, in KAM's eigen kamers schrijven en HTTP(S)-URL's ophalen die ze zelf noemen met <code>rest_get</code>. Ze hebben geen algemene toegang tot bestanden, het internet of opdrachten van het besturingssysteem.</p>
+                <p>Een script draait met een verse toestand bij elke gebeurtenis of elke timerloop. Een time-out beperkt hoe lang het mag draaien; een script dat zijn grens overschrijdt wordt als <code>FROZEN</code> gemarkeerd en vraagt aandacht van de beheerder. Optionele automatisering blijft gescheiden van de kerntaak: verkeer ontvangen en bewaren.</p>
+                <h3>Instellingen en records een duidelijke plek geven</h3>
+                <p><strong>YAML</strong> is het leesbare, op inspringing gebaseerde formaat van <code>kam.yml</code>. Dat bestand bevat de instellingen voor het knooppunt, de radio en de kanalen. SQLite bewaart de ontvangen records en de geïnstalleerde scripts. Die splitsing vertelt je wat je moet aanpassen en waar je een back-up van moet maken.</p>
+            </section>
+
+            <section id="message-flow">
+                <h2>De reis van een bericht</h2>
+                <p>Stel dat iemand een kort bericht stuurt op een kanaal dat KAM is ingesteld om te lezen:</p>
+                <ol>
+                    <li>De aangesloten radio ontvangt een MeshCore-pakket, direct of nadat andere apparaten het hebben doorgegeven.</li>
+                    <li>De modem stuurt het pakket via USB naar KAM, in een KISS-frame: de pakketcontainer van het protocol.</li>
+                    <li>KAM herkent een ondersteund groepstekst-pakket en probeert het te ontsleutelen met de kanaalsleutels die aan staan.</li>
+                    <li>Een gedecodeerd bericht gaat in de wachtrij voor lokale opslag. Is er signaalinformatie beschikbaar, dan hangt KAM die aan het record.</li>
+                    <li>Aangezette scripts krijgen het gedecodeerde bericht via een aparte wachtrij. Een script kan via hetzelfde radiobeheer om een antwoord vragen. Scripts met een timer worden ook op hun interval aangeroepen, los van het radioverkeer.</li>
+                </ol>
+                <div class="mermaid arch-diagram">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 424" role="img" aria-labelledby="flow-title flow-description">
+                        <title id="flow-title">De reis van een ontvangen bericht door KAM</title>
+                        <desc id="flow-description">Vijf genummerde stappen. Een pakket komt via de lucht binnen bij jouw radio, direct of doorgegeven. De KISS-modem geeft het pakket via USB door in een KISS-frame. KAM herkent het pakkettype en ontsleutelt het met de kanaalsleutels die aan staan. Het gedecodeerde bericht gaat in de wachtrij, en een achtergrondschrijver bewaart het in batches in het SQLite-bestand, met signaalgegevens als die er zijn. Geïnstalleerde scripts krijgen het bericht via een aparte wachtrij, en het antwoord van een script gaat terug via KAM en de modem naar de mesh. Grijze kaders vallen buiten KAM; het kader met de scripts is gestippeld omdat scripts optioneel zijn.</desc>
+                        <defs>
+                            <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker>
+                        </defs>
+
+<!-- Actors -->
+                        <text class="caption" x="296" y="14">Binnen KAM: één Go-programma</text>
+                        <rect class="frame" x="296" y="20" width="508" height="78" rx="12"/>
+                        <g><rect class="box box-outside" x="6" y="40" width="132" height="50" rx="8"/><text class="name mid" x="72" y="58">MeshCore-netwerk</text><text class="note mid" x="72" y="76">radio's via de lucht</text></g>
+                        <g><rect class="box box-outside" x="156" y="40" width="132" height="50" rx="8"/><text class="name mid" x="222" y="58">KISS-modem</text><text class="note mid" x="222" y="76">radioboard aan USB</text></g>
+                        <g><rect class="box" x="306" y="40" width="150" height="50" rx="8"/><text class="name mid" x="381" y="58">Decoderen</text><text class="note mid" x="381" y="76">sleutels, ontsleutelen</text></g>
+                        <g><rect class="box" x="474" y="40" width="150" height="50" rx="8"/><text class="name mid" x="549" y="58">Records bewaren</text><text class="note mid" x="549" y="76">schrijft in batches</text></g>
+                        <g><rect class="box box-optional" x="642" y="40" width="150" height="50" rx="8"/><text class="name mid" x="717" y="58">Geïnstalleerde scripts</text><text class="note mid" x="717" y="76">optioneel; standaard uit</text></g>
+                        <g><rect class="box box-outside" x="810" y="40" width="142" height="50" rx="8"/><text class="name mid" x="881" y="58">SQLite-bestand</text><text class="note mid" x="881" y="76">één bestand, geen server</text></g>
+
+<!-- Journey -->
+                        <path class="link" d="M72 130H222"/>
+                        <circle class="step" cx="88" cy="130" r="9"/><text class="step-text mid" x="88" y="134">1</text>
+                        <text class="note" x="104" y="122">een pakket komt via de lucht binnen, direct of doorgegeven</text>
+                        <path class="link" d="M222 164H381"/>
+                        <circle class="step" cx="238" cy="164" r="9"/><text class="step-text mid" x="238" y="168">2</text>
+                        <text class="note" x="254" y="156">het pakket komt via USB binnen in een KISS-frame</text>
+                        <rect class="seq-note" x="314" y="192" width="272" height="62" rx="8"/>
+                        <circle class="step" cx="314" cy="192" r="9"/><text class="step-text mid" x="314" y="196">3</text>
+                        <text class="note" x="330" y="212">KAM herkent het pakkettype en</text>
+                        <text class="note" x="330" y="228">ontsleutelt het met de</text>
+                        <text class="note" x="330" y="244">kanaalsleutels die je aanzette.</text>
+                        <path class="link" d="M381 290H881"/>
+                        <circle class="step" cx="397" cy="290" r="9"/><text class="step-text mid" x="397" y="294">4</text>
+                        <text class="note" x="413" y="282">het gedecodeerde bericht gaat in de wachtrij voor opslag</text>
+                        <text class="caption" x="413" y="308">een achtergrondschrijver bewaart records in batches, met signaalgegevens als die er zijn</text>
+                        <path class="link" d="M381 348H717"/>
+                        <circle class="step" cx="397" cy="348" r="9"/><text class="step-text mid" x="397" y="352">5</text>
+                        <text class="note" x="413" y="340">geïnstalleerde scripts krijgen het bericht via een aparte wachtrij</text>
+                        <text class="caption" x="413" y="366">scripts zijn optioneel; zonder hen ontvangt en bewaart KAM alleen</text>
+                        <path class="link link-soft" d="M717 404H222"/>
+                        <text class="note" x="238" y="396">het antwoord van een script gaat terug via KAM en de modem</text>
+                        <text class="caption end" x="707" y="396">reply()</text>
+                    </svg>
+                </div>
+                <p class="text-sm">Figuur 1. De reis van één ontvangen bericht. Doorgetrokken pijlen zijn overdrachten; de gestippelde pijl is een later effect. Grijze kaders vallen buiten KAM, en het gestippelde kader is optioneel omdat scripts geïnstalleerd moeten zijn. De genummerde stappen horen bij de lijst hierboven. De volledige kaart van onderdelen en wachtrijen staat in de <a href="../Architecture.html" data-english-only="true">Architecture manual</a>, die in het Engels is.</p>
+                <p>Een binnenkomend bericht bewaren, een antwoord sturen en een ander dat antwoord zien ontvangen zijn aparte gebeurtenissen. Geen ervan bewijst dat de andere gebeurd zijn.</p>
+                <p><strong>RSSI</strong> is de ontvangen signaalsterkte; <strong>SNR</strong> is de signaal-ruisverhouding, hoeveel het signaal afsteekt tegen de achtergrondruis. Beide zeggen iets over de ontvangst bij de aangesloten radio, niet over de kwaliteit van elke hop of over bevestiging van bezorging.</p>
+            </section>
+
+            <section id="requirements">
+                <h2>Wat je nodig hebt</h2>
+                <ul>
+                    <li>Een computer die KAM kan draaien, met schijfruimte voor de groeiende database en een bruikbare USB-seriële verbinding.</li>
+                    <li>Een compatibele LoRa-radio met MeshCore's <code>kiss_modem</code>-firmware, met de juiste antenne en een USB-datakabel.</li>
+                    <li>Toestemming om de seriële poort te gebruiken. Linux-systemen kunnen lidmaatschap van een groep voor seriële toegang vragen; vraag het de beheerder van de computer als toegang geweigerd wordt.</li>
+                    <li>De radioinstellingen die je lokale MeshCore-groep gebruikt en de kanaalsleutels die je mag gebruiken.</li>
+                    <li>Voor een build uit de bron: Go 1.25 of nieuwer en een lokale kopie van het KAM-project. Het ophalen van afhankelijkheden kan internet vragen.</li>
+                    <li>Een ander compatibel MeshCore-apparaat of bestaand lokaal verkeer voor een zinvolle ontvangsttest.</li>
+                </ul>
+                <div class="info-box info-box-amber"><p><strong>Kies instellingen die bij jouw plek passen.</strong> Radiofrequentie, vermogen en zendregels verschillen per land en per hardware. De voorbeeldinstellingen van het project zijn geen wettelijke standaard die overal geldt. Controleer de plaatselijke eisen en monteer de juiste antenne voordat je laat zenden.</p></div>
+            </section>
+
+            <section id="installation">
+                <h2>De eerste installatie</h2>
+                <p>De opdrachten hieronder draai je in een terminal op de computer die aan de radio hangt. Een terminal is het programma waarin je opdrachten typt. Ze gaan uit van macOS of Linux, met de terminal al in de map van het KAM-project.</p>
+                <h3>1. Bouw het programma</h3>
+                <p>Controleer dat de geïnstalleerde Go-versie minstens 1.25 is en bouw dan KAM:</p>
+                <pre><code class="language-bash">go version
+go build -o kam .</code></pre>
+                <p>Een geslaagde build maakt het programma <code>kam</code> in deze map. Dat de build niets print, betekent niet dat hij mislukt is. Mislukt hij wel, los dan eerst de gemelde fout in de toolchain of in een afhankelijkheid op voordat je verdergaat.</p>
+                <h3>2. Maak je eigen instellingenbestand</h3>
+                <p>Kopieer de meegeleverde configuratie één keer, voordat je hem aanpast. Bestaat <code>kam.local.yml</code> al, houd dat bestand dan en overschrijf je eigen instellingen niet.</p>
+                <pre><code class="language-bash">cp kam.yml kam.local.yml</code></pre>
+                <p>Open <code>kam.local.yml</code> in een teksteditor. YAML gebruikt inspringing om instellingen te groeperen; houd de spaties en gebruik geen tabs. Bekijk deze waarden in plaats van het voorbeeld ongewijzigd over te nemen:</p>
+                <table>
+                    <thead><tr><th>Instelling</th><th>Betekenis en wat je doet</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>node_name</code></td><td>De naam die KAM gebruikt voor uitgaande kanaaltekst. Kies een naam die mensen herkennen; het is geen bewijs van identiteit.</td></tr>
+                        <tr><td><code>db_path</code></td><td>Waar KAM zijn SQLite-database bewaart. Met <code>kam.db</code> staat het bestand in de map waarin je KAM start.</td></tr>
+                        <tr><td><code>radio.port</code></td><td>De naam van het seriële apparaat dat jouw computer aan deze radio gaf, niet de voorbeeldnaam van een ander apparaat.</td></tr>
+                        <tr><td><code>radio.baud</code></td><td>De snelheid van de USB-seriële verbinding. Het KISS-protocol noemt 115200 baud; houd die van je modem aan.</td></tr>
+                        <tr><td><code>radio.frequency_hz</code></td><td>De frequentie waarop de radio is afgestemd, in hertz. Neem die van je lokale netwerk over en blijf binnen de band die je mag gebruiken.</td></tr>
+                        <tr><td><code>radio.bandwidth_hz</code>, <code>spreading_factor</code>, <code>coding_rate</code></td><td>LoRa-signaalinstellingen. Bandbreedte is de frequentiebreedte van het signaal; spreading factor en coding rate bepalen hoe data gecodeerd wordt. Neem die van het lokale netwerk over in plaats van te gokken.</td></tr>
+                        <tr><td><code>channels</code></td><td>De kanaalnamen, sleutelkeuzes en aan- of uit-standen waarmee KAM groepstekst decodeert, plus een optionele keuze <code>admin_only</code> per kanaal (zie stap 3).</td></tr>
+                        <tr><td><code>adverts.keep_days</code>, <code>adverts.max_kept</code></td><td>Hoeveel advertgeschiedenis de database bewaart: in zoveel dagen niet gehoord, en hoogstens zoveel records (standaard 30 en 10000). Het voorbeeldbestand laat ze weg, dus KAM gebruikt de standaardwaarden; 0 bewaart alles.</td></tr>
+                    </tbody>
+                </table>
+                <p>Op macOS beginnen namen van seriële apparaten vaak met <code>/dev/cu.</code>; op Linux heten ze bijvoorbeeld <code>/dev/ttyUSB0</code> en <code>/dev/ttyACM0</code>. Gebruik de opdracht van jouw besturingssysteem om kandidaten te tonen:</p>
+                <pre><code class="language-bash"># macOS
+find /dev -name 'cu.*'
+
+# Linux
+find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
+                <p>Een gevonden poort is pas een kandidaat. Controleer welk apparaat bij de aangesloten radio hoort, en sluit andere programma's die hem misschien al gebruiken.</p>
+                <h3>3. Begrijp kanaalsleutels</h3>
+                <p><code>key_strategy</code> vertelt KAM hoe het de sleutel van een kanaal krijgt. <code>public</code> is gereserveerd voor <code>#public</code> en gebruikt de ingestelde publieke sleutel. <code>derived</code> berekent een sleutel uit de genormaliseerde kanaalnaam. <code>explicit</code> gebruikt de sleutel die in <code>key_hex</code> staat, een hexadecimale weergave met cijfers en letters a-f.</p>
+                <p>Gebruik dezelfde passende sleutel als de andere apparaten op het kanaal. Publieke en uit de naam afgeleide sleutels moet je niet als een geheim behandelen. Een sleutel die je expliciet deelt kan beperken wie verkeer ontsleutelt, maar iedereen die hem heeft hoort bij dezelfde groep die elkaar vertrouwt.</p>
+                <p>Je kunt een kanaal ook als alleen-van-jou markeren, zodat programma's die jouw berichten aan anderen tonen het weglaten. Een webpagina die KAM's API leest is zo'n programma. Zet <code>admin_only: true</code> of <code>admin_only: false</code> onder het kanaal. Laat je het weg, dan zijn <code>explicit</code>-kanalen alleen voor beheerders en zijn <code>#public</code> en <code>derived</code>-kanalen dat niet, omdat iedereen die de naam kent de sleutel kan berekenen. KAM bewaart en geeft nog steeds elk bericht volledig terug; de instelling vertelt de programma's die jouw berichten tonen alleen wat je wilt delen.</p>
+                <pre><code class="language-yaml">channels:
+  - name: "#club"
+    key_strategy: "derived"
+    enabled: true
+    admin_only: true   # keep this hashtag channel to yourself</code></pre>
+                <h3>4. Start KAM en controleer de ontvangst</h3>
+                <pre><code class="language-bash">./kam -config kam.local.yml</code></pre>
+                <p>KAM opent de lokale opslag, neemt contact met de modem, past de radioinstellingen toe en print informatie over de start. Het blijft in deze terminal draaien, dus een terminal waarin je niets kunt typen is normaal. Een fout op de seriële poort of met de modem is geen geslaagde start.</p>
+                <p>Wat de modem terugmeldt over de radioinstellingen is een echo van de gevraagde waarden, geen zelfstandig bewijs dat de radiochip ze heeft geaccepteerd. Test de ontvangst met een apparaat waarvan je weet dat het compatibel is. Stuur één onschuldig bericht op een geconfigureerd kanaal en controleer of KAM een gedecodeerde groepstekst heeft gelogd en of er een record in de database is gekomen.</p>
+                <p>Is de SQLite-opdrachtregel geïnstalleerd, dan draai je deze query in een tweede terminal in dezelfde map terwijl KAM loopt. Hij meldt het aantal opgeslagen groepstekst-records; een chatvenster is het niet.</p>
+                <pre><code class="language-bash">sqlite3 kam.db 'SELECT COUNT(*) FROM group_texts;'</code></pre>
+                <p>Vergelijk het aantal voor en na je test en geef de achtergrondschrijver de tijd. Gebruik je eigen databasepad als dat anders is. Een hoger aantal betekent dat er berichten zijn bewaard, in een druk netwerk niet per se alleen jouw testbericht. Verandert er niets, controleer dan de radioinstellingen, de kanaalsleutels en de logs.</p>
+            </section>
+
+            <section id="operation">
+                <h2>Dagelijks gebruik</h2>
+                <h3>Eerst ontvangen, dan automatiseren</h3>
+                <p>Begin met berichten ontvangen en bewaren voordat je scripts installeert. Het meegeleverde ECHO-voorbeeld, dat antwoordt als je genoemd wordt, staat op een verse installatie niet aan. Volg de <a href="../FeatureStarlark.html#quickstart" data-english-only="true">Starlark quick start</a> als je een antwoorder wilt toevoegen; die pagina is in het Engels. Houd triggers smal, zodat antwoorden geen onnodig radioverkeer toevoegen.</p>
+                <p>Een <strong>API</strong>, of application programming interface, is een manier waarop een ander programma KAM om werk kan vragen. KAM serveert <strong>één lokale REST-API</strong> voor het dagelijkse werk. Die beheert scripts en levert status, recente pakketgebeurtenissen, kanaalgeschiedenis en kamergegevens op <code>127.0.0.1:8766</code>. Dat adres is loopback: het wijst naar dezelfde computer, niet naar elke computer in je netwerk. KAM is geen beheerdashboard in de browser.</p>
+                <p>De API omvat ook modembewaking en het wijzigen van radioinstellingen, zodat een lokale client de aangesloten radio kan lezen, uitlezen en bijstellen. Kamerclients en posts lopen ook via de API; proeflopen van scripts staan nog op de planning. KAMmon is één mogelijke lokale client, met een eigen <a href="KAMmon.html">handleiding</a>, en KAM blijft zonder hem werken. De <a href="../FeatureMonitorApi.html" data-english-only="true">backend API manual</a> legt de configuratie uit, de endpoints, de geschiedenis en het verschil tussen kamerwachtwoorden en weblogins; die pagina is in het Engels. Scripts beheren staat in de <a href="../FeatureStarlark.html" data-english-only="true">Starlark manual</a>, ook in het Engels.</p>
+                <h3>Wijzig instellingen bewust</h3>
+                <p>KAM houdt het configuratiebestand in de gaten en past geldige kanaalwijzigingen toe terwijl het draait. Ongeldige wijzigingen worden geweigerd, zodat de laatste geldige set kanalen actief blijft. Wijzigingen aan radioinstellingen, de naam van het knooppunt of het databasepad vragen een herstart. Gebruik je het kanaalcommando, geef dan hetzelfde configuratiebestand mee als het draaiende proces.</p>
+                <h3>Stop netjes en maak een back-up</h3>
+                <p>Druk op <code>Ctrl+C</code> in KAM's terminal en laat het afronden. Bij een nette stop worden wachtende schrijfbatches weggeschreven voordat de database en de radioverbinding sluiten. Dat beschermt niet tegen een plotselinge stroomuitval of tegen eerdere drops in de wachtrij.</p>
+                <p>Maak van je instellingenbestand én van je database een back-up: het ene bevat kanaalinstellingen en sleutels, het andere de ontvangen records en scripts. SQLite gebruikt tijdens het draaien misschien extra <code>-wal</code>- en <code>-shm</code>-bestanden, dus alleen het databasebestand kopiëren terwijl er geschreven wordt is geen betrouwbare back-up.</p>
+                <p>Met de SQLite-opdrachtregel geïnstalleerd maakt deze opdracht een consistente back-up van de database terwijl KAM draait. Draai hem in een tweede terminal en wijzig het pad als je een andere database hebt ingesteld:</p>
+                <pre><code class="language-bash">sqlite3 kam.db ".backup kam-backup.db"</code></pre>
+                <p>Bewaar back-ups op een aparte, beschermde plek en controleer dat je ze terug kunt zetten. Maak apart een back-up van <code>kam.local.yml</code>; de databaseback-up bevat dat bestand niet.</p>
+            </section>
+
+            <section id="limits">
+                <h2>Privacy en grenzen</h2>
+                <ul>
+                    <li>De sleutel van <code>#public</code> is openbaar bekend, dus versleuteling met een sleutel die iedereen deelt is geen vertrouwelijke berichtgeving.</li>
+                    <li>KAM bewaart de inhoud van gedecodeerde berichten, en die blijft leesbaar op schijf. Bescherm de computer, de database, de configuratie en de back-ups met toegangsrechten van het besturingssysteem. Kanaalversleuteling beschermt die bestanden niet.</li>
+                    <li>Een afzenderlabel is geen bewijs van identiteit. Een naam in groepstekst is niet hetzelfde als een gecontroleerde advert-handtekening, dus vertrouw een gevoelige instructie niet alleen omdat het bericht een bekende naam gebruikt.</li>
+                    <li>Lokaal betekent niet geauthenticeerd. De API voor scriptbeheer heeft geen authenticatie. Houd hem op loopback en publiceer hem niet via een proxy of een netwerktunnel. Alleen gebruikers die je vertrouwt horen deze computer te gebruiken.</li>
+                    <li>Kamerwachtwoorden staan als platte tekst in <code>kam.yml</code>, net als kanaalsleutels. De privésleutel van een kameridentiteit is een apart bestand in de map <code>rooms</code>; maak daar samen met de database een back-up van.</li>
+                    <li>Dekking en zendtijd zijn beperkt. Zendtijd is de tijd die een uitzending het radiokanaal bezet houdt. Lange berichten en frequente automatische antwoorden gebruiken een gedeelde bron en kunnen andere gebruikers storen.</li>
+                    <li>Een bewaard record is geen ontvangstbewijs. KAM bewaart alleen ondersteund verkeer dat zijn radio ontvangt en decodeert. Storing, onverenigbare instellingen, ontbrekende sleutels en volle wachtrijen laten gaten achter.</li>
+                    <li>Reken op onderhoud. De radio en de computer hebben beide stroom nodig. Databasebestanden groeien met het verkeer: de <code>adverts:</code>-instellingen in <code>kam.yml</code> begrenzen de advertgeschiedenis, voor bewaarde kanaalberichten bestaat zo'n grens niet. KAM maakt op dit moment niet zelf opnieuw verbinding na een verloren seriële verbinding.</li>
+                </ul>
+                <p>De <a href="../FeatureRoomServer.html" data-english-only="true">room-server manual</a> legt uit hoe radio's inloggen op een prikbord dat KAM host; die pagina is in het Engels. Alleen posts in een kamer worden daar bewaard, apart van de kanaalgeschiedenis, en KAM deelt deze database niet via de mesh. Weer opvragen is ook niet ingebouwd: een script haalt het weer zelf op over HTTPS met <code>rest_get</code>, zoals de <a href="../FeatureStarlark.html#periodic" data-english-only="true">Starlark manual</a> beschrijft, ook in het Engels.</p>
+            </section>
+
+            <section id="troubleshooting">
+                <h2>Problemen oplossen</h2>
+                <h3>KAM kan de radio niet openen</h3>
+                <p>Controleer de USB-datakabel, de apparaatnaam, de rechten voor seriële toegang, en of een ander programma de poort al open heeft. Controleer dat de radio KISS-modemfirmware draait. Een board met stroom of een zichtbare USB-poort is niet genoeg.</p>
+                <h3>KAM start, maar er verschijnen geen berichten</h3>
+                <p>Controleer of apparaten in de buurt dezelfde frequentie, bandbreedte, spreading factor en coding rate gebruiken. Controleer of het kanaal aan staat en of de sleutel klopt. Test met een bekende zender dichtbij en kijk daarna in de terminal naar decodeer- of opslagfouten. Een stille terminal kan betekenen dat er geen ondersteunde pakketten binnenkomen.</p>
+                <h3>Een script antwoordt niet</h3>
+                <p>Controleer eerst of het inkomende bericht gedecodeerd is. Kijk dan of het script geïnstalleerd en aangezet is en in de toestand <code>READY</code> staat. <code>BROKEN</code> betekent dat de bewaarde bron niet te compileren of te controleren viel; <code>FROZEN</code> betekent dat het zijn tijdslimiet overschreed. De <a href="../FeatureStarlark.html#troubleshooting" data-english-only="true">sectie over probleemoplossing van de automatisering</a> legt uit hoe je herstelt; die is in het Engels.</p>
+                <h3>De modem is losgekoppeld of antwoordt niet meer</h3>
+                <p>KAM merkt fouten op de seriële verbinding op en stopt het draaiende knooppunt. Zet de verbinding terug en start KAM opnieuw; ga er niet van uit dat het zelf opnieuw verbonden is. Een reset van de firmware is iets anders dan de stekker eruit: de periodieke gezondheidscontrole kan een reset opmerken en proberen de startinstellingen opnieuw toe te passen.</p>
+                <h3>Je hebt meer diagnostische informatie nodig</h3>
+                <p>Stop het draaiende proces en start het opnieuw met foutopsporingslogging voor meer detail. Zelfs normale startlogs kunnen kanaalsleutels bevatten, en logs kunnen berichtinhoud bevatten; haal sleutels en persoonlijke inhoud eruit voordat je ze deelt.</p>
+                <pre><code class="language-bash">DEBUG=1 ./kam -config kam.local.yml</code></pre>
+                <p>Meld de fouttekst, het besturingssysteem, het radioboard, de rol en de versie van de firmware, en de stappen waarmee je het probleem herhaalt. Haal privékanaalsleutels en persoonlijke berichtinhoud weg.</p>
+            </section>
+
+            <section id="reference">
+                <h2>Begrippen en bronnen</h2>
+                <table>
+                    <thead><tr><th>Begrip</th><th>Wat het betekent</th></tr></thead>
+                    <tbody>
+                        <tr><td>Advert</td><td>Een ondertekende aankondiging van een apparaat, geen advertentie.</td></tr>
+                        <tr><td>Kanaal / groepstekst</td><td>Een gesprek met een gedeelde sleutel, en een bericht dat daarnaartoe gestuurd wordt.</td></tr>
+                        <tr><td>Kamerserver</td><td>Een apparaat dat een prikbord biedt met login en het delen van geschiedenis; geen kanaal. KAM kan er een zijn.</td></tr>
+                        <tr><td>Ontvangen / RX; zenden / TX</td><td>Luisteren naar inkomend radioverkeer; uitgaand radioverkeer sturen.</td></tr>
+                        <tr><td>Pakket / frame</td><td>Een eenheid netwerkdata; een container die die data over een verbinding als KISS vervoert.</td></tr>
+                        <tr><td>Firmware / host</td><td>Het programma op het radioboard; de computer waarop KAM draait.</td></tr>
+                        <tr><td>Queue</td><td>Een begrensde wachtlijst tussen taken als decoderen en naar schijf schrijven.</td></tr>
+                        <tr><td>SQLite / YAML</td><td>KAM's lokale database; het tekstformaat van zijn instellingen.</td></tr>
+                        <tr><td>Loopback / API</td><td>Een netwerkadres dat naar deze computer wijst; een interface voor verzoeken uit een programma.</td></tr>
+                        <tr><td>Starlark</td><td>De beperkte scripttaal voor KAM's antwoorders op berichten en zijn timerscripts.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Waar je verder leest</h3>
+                <ul>
+                    <li><a href="../FeatureStarlark.html" data-english-only="true">Starlark Automations</a>: antwoorders op berichten installeren en beheren. Deze pagina is in het Engels.</li>
+                    <li><a href="../FeatureKissModem.html" data-english-only="true">KISS Modem</a>: radioinstellingen, diagnostiek en de grenzen van de modem, in het Engels.</li>
+                    <li><a href="../FeatureRoomServer.html" data-english-only="true">Room Server</a>: een prikbord opzetten waar MeshCore-apps op kunnen inloggen. Ook in het Engels.</li>
+                    <li><a href="https://docs.meshcore.io/">MeshCore documentation</a>: achtergrond en uitleg per apparaat.</li>
+                </ul>
+                <h3>Technische bronnen</h3>
+                <p>Het gedrag van KAM in deze handleiding is gebaseerd op de huidige <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/main.go">command-line implementation</a>, de <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/internal/node/node.go">node lifecycle</a>, het <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/internal/models/models.go">configuration model</a> en de <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/go.mod">Go toolchain requirement</a>. Bronbestanden zijn naslagmateriaal; het zijn geen instructies die je moet begrijpen voordat je KAM gebruikt. Deze bronnen zijn in het Engels.</p>
+                <ul>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/DESIGN.md">KAM system design</a> en <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/APP_STRUCTURE.md">application structure</a>: doel, scheiding van taken, eigenaarschap van data en ontwerpfilosofie. Oudere architectuurbeschrijvingen zijn gelezen tegen de huidige code en de huidige functies.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureStarlark.md">Starlark feature status</a>, <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKissModem.md">KISS feature status</a> en <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureRoomServer.md">room-server requirements</a>: wat er geïmplementeerd is, de kanttekeningen bij hardwarecontrole en het werk dat nog gepland staat.</li>
+                    <li><a href="https://github.com/meshcore-dev/MeshCore/blob/07a3ca9e05b0ab23b878200b2c44b04e08131972/README.md">MeshCore project overview</a>, vastgezet op commit <code>07a3ca9</code> (6 juni 2026): het doel van het radionetwerk en de firmwarerollen, gelezen in de documentatie van het project zelf.</li>
+                    <li><a href="https://github.com/meshcore-dev/MeshCore/blob/448d1b2239859ced5e44047bdc89717122ac626e/docs/kiss_modem_protocol.md">MeshCore KISS protocol</a>: achtergrond van het seriële protocol; het <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKissModem.md">KAM KISS plan</a> legt de correcties uit de firmwarebron vast. Gedrag dat van hardware afhangt vraagt nog steeds controle op een echte radio.</li>
+                </ul>
+            </section>
+        </article>
+        <footer>KAM-handleiding &middot; Gids voor beginners en beginnende operators &middot; Bijgewerkt 21 november 2026</footer>
+    </main>
+</body>
+</html>

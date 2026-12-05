@@ -65,7 +65,7 @@ sudo kamstack update
 | Path | Content |
 |---|---|
 | [docs/index.html](docs/index.html) | GitHub Pages landing page |
-| [docs/manuals/](docs/manuals/) | User manuals for KAM and KAMmon |
+| [docs/manuals/](docs/manuals/) | User manuals for KAM and KAMmon; KAM Suite, KAM and KAMmon also in Dutch, German, French and Spanish under `nl/`, `de/`, `fr/`, `es/` |
 | [docs/kam-api/](docs/kam-api/) | Shared KAM API contract and drift check |
 | [AGENTS.md](AGENTS.md) | Working rules for contributors and AI assistants |
 | [docs/BRANCHING.md](docs/BRANCHING.md) | Branch and commit conventions |

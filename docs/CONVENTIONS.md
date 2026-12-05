@@ -17,10 +17,12 @@ Examples:
 - `KAM-API-01` (KAM API)
 - `MON-AD-01` (KAMmon adverts)
 - `DST-REL-01` (kamstack distribution/release)
+- `DOC-MAN-01` (shared manuals, published documentation)
 
 Rules:
 
-- `COMPONENT` is `KAM`, `MON` or `DST`.
+- `COMPONENT` is `KAM`, `MON`, `DST` or `DOC`. `DOC` covers shared, published
+documentation that describes more than one component (MONO-08).
 - `AREA` is a short uppercase area (`API`, `AD`, `AUD`, `REL`, `USB`, ...).
 - `NN` is a zero-padded sequence within the area.
 - Requirement files live in the component's `docs/requirements/` and use the
