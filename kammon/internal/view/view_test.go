@@ -252,3 +252,27 @@ func TestActivityIndicatorInLanguage(t *testing.T) {
 		t.Errorf("nl nav title: %q, want %q", overview, i18n.Lookup("nl", "Overview"))
 	}
 }
+
+// DOC-MAN-01, D38: the manuals link follows the visitor's language tree when the
+// tree exists, and stays on the English root otherwise.
+func TestManualsLinkFollowsLanguage(t *testing.T) {
+	for lang, want := range map[string]string{
+		"nl": "https://mauricekremer.github.io/kam-suite/nl/",
+		"de": "https://mauricekremer.github.io/kam-suite/de/",
+		"fr": "https://mauricekremer.github.io/kam-suite/fr/",
+		"es": "https://mauricekremer.github.io/kam-suite/es/",
+		"en": "https://mauricekremer.github.io/kam-suite/",
+		"":   "https://mauricekremer.github.io/kam-suite/",
+		"it": "https://mauricekremer.github.io/kam-suite/",
+	} {
+		var got string
+		for _, p := range Pages(config.RoleViewer, lang) {
+			if p.Key == "manuals" {
+				got = p.Path
+			}
+		}
+		if got != want {
+			t.Errorf("manuals link for %q = %q, want %q", lang, got, want)
+		}
+	}
+}
