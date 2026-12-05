@@ -82,6 +82,7 @@ func (s *Server) advertsPartial(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) adverts(r *http.Request) advertsData {
 	data := advertsData{LiveURL: "/ui/adverts"}
+	lang := s.resolveLang(r)
 	list, kamTruncated, dropped := s.store.Adverts()
 	now := s.now()
 	status, _ := s.store.Status()
@@ -106,7 +107,7 @@ func (s *Server) adverts(r *http.Request) advertsData {
 	var located, repeaters, roomServers, silent int
 	var unplaced []advertRow
 	for i, advert := range list {
-		ind := view.Activity(nowKAM, &advert.LastReceivedAt)
+		ind := view.Activity(lang, nowKAM, &advert.LastReceivedAt)
 		row := advertRow{
 			Number:    i + 1,
 			Name:      advertName(advert),
@@ -118,7 +119,7 @@ func (s *Server) adverts(r *http.Request) advertsData {
 			Hops:      hopsText(advert.HopCount),
 			Drift:     driftText(advert.TimeDriftSeconds),
 			Ind:       ind,
-			LastHeard: ago(max(nowKAM.Sub(advert.LastReceivedAt), 0)),
+			LastHeard: ago(lang, max(nowKAM.Sub(advert.LastReceivedAt), 0)),
 		}
 		if advert.FirstReceivedAt != nil {
 			row.FirstHeard = advert.FirstReceivedAt.Local().Format("2006-01-02")
@@ -162,7 +163,7 @@ func (s *Server) adverts(r *http.Request) advertsData {
 		{Label: "Silent over 24 h", Value: thousands(silent), Caption: "Stale Node: no advert heard in a day"},
 	}
 
-	mapJSON, hasMap, notes := s.advertMap(list, nowKAM)
+	mapJSON, hasMap, notes := s.advertMap(lang, list, nowKAM)
 	data.GeoJSON, data.HasMap = mapJSON, hasMap
 	data.CenterLat, data.CenterLon, data.HasCenter = notes.CenterLat, notes.CenterLon, notes.HasCenter
 	data.HomeLat, data.HomeLon, data.HasHome = notes.HomeLat, notes.HomeLon, notes.HasHome

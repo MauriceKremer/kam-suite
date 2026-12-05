@@ -84,7 +84,7 @@ type overviewData struct {
 }
 
 // overview builds the Overview from the store alone (MON-OV-1).
-func (s *Server) overview(role config.Role, rangeKey string) overviewData {
+func (s *Server) overview(role config.Role, lang string, rangeKey string) overviewData {
 	now := s.now()
 	opt := pickRange(rangeKey)
 	w := s.store.Window(now, opt.Dur)
@@ -184,7 +184,7 @@ func (s *Server) overview(role config.Role, rangeKey string) overviewData {
 		}
 		activity := "No activity recorded"
 		if room.LastActivityAt != nil {
-			activity = "Last activity " + ago(now.Sub(*room.LastActivityAt))
+			activity = "Last activity " + ago(lang, now.Sub(*room.LastActivityAt))
 		}
 		posts := ""
 		if s.store.RoomEventsSeen() {
@@ -194,7 +194,7 @@ func (s *Server) overview(role config.Role, rangeKey string) overviewData {
 			Name: room.Name, Activity: activity, Remembered: room.ClientsRemembered,
 			Posts: posts,
 			// Admin only: the two newest clients with the activity indicator (MON-OV-9).
-			Clients: view.RecentClients(role, clients[room.ID], kamNow),
+			Clients: view.RecentClients(lang, role, clients[room.ID], kamNow),
 		})
 	}
 	switch {

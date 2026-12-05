@@ -112,12 +112,13 @@
   });
 
   // Copy Public Key (D53): the same clipboard fallback as before, so plain-HTTP LAN pages work.
+  var say = window.i18n || function (key, english) { return english; };
   function copyKey(text, button) {
     var done = function () {
-      button.textContent = "Copied";
+      button.textContent = say("copied", "Copied");
       button.disabled = true;
       setTimeout(function () {
-        button.textContent = "Copy Public Key";
+        button.textContent = say("copyPublicKey", "Copy Public Key");
         button.disabled = false;
       }, 1400);
     };

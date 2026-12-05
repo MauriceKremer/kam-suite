@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,7 +33,7 @@ const (
 // AssetVersion is the cache-buster of the shared static assets (kammon.css, the static scripts
 // and the vendored MapLibre files the adverts map uses). Bump it when one of those files changes,
 // so browsers drop their cached copy instead of running or styling the pages with the old rules.
-const AssetVersion = "kammon-33"
+const AssetVersion = "kammon-34"
 
 type Deps struct {
 	Config     config.Config
@@ -160,6 +161,11 @@ func (s *Server) routes() []route {
 		{"GET /login", public, s.loginPage},
 		{"POST /login", public, s.loginSubmit},
 		{"POST /login/guest", public, s.guestLogin}, // MON-AX-24
+		// The language selector (MON-L10n-5, D73): the lowest level any anonymous visitor
+		// reaches — the login routes are public, and guest answers anonymous visitors only
+		// while guest_access is on. The route only sets a cookie: no store write, no KAM
+		// call, no audit entry.
+		{"POST /language", public, s.languageChoice},
 		{"POST /logout", viewer, s.logout},
 		{"GET /{$}", viewer, s.overviewPage},
 		{"GET /{code}", guest, s.messageSummaryPage},
@@ -199,7 +205,7 @@ func (s *Server) routes() []route {
 	}
 	// Placeholder routes for the pages that are not built yet. Built pages register their own
 	// routes above; the overview and traffic pages take themselves out of this loop.
-	for _, p := range view.Pages(config.RoleAdmin) {
+	for _, p := range view.Pages(config.RoleAdmin, "") {
 		if p.Key == "overview" || p.Key == "traffic" || p.Key == "adverts" || p.Key == "channels" || p.Key == "rooms" || p.Key == "automations" || p.Key == "web-users" || p.Key == "audit" {
 			continue
 		}
@@ -322,7 +328,8 @@ func (s *Server) guard(need access, h http.HandlerFunc) http.Handler {
 		p := principal{User: user, Role: user.Role}
 		r = r.WithContext(context.WithValue(r.Context(), principalKey{}, p))
 		if need == admin && p.Role != config.RoleAdmin {
-			s.render(w, r, http.StatusForbidden, "placeholder", s.pageFor(r, "", "Not available", "This page is for the administrator.", placeholderData{Text: "You can look at the other pages, but this one is only available to the administrator."}))
+			lang := s.resolveLang(r)
+			s.render(w, r, http.StatusForbidden, "placeholder", s.pageFor(r, "", i18n.Lookup(lang, "Not available"), i18n.Lookup(lang, "This page is for the administrator."), placeholderData{Text: i18n.Lookup(lang, "You can look at the other pages, but this one is only available to the administrator.")}))
 			return
 		}
 		h(w, r)
@@ -362,6 +369,11 @@ type loginData struct {
 	// Lang is the request's resolved language (MON-L10n-2); the template set
 	// already speaks it, the layout sweeps read it for <html lang>.
 	Lang string
+	// Langs are the shipped languages the selector offers (MON-L10n-5).
+	Langs []string
+	// I18n is the JSON island the static scripts read (D74): a safe JSON value
+	// built by islandFor, no radio data.
+	I18n islandJSON
 	// GuestAccess shows the login page's Guest button (MON-AX-24).
 	GuestAccess bool
 	// StaticVersion is the static asset cache-buster, shared with the layout (AssetVersion).
@@ -381,14 +393,39 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renderLogin(w http.ResponseWriter, r *http.Request, status int, message string) {
-	data := loginData{Theme: themeOf(r), Lang: s.resolveLang(r), Error: message, GuestAccess: s.cfg.GuestAccess, StaticVersion: AssetVersion}
+	data := loginData{Theme: themeOf(r), Lang: s.resolveLang(r), Error: message, GuestAccess: s.cfg.GuestAccess, StaticVersion: AssetVersion, Langs: i18n.Shipped()}
 	if s.demo {
-		data.Hint = "Demo mode: admin / admin or viewer / viewer."
+		data.Hint = i18n.Lookup(data.Lang, "Demo mode: admin / admin or viewer / viewer.")
 		if s.cfg.GuestAccess {
-			data.Hint += " Or continue as Guest."
+			data.Hint += " " + i18n.Lookup(data.Lang, "Or continue as Guest.")
 		}
 	}
 	s.execute(w, status, s.templateFor(r, "login"), "login", data)
+}
+
+// languageChoice answers POST /language (MON-L10n-5, D73): it validates the submitted
+// language against the shipped set and only sets the kammon_lang cookie — mirroring
+// startSession's cookie shape, with a one-year life — then returns to the page the visitor
+// came from. An unknown value is ignored without error: no cookie is set, and resolution
+// falls through to its normal chain (MON-L10n-1).
+func (s *Server) languageChoice(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Bad request.", http.StatusBadRequest)
+		return
+	}
+	target := "/"
+	if u, err := url.Parse(r.Referer()); err == nil && u.Path != "" {
+		target = u.Path // the page the visitor came from, not the host or query
+	}
+	lang := r.PostForm.Get("lang")
+	if slices.Contains(i18n.Shipped(), lang) {
+		http.SetCookie(w, &http.Cookie{
+			Name: langCookie, Value: lang, Path: "/", MaxAge: 365 * 24 * 60 * 60,
+			HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: secure(r),
+		})
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
 func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
@@ -483,9 +520,14 @@ type page struct {
 	Nav                     []view.Page
 	UserName, RoleLabel     string
 	Theme                   string
-	// Lang is the request's resolved language (MON-L10n-2); the template set
-	// already speaks it, the layout sweep reads it for <html lang>.
+	// Lang is the request's resolved language (MON-L10n-2); the layout reads
+	// it for <html lang> (MON-L10n-7) and the selector's selected option.
 	Lang string
+	// Langs are the shipped languages the selector offers (MON-L10n-5).
+	Langs []string
+	// I18n is the JSON island the static scripts read (D74): a safe JSON value
+	// built by islandFor, no radio data.
+	I18n islandJSON
 	// StaticVersion is the static asset cache-buster (AssetVersion); the login
 	// page links the same version, tests keep them equal.
 	StaticVersion string
@@ -497,30 +539,35 @@ type page struct {
 
 func (s *Server) pageFor(r *http.Request, active, title, subtitle string, content any) page {
 	p := principalOf(r)
+	lang := s.resolveLang(r)
 	pg := page{
-		Title: title, Subtitle: subtitle, Active: active, Nav: view.Pages(p.Role),
-		UserName: p.User.Name, RoleLabel: "Viewer", Theme: themeOf(r),
-		Lang:          s.resolveLang(r),
+		Title: title, Subtitle: subtitle, Active: active, Nav: view.Pages(p.Role, lang),
+		UserName: p.User.Name, Theme: themeOf(r),
+		Lang:          lang,
+		Langs:         i18n.Shipped(),
+		I18n:          islandFor(lang),
 		StaticVersion: AssetVersion,
-		Stale:         s.staleBar(), Node: s.nodeBlock(), Content: content,
+		Stale:         s.staleBar(lang), Node: s.nodeBlock(lang), Content: content,
 	}
+	pg.RoleLabel = i18n.Lookup(lang, "Viewer")
 	if p.Role == config.RoleAdmin {
-		pg.RoleLabel = "Admin"
+		pg.RoleLabel = i18n.Lookup(lang, "Admin")
 	}
-	pg.Server = s.serverStats(p.Role)
+	pg.Server = s.serverStats(p.Role, lang)
 	return pg
 }
 
-func (s *Server) staleBar() staleBar {
+func (s *Server) staleBar(lang string) staleBar {
 	now := s.now()
 	f, last := s.store.Freshness(now)
 	switch {
 	case f == store.Fresh:
 		return staleBar{}
 	case last.IsZero():
-		return staleBar{Show: true, Down: true, Text: "Waiting for KAM."}
+		return staleBar{Show: true, Down: true, Text: i18n.Lookup(lang, "Waiting for KAM.")}
 	default:
-		return staleBar{Show: true, Down: f == store.Down, Text: fmt.Sprintf("KAM has not answered for %s. Showing data from %s.", shortAge(now.Sub(last)), last.Local().Format("15:04:05"))}
+		text := fmt.Sprintf(i18n.Lookup(lang, "KAM has not answered for %s. Showing data from %s."), shortAge(now.Sub(last)), last.Local().Format("15:04:05"))
+		return staleBar{Show: true, Down: f == store.Down, Text: text}
 	}
 }
 
@@ -531,13 +578,14 @@ func shortAge(d time.Duration) string {
 	return fmt.Sprintf("%d min", int(d/time.Minute))
 }
 
-func (s *Server) nodeBlock() nodeBlock {
+func (s *Server) nodeBlock(lang string) nodeBlock {
 	now := s.now()
 	st, _ := s.store.Status()
 	// Link truth lives in the status snapshot: a stream of events alone proves KAM's ring, not
 	// that the modem and duty cycle are current (MON-DS-13 per snapshot, MON-DS-17).
 	f, _ := s.store.SnapshotFreshness("status", now)
-	nb := nodeBlock{Name: "KAM", LinkText: "Waiting for KAM", Frequency: "Freq.: —"}
+	freqWord := i18n.Lookup(lang, "Freq.:")
+	nb := nodeBlock{Name: "KAM", LinkText: i18n.Lookup(lang, "Waiting for KAM"), Frequency: freqWord + " —"}
 	if s.demo {
 		nb.Mode = "DEMO · GENERATED DATA"
 	}
@@ -548,26 +596,26 @@ func (s *Server) nodeBlock() nodeBlock {
 	if st.NodeName != "" {
 		nb.Name = st.NodeName
 	}
-	nb.LinkText = "KAM connected"
+	nb.LinkText = i18n.Lookup(lang, "KAM connected")
 	switch f {
 	case store.Stale:
-		nb.LinkClass, nb.LinkText = "stale", "KAM slow to answer"
+		nb.LinkClass, nb.LinkText = "stale", i18n.Lookup(lang, "KAM slow to answer")
 	case store.Down:
-		nb.LinkClass, nb.LinkText = "down", "KAM not answering"
+		nb.LinkClass, nb.LinkText = "down", i18n.Lookup(lang, "KAM not answering")
 	}
-	nb.Frequency = fmt.Sprintf("Freq.: %.3f MHz", float64(st.Radio.FrequencyHz)/1e6)
+	nb.Frequency = fmt.Sprintf("%s %.3f MHz", freqWord, float64(st.Radio.FrequencyHz)/1e6)
 	nb.Radio = fmt.Sprintf("SF%d / BW%s / CR%d", st.Radio.SpreadingFactor, bandkHz(st.Radio.BandwidthHz), st.Radio.CodingRate)
-	nb.Uptime = uptime(st.Now.Sub(st.StartedAt))
+	nb.Uptime = uptime(lang, st.Now.Sub(st.StartedAt))
 	// KAM time on every screen: our clock corrected by the measured offset (MON-DS-15).
 	if !st.Now.IsZero() {
 		off := s.store.ClockOffset()
 		nb.KamTime = now.Add(off).Local().Format("15:04:05")
 		if a := absDuration(off); a > 2*time.Second {
-			direction := "behind"
+			direction := i18n.Lookup(lang, "behind")
 			if off > 0 {
-				direction = "ahead of"
+				direction = i18n.Lookup(lang, "ahead of")
 			}
-			nb.ClockNote = fmt.Sprintf("KAM clock %s %s this computer", shortAge(a), direction)
+			nb.ClockNote = fmt.Sprintf(i18n.Lookup(lang, "KAM clock %s %s this computer"), shortAge(a), direction)
 		}
 	}
 	return nb
@@ -588,7 +636,7 @@ func absDuration(d time.Duration) time.Duration {
 }
 
 func (s *Server) overviewPage(w http.ResponseWriter, r *http.Request) {
-	data := s.overview(principalOf(r).Role, r.URL.Query().Get("range"))
+	data := s.overview(principalOf(r).Role, s.resolveLang(r), r.URL.Query().Get("range"))
 	s.render(w, r, http.StatusOK, "overview", s.pageFor(r, "overview", "Network overview", "Observed packets, airtime and rooms for this node", data))
 }
 
@@ -601,8 +649,9 @@ type partial struct {
 // sideParts are the sidebar pieces a live refresh rides along out of band: the node block and,
 // for admins, the server block (MON-SV-1). A viewer is sent neither the block nor its numbers.
 func (s *Server) sideParts(r *http.Request) []partial {
-	parts := []partial{{"nodeblock", s.nodeBlock()}}
-	if sb := s.serverStats(principalOf(r).Role); sb != nil {
+	lang := s.resolveLang(r)
+	parts := []partial{{"nodeblock", s.nodeBlock(lang)}}
+	if sb := s.serverStats(principalOf(r).Role, lang); sb != nil {
 		parts = append(parts, partial{"serverstats", *sb})
 	}
 	return parts
@@ -612,7 +661,7 @@ func (s *Server) sideParts(r *http.Request) []partial {
 // snapshot the poller already fetched with ?system=true (MON-SV-2). The full numbers ride in
 // each row's hover detail; a section the OS cannot measure is left out entirely. It reads the
 // store only, asks KAM nothing, and shows nothing at all while KAM has not answered (MON-SV-3).
-func (s *Server) serverStats(role config.Role) *statsBlock {
+func (s *Server) serverStats(role config.Role, lang string) *statsBlock {
 	if !view.CanSeeServerStats(role) {
 		return nil
 	}
@@ -622,12 +671,12 @@ func (s *Server) serverStats(role config.Role) *statsBlock {
 	}
 	sys := st.System
 	if sys == nil {
-		return &statsBlock{Notice: "Needs a newer KAM."}
+		return &statsBlock{Notice: i18n.Lookup(lang, "Needs a newer KAM.")}
 	}
 	sb := &statsBlock{}
 	if sys.CPU != nil {
 		row := statRow{Label: "CPU", Value: "—"}
-		row.Detail = detailOf(sys.CPU)
+		row.Detail = detailOf(lang, sys.CPU)
 		if sys.CPU.Load1m != nil && sys.CPU.Load5m != nil && sys.CPU.Load15m != nil {
 			row.Value = fmt.Sprintf("%.2f | %.2f | %.2f", *sys.CPU.Load1m, *sys.CPU.Load5m, *sys.CPU.Load15m)
 		}
@@ -637,7 +686,7 @@ func (s *Server) serverStats(role config.Role) *statsBlock {
 		sb.Rows = append(sb.Rows, statRow{
 			Label: "MEM",
 			Value: gaugeSVG(sys.Memory.UsedPercent),
-			Detail: fmt.Sprintf("%s of %s used (%.1f%%) · %s available",
+			Detail: fmt.Sprintf(i18n.Lookup(lang, "%s of %s used (%.1f%%) · %s available"),
 				sizeBytes(sys.Memory.UsedBytes), sizeBytes(sys.Memory.TotalBytes), sys.Memory.UsedPercent, sizeBytes(sys.Memory.AvailableBytes)),
 		})
 	}
@@ -645,7 +694,7 @@ func (s *Server) serverStats(role config.Role) *statsBlock {
 		sb.Rows = append(sb.Rows, statRow{
 			Label: "DISC",
 			Value: gaugeSVG(sys.Disk.UsedPercent),
-			Detail: fmt.Sprintf("%s of %s used (%.1f%%) on %s · %s available",
+			Detail: fmt.Sprintf(i18n.Lookup(lang, "%s of %s used (%.1f%%) on %s · %s available"),
 				sizeBytes(sys.Disk.UsedBytes), sizeBytes(sys.Disk.TotalBytes), sys.Disk.UsedPercent, sys.Disk.Path, sizeBytes(sys.Disk.AvailableBytes)),
 		})
 	}
@@ -662,30 +711,30 @@ func (s *Server) serverStats(role config.Role) *statsBlock {
 
 // detailOf words the CPU row's hover detail: the model when the OS exposes it, the core count,
 // and the load averages or their absence (the contract leaves them null, never zero).
-func detailOf(cpu *kam.SystemCPU) string {
+func detailOf(lang string, cpu *kam.SystemCPU) string {
 	detail := ""
 	if cpu.Model != nil && *cpu.Model != "" {
 		detail = *cpu.Model + " · "
 	}
-	detail += fmt.Sprintf("%d cores", cpu.Cores)
+	detail += fmt.Sprintf(i18n.Lookup(lang, "%d cores"), cpu.Cores)
 	if cpu.Load1m != nil && cpu.Load5m != nil && cpu.Load15m != nil {
-		return detail + fmt.Sprintf(" · 1/5/15-minute load: %.2f, %.2f, %.2f", *cpu.Load1m, *cpu.Load5m, *cpu.Load15m)
+		return detail + " · " + fmt.Sprintf(i18n.Lookup(lang, "1/5/15-minute load: %.2f, %.2f, %.2f"), *cpu.Load1m, *cpu.Load5m, *cpu.Load15m)
 	}
-	return detail + " · load averages unknown on this system"
+	return detail + " · " + i18n.Lookup(lang, "load averages unknown on this system")
 }
 
 // overviewPartial is the whole overview page in one answer: the metric strip as the main swap,
 // the other four regions and the sidebar rides out of band. The range tabs ask for it, so all
 // regions change range together (MON-OV-4) and the browser URL follows.
 func (s *Server) overviewPartial(w http.ResponseWriter, r *http.Request) {
-	data := s.overview(principalOf(r).Role, r.URL.Query().Get("range"))
+	data := s.overview(principalOf(r).Role, s.resolveLang(r), r.URL.Query().Get("range"))
 	parts := append([]partial{
 		{"overview-metrics-live", data},
 		{"overview-charts-live-oob", data},
 		{"overview-recent-live-oob", data},
 		{"overview-rooms-live-oob", data},
 		{"overview-automation-live-oob", data},
-		{"stalebar", s.staleBar()},
+		{"stalebar", s.staleBar(s.resolveLang(r))},
 	}, s.sideParts(r)...)
 	s.writeParts(w, r, parts)
 }
@@ -696,10 +745,10 @@ func (s *Server) overviewPartial(w http.ResponseWriter, r *http.Request) {
 // sidebar rides, so a KAM outage or stale snapshot stays visible while everything else polls.
 func (s *Server) overviewPart(part string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		data := s.overview(principalOf(r).Role, r.URL.Query().Get("range"))
+		data := s.overview(principalOf(r).Role, s.resolveLang(r), r.URL.Query().Get("range"))
 		parts := []partial{{"overview-" + part + "-live", data}}
 		if part == "metrics" {
-			parts = append(parts, partial{"stalebar", s.staleBar()})
+			parts = append(parts, partial{"stalebar", s.staleBar(s.resolveLang(r))})
 			parts = append(parts, s.sideParts(r)...)
 		}
 		s.writeParts(w, r, parts)
@@ -732,7 +781,10 @@ var placeholders = map[string]placeholderData{
 func (s *Server) placeholder(key string) http.HandlerFunc {
 	p, _ := view.Find(key)
 	return func(w http.ResponseWriter, r *http.Request) {
-		s.render(w, r, http.StatusOK, "placeholder", s.pageFor(r, key, p.Title, "Not built yet", placeholders[key]))
+		lang := s.resolveLang(r)
+		ph := placeholders[key]
+		ph.Text = i18n.Lookup(lang, ph.Text)
+		s.render(w, r, http.StatusOK, "placeholder", s.pageFor(r, key, i18n.Lookup(lang, p.Title), i18n.Lookup(lang, "Not built yet"), ph))
 	}
 }
 

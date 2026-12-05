@@ -62,7 +62,8 @@
         if (props.kind !== "gap" || !feature.geometry || feature.geometry.type !== "Point") {
           return;
         }
-        var label = props.count + (props.count === 1 ? " node without a position" : " nodes without a position");
+        var say = window.i18n || function (key, english) { return english; };
+        var label = props.count + (props.count === 1 ? " " + say("nodeWithoutPosition", "node without a position") : " " + say("nodesWithoutPosition", "nodes without a position"));
         var badge = document.createElement("div");
         badge.className = "route-gap-badge";
         badge.textContent = props.count;

@@ -16,7 +16,7 @@ func TestPagesHideAdminItemsFromViewers(t *testing.T) {
 	adminOnly := []string{"rooms", "web-users", "automations", "modem"}
 	forall := []string{"overview", "traffic", "adverts", "channels"}
 	has := func(role config.Role, key string) bool {
-		for _, p := range Pages(role) {
+		for _, p := range Pages(role, "") {
 			if p.Key == key {
 				return true
 			}
@@ -64,7 +64,7 @@ func TestCanReadMessage(t *testing.T) {
 func TestManualsLinkOpenToEveryRole(t *testing.T) {
 	for _, role := range []config.Role{config.RoleAdmin, config.RoleViewer} {
 		got := false
-		for _, p := range Pages(role) {
+		for _, p := range Pages(role, "") {
 			if p.Key != "manuals" {
 				continue
 			}
@@ -77,7 +77,7 @@ func TestManualsLinkOpenToEveryRole(t *testing.T) {
 			t.Errorf("%s is not offered the manuals entry", role)
 		}
 	}
-	if len(Pages(config.RoleAdmin)) != len(Pages(config.RoleViewer))+5 {
+	if len(Pages(config.RoleAdmin, "")) != len(Pages(config.RoleViewer, ""))+5 {
 		t.Errorf("the manuals entry must not change the admin-only split")
 	}
 }
@@ -167,15 +167,15 @@ func TestActivityIndicatorBoundaries(t *testing.T) {
 		{"over 24 hours", ptr(now.Add(-86401 * time.Second)), "stale"},
 	}
 	for _, c := range cases {
-		ind := Activity(now, c.at)
+		ind := Activity("", now, c.at)
 		if ind.Class != c.class {
 			t.Errorf("%s: got %q, want %q", c.name, ind.Class, c.class)
 		}
 	}
-	if ind := Activity(now, nil); ind.Class != "unknown" || ind.Text != "Unknown" {
+	if ind := Activity("", now, nil); ind.Class != "unknown" || ind.Text != "Unknown" {
 		t.Errorf("a client without a time is Unknown, got %v", ind)
 	}
-	if ind := Activity(now, ptr(now.Add(-100*time.Hour))); ind.Text != "Stale Node" {
+	if ind := Activity("", now, ptr(now.Add(-100*time.Hour))); ind.Text != "Stale Node" {
 		t.Errorf("over 24 hours says Stale Node, got %v", ind)
 	}
 }
@@ -188,10 +188,10 @@ func TestRecentClientsVisibility(t *testing.T) {
 		{PublicKey: "key-none"},
 		{PublicKey: "key-mid", LastActivityAt: ptr(t0.Add(-30 * time.Minute))},
 	}
-	if got := RecentClients(config.RoleViewer, clients, t0); len(got) != 0 {
+	if got := RecentClients("", config.RoleViewer, clients, t0); len(got) != 0 {
 		t.Fatalf("a viewer gets no client rows, got %v", got)
 	}
-	got := RecentClients(config.RoleAdmin, clients, t0)
+	got := RecentClients("", config.RoleAdmin, clients, t0)
 	if len(got) != 2 {
 		t.Fatalf("two newest clients, got %d: %v", len(got), got)
 	}
@@ -225,5 +225,29 @@ func TestPacketLabelResolvesRoomNames(t *testing.T) {
 	unknown := kam.Event{Kind: kam.KindRX, PayloadType: "REQ", Room: "ghost"}
 	if got := PacketLabel(config.RoleAdmin, nil, unknown, resolver); got != "→ ghost (probable)" {
 		t.Errorf("an unknown room keeps its id: %q", got)
+	}
+}
+
+// MON-L10n-4, MON-RM-7: the indicator words travel in the visitor's language; the
+// placeholder catalog entries prove the plumbing, English stays byte-identical.
+func TestActivityIndicatorInLanguage(t *testing.T) {
+	if got := Activity("", t0, ptr(t0.Add(-100*time.Hour))); got.Text != "Stale Node" || got.Title != "Stale Node: silent for over 24 hours." {
+		t.Errorf("empty lang keeps English: %+v", got)
+	}
+	if got := Activity("nl", t0, ptr(t0.Add(-100*time.Hour))); got.Text != "Verouderd knooppunt" || got.Title != "Stale Node: silent for over 24 hours." {
+		t.Errorf("nl placeholder entry: %+v (an untranslated sentence falls back in full)", got)
+	}
+	if got := Activity("nl", t0, ptr(t0.Add(-30*time.Minute))); got.Text != "Recent" {
+		t.Errorf("an untranslated key falls back to English: %+v", got)
+	}
+	// The sidebar titles travel the same way (MON-L10n-2, D74).
+	var overview string
+	for _, p := range Pages(config.RoleViewer, "nl") {
+		if p.Key == "overview" {
+			overview = p.Title
+		}
+	}
+	if overview != "Overzicht" {
+		t.Errorf("nl nav title: %q, want Overzicht", overview)
 	}
 }

@@ -78,7 +78,7 @@ type mapProperties struct {
 // opens on a 100 km radius around the configured node (the located nodes' centre without one, a
 // whole-world view without either); MapLibre draws the Positron basemap and the client script keeps
 // the camera (MON-AD-6, MON-AD-15, D57).
-func (s *Server) advertMap(list []kam.Advert, nowKAM time.Time) (string, bool, advertMapNotes) {
+func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (string, bool, advertMapNotes) {
 	home := (*mapPoint)(nil)
 	if s.cfg.Location != nil && s.cfg.Location.Latitude != nil && s.cfg.Location.Longitude != nil {
 		home = &mapPoint{lat: *s.cfg.Location.Latitude, lon: *s.cfg.Location.Longitude}
@@ -94,7 +94,7 @@ func (s *Server) advertMap(list []kam.Advert, nowKAM time.Time) (string, bool, a
 			}
 			located = append(located, locatedNode{
 				lat: *advert.Latitude, lon: *advert.Longitude, number: i + 1,
-				fresh: view.Activity(nowKAM, &advert.LastReceivedAt).Class,
+				fresh: view.Activity(lang, nowKAM, &advert.LastReceivedAt).Class,
 				name:  advertName(advert),
 				key:   advert.PublicKey, hops: advert.HopStations,
 			})

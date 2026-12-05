@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 )
 
@@ -16,19 +17,21 @@ import (
 type Indicator struct{ Class, Title, Text string }
 
 // Activity picks the indicator state for a last-heard time, computed from KAM's clock (MON-RM-4, 5).
-func Activity(now time.Time, at *time.Time) Indicator {
+// The words travel in the visitor's language (MON-L10n-6 keeps times and numbers outside);
+// an untranslated key falls back to its English text (MON-L10n-4).
+func Activity(lang string, now time.Time, at *time.Time) Indicator {
 	if at == nil {
-		return Indicator{Class: "unknown", Title: "Unknown: no time is recorded.", Text: "Unknown"}
+		return Indicator{Class: "unknown", Title: i18n.Lookup(lang, "Unknown: no time is recorded."), Text: i18n.Lookup(lang, "Unknown")}
 	}
 	switch age := now.Sub(*at); {
 	case age < 5*time.Minute:
-		return Indicator{Class: "fresh", Title: "Heard under 5 minutes ago.", Text: "Fresh"}
+		return Indicator{Class: "fresh", Title: i18n.Lookup(lang, "Heard under 5 minutes ago."), Text: i18n.Lookup(lang, "Fresh")}
 	case age < time.Hour:
-		return Indicator{Class: "recent", Title: "Heard 5 to 60 minutes ago.", Text: "Recent"}
+		return Indicator{Class: "recent", Title: i18n.Lookup(lang, "Heard 5 to 60 minutes ago."), Text: i18n.Lookup(lang, "Recent")}
 	case age <= 24*time.Hour:
-		return Indicator{Class: "older", Title: "Heard 1 to 24 hours ago.", Text: "Older"}
+		return Indicator{Class: "older", Title: i18n.Lookup(lang, "Heard 1 to 24 hours ago."), Text: i18n.Lookup(lang, "Older")}
 	default:
-		return Indicator{Class: "stale", Title: "Stale Node: silent for over 24 hours.", Text: "Stale Node"}
+		return Indicator{Class: "stale", Title: i18n.Lookup(lang, "Stale Node: silent for over 24 hours."), Text: i18n.Lookup(lang, "Stale Node")}
 	}
 }
 
@@ -40,7 +43,7 @@ type ClientRow struct {
 
 // RecentClients are the two most recently active clients, newest first, unknown times last. A viewer
 // gets no rows, because client names and keys are admin-only (MON-RM-12).
-func RecentClients(role config.Role, clients []kam.RoomClient, nowKAM time.Time) []ClientRow {
+func RecentClients(lang string, role config.Role, clients []kam.RoomClient, nowKAM time.Time) []ClientRow {
 	if role != config.RoleAdmin {
 		return nil
 	}
@@ -66,7 +69,7 @@ func RecentClients(role config.Role, clients []kam.RoomClient, nowKAM time.Time)
 		if c.Label != nil && *c.Label != "" {
 			label = *c.Label
 		}
-		rows = append(rows, ClientRow{Label: label, Ind: Activity(nowKAM, c.LastActivityAt)})
+		rows = append(rows, ClientRow{Label: label, Ind: Activity(lang, nowKAM, c.LastActivityAt)})
 	}
 	return rows
 }
@@ -93,10 +96,12 @@ var pages = []Page{
 }
 
 // Pages lists the sidebar entries a role may use (MON-AX-12). The manuals link (D38) is not a page: it lists with every role and has no route.
-func Pages(role config.Role) []Page {
+// Titles travel in the visitor's language; an empty or unknown lang keeps the English title (MON-L10n-4).
+func Pages(role config.Role, lang string) []Page {
 	out := make([]Page, 0, len(pages))
 	for _, p := range pages {
 		if !p.Admin || role == config.RoleAdmin {
+			p.Title = i18n.Lookup(lang, p.Title)
 			out = append(out, p)
 		}
 	}

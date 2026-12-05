@@ -46,12 +46,13 @@
   }
 
   function paint() {
+    var say = window.i18n || function (key, english) { return english; };
     var button = document.getElementById("pause");
     if (!button) return;
     var icon = '<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#' +
       (paused ? "play" : "pause") + '"></use></svg>';
-    var text = paused ? "Resume" : "Pause";
-    var title = paused ? "Live refresh is paused; click to resume" : "Pause live refresh";
+    var text = paused ? say("resume", "Resume") : say("pause", "Pause");
+    var title = paused ? say("pausedTitle", "Live refresh is paused; click to resume") : say("pauseTitle", "Pause live refresh");
     if (button.innerHTML !== icon + text || button.title !== title) {
       button.innerHTML = icon + text;
       button.title = title;
@@ -69,9 +70,10 @@
     }
     var copy = evt.target.closest("[data-copy]");
     if (copy && navigator.clipboard) {
+      var say = window.i18n || function (key, english) { return english; };
       navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(function () {
-        copy.title = "Copied";
-        window.setTimeout(function () { copy.title = "Copy full public key"; }, 1200);
+        copy.title = say("copied", "Copied");
+        window.setTimeout(function () { copy.title = say("copyFullPublicKey", "Copy full public key"); }, 1200);
       });
     }
   });

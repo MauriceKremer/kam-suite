@@ -1,8 +1,11 @@
 package web
 
 import (
+	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -68,17 +71,28 @@ func TestResolveLangPerRequest(t *testing.T) {
 	}
 }
 
-// D76 smoke: with language set, the login page renders through the nl
-// template set. The shipped templates carry no tr calls yet — that is the
-// later shell sweep — so the rendered bytes must stay identical to English.
-// A probe template proves each set's tr func speaks its bound language.
+// D76 smoke: with language set, the login page renders through the nl template set. The
+// catalogs still hold only the spot-check entries, so the render stays byte-identical to
+// English apart from <html lang>. A probe template proves each set's tr func speaks its
+// bound language.
 func TestLoginRendersViaLanguageTemplateSet(t *testing.T) {
 	_, nlTS := langServer(t, "nl")
 	_, enTS := langServer(t, "en")
 	_, nlBody, _ := get(t, noClient(), nlTS.URL+"/login")
 	_, enBody, _ := get(t, noClient(), enTS.URL+"/login")
-	if nlBody != enBody {
-		t.Fatal("the nl render must stay byte-identical to English until the sweep translates")
+	normalize := func(body, lang string) string {
+		body = strings.Replace(body, `<html lang="`+lang+`"`, `<html lang="en"`, 1)
+		// The selector's selected option follows the resolved language; align it too.
+		return strings.Replace(body, " selected>"+lang+"</option>", ">"+lang+"</option>", 1)
+	}
+	if normalize(nlBody, "nl") != normalize(enBody, "en") {
+		nl, en := normalize(nlBody, "nl"), normalize(enBody, "en")
+		for i := 0; i < len(nl) && i < len(en); i++ {
+			if nl[i] != en[i] {
+				t.Fatalf("the nl render must stay byte-identical to English apart from html lang; first diff at %d: nl=%q en=%q", i, nl[max(0, i-30):i+30], en[max(0, i-30):i+30])
+			}
+		}
+		t.Fatalf("the nl render must stay byte-identical to English apart from html lang; lens %d vs %d", len(nl), len(en))
 	}
 	nl, _ := langServer(t, "nl")
 	for _, c := range []struct{ lang, want string }{
@@ -102,5 +116,134 @@ func TestLoginRendersViaLanguageTemplateSet(t *testing.T) {
 		if out.String() != c.want {
 			t.Errorf("%s set: tr(Overview) = %q, want %q", c.lang, out.String(), c.want)
 		}
+	}
+}
+
+// MON-L10n-5, D73: POST /language is a public route that only sets the kammon_lang
+// cookie (mirroring startSession's shape, with a one-year life) and returns to the
+// Referer's path. It serves anonymous, viewer and admin visitors, accepts no opinion
+// on other fields, and an unknown language is ignored without error: no cookie, no
+// error status, resolution falls through.
+func TestLanguageRouteSetsCookieAndReturnsToReferer(t *testing.T) {
+	h := newHarness(t)
+	for _, who := range []struct {
+		name    string
+		session func(*http.Client)
+	}{
+		{"anonymous", func(*http.Client) {}},
+		{"viewer", func(c *http.Client) {
+			c.PostForm(h.ts.URL+"/login", url.Values{"name": {"viewer"}, "password": {"viewer"}})
+		}},
+		{"admin", func(c *http.Client) {
+			c.PostForm(h.ts.URL+"/login", url.Values{"name": {"admin"}, "password": {"admin"}})
+		}},
+	} {
+		c := h.client(t)
+		who.session(c)
+		requests := len(h.s.auditLog.Recent(0))
+		req, _ := http.NewRequest(http.MethodPost, h.ts.URL+"/language", strings.NewReader("lang=nl"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Referer", "https://"+req.URL.Host+"/traffic?range=hour")
+		resp, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusSeeOther {
+			t.Fatalf("%s: status %d, want 303", who.name, resp.StatusCode)
+		}
+		if loc := resp.Header.Get("Location"); loc != "/traffic" {
+			t.Errorf("%s: redirect %q, want /traffic (the Referer's path)", who.name, loc)
+		}
+		found := false
+		for _, cookie := range resp.Cookies() {
+			if cookie.Name != langCookie {
+				continue
+			}
+			found = true
+			if cookie.Value != "nl" || cookie.Path != "/" || !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode || cookie.MaxAge != 365*24*60*60 {
+				t.Errorf("%s: cookie %+v, want the theme cookie's shape with a one-year life", who.name, cookie)
+			}
+		}
+		if !found {
+			t.Fatalf("%s: no %s cookie", who.name, langCookie)
+		}
+		if len(h.s.auditLog.Recent(0)) != requests {
+			// MON-L10n-5: the language choice writes no audit entry.
+			t.Errorf("%s: the language route wrote an audit entry", who.name)
+		}
+	}
+	// An unknown value is ignored, never an error: no cookie, an ordinary redirect.
+	c := h.client(t)
+	req, _ := http.NewRequest(http.MethodPost, h.ts.URL+"/language", strings.NewReader("lang=ru"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusSeeOther || len(resp.Cookies()) != 0 {
+		t.Fatalf("unknown language: status %d, cookies %d", resp.StatusCode, len(resp.Cookies()))
+	}
+}
+
+// MON-L10n-5: the selector renders on the login page and in the topbar, offering the
+// shipped languages and marking the resolved one.
+func TestLanguageSelectorRendersOnLoginAndTopbar(t *testing.T) {
+	h := newHarness(t)
+	status, body, _ := get(t, h.client(t), h.ts.URL+"/login")
+	if status != http.StatusOK || !strings.Contains(body, `action="/language"`) || !strings.Contains(body, `<option value="de"`) {
+		t.Fatalf("the login selector is missing: %d", status)
+	}
+	c := h.login(t, "admin", "admin")
+	status, body, _ = get(t, c, h.ts.URL+"/")
+	if status != http.StatusOK || !strings.Contains(body, `action="/language"`) || !strings.Contains(body, `aria-label="Language"`) {
+		t.Fatalf("the topbar selector is missing: %d", status)
+	}
+	if !strings.Contains(body, `<option value="en" selected>`) {
+		t.Errorf("the resolved language is not preselected: %q", body[:0])
+	}
+}
+
+// MON-L10n-7: <html lang> follows the resolved language through cookie, config and header.
+func TestHTMLLangFollowsResolvedLanguage(t *testing.T) {
+	_, ts := langServer(t, "nl")
+	if _, body, _ := get(t, noClient(), ts.URL+"/login"); !strings.Contains(body, `<html lang="nl"`) {
+		t.Error("config: html lang must be nl")
+	}
+	// A cookie beats the config.
+	c := noClient()
+	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/login", nil)
+	req.AddCookie(&http.Cookie{Name: langCookie, Value: "fr"})
+	if resp, err := c.Do(req); err != nil {
+		t.Fatal(err)
+	} else {
+		body, _ := io.ReadAll(resp.Body)
+		if !strings.Contains(string(body), `<html lang="fr"`) {
+			t.Error("cookie: html lang must be fr")
+		}
+	}
+	_, plainTS := langServer(t, "")
+	if _, body, _ := get(t, noClient(), plainTS.URL+"/login", "Accept-Language", "es-ES,es;q=0.9"); !strings.Contains(body, `<html lang="es"`) {
+		t.Error("header: html lang must be es")
+	}
+}
+
+// The JSON island parses and carries the client strings; encoding/json kept < escape-safe.
+func TestI18nIslandParsesAsJSON(t *testing.T) {
+	h := newHarness(t)
+	c := h.login(t, "admin", "admin")
+	_, body, _ := get(t, c, h.ts.URL+"/")
+	start := strings.Index(body, `<script type="application/json" id="i18n">`)
+	if start < 0 {
+		t.Fatal("no #i18n island on the page")
+	}
+	end := strings.Index(body[start:], "</script>")
+	var got island
+	if err := json.Unmarshal([]byte(body[start+len(`<script type="application/json" id="i18n">`):start+end]), &got); err != nil {
+		t.Fatalf("island does not parse as JSON: %v", err)
+	}
+	if got.Copied != "Copied" || got.Pause != "Pause" || got.CouldNotReachKAM == "" {
+		t.Errorf("island fields: %+v", got)
 	}
 }

@@ -55,6 +55,7 @@ func (s *Server) channelsPage(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) channels(r *http.Request) channelsData {
 	data := channelsData{Query: r.URL.Query().Get("q")}
+	lang := s.resolveLang(r)
 	beforeID, _ := strconv.ParseInt(r.URL.Query().Get("before_id"), 10, 64)
 	role := principalOf(r).Role
 	// A channel KAM does not mark viewable is hidden from a viewer completely: it is not listed
@@ -104,7 +105,7 @@ func (s *Server) channels(r *http.Request) channelsData {
 	count, airtime, last, minutes := s.channelMetrics(data.Selected, metricsNow)
 	lastText := "No decoded message in the last hour"
 	if !last.IsZero() {
-		lastText = "Last decoded message " + ago(metricsNow.Sub(last))
+		lastText = "Last decoded message " + ago(lang, metricsNow.Sub(last))
 	}
 	active := 0
 	for _, n := range minutes {
@@ -295,6 +296,7 @@ func (s *Server) roomsPage(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) rooms(r *http.Request) roomsData {
 	data := roomsData{IsAdmin: principalOf(r).Role == config.RoleAdmin}
+	lang := s.resolveLang(r)
 	rooms, clients := s.store.Rooms()
 	selected := r.URL.Query().Get("room")
 	for _, room := range rooms {
@@ -328,7 +330,7 @@ func (s *Server) rooms(r *http.Request) roomsData {
 		}
 		activity := "No activity recorded"
 		if room.LastActivityAt != nil {
-			activity = "Last heard " + ago(nowKAM.Sub(*room.LastActivityAt))
+			activity = "Last heard " + ago(lang, nowKAM.Sub(*room.LastActivityAt))
 		}
 		data.Rooms = append(data.Rooms, roomLink{ID: room.ID, Name: room.Name, Activity: activity, Remembered: room.ClientsRemembered, Posts: posts, Selected: room.ID == data.Selected})
 		if room.ID == data.Selected {
@@ -381,7 +383,7 @@ func (s *Server) rooms(r *http.Request) roomsData {
 			if client.LastActivityAt != nil {
 				lastHeard = client.LastActivityAt.Local().Format("2006-01-02 15:04:05")
 			}
-			data.Clients = append(data.Clients, clientRow{Label: label, Key: client.PublicKey, Role: client.Role, PushState: client.PushState, LastHeard: lastHeard, Indicator: view.Activity(nowKAM, client.LastActivityAt)})
+			data.Clients = append(data.Clients, clientRow{Label: label, Key: client.PublicKey, Role: client.Role, PushState: client.PushState, LastHeard: lastHeard, Indicator: view.Activity(lang, nowKAM, client.LastActivityAt)})
 		}
 		data.FeedURL = "/ui/room-posts?room=" + url.QueryEscape(data.Selected)
 		_, posts, exists, fresh := s.store.RequestText(store.TextRequest{Kind: "room", RoomID: data.Selected, Limit: 20}, s.now())
