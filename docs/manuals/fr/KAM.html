@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Un guide de débutant pour KAM : sa philosophie de conception, les réseaux radio MeshCore, l'installation et l'usage quotidien.">
+    <title>Manuel KAM</title>
+    <link href="../manuals.css" rel="stylesheet">
+    <link rel="alternate" hreflang="en" href="../KAM.html" data-english-only="true">
+    <link rel="alternate" hreflang="nl" href="../nl/KAM.html">
+    <link rel="alternate" hreflang="de" href="../de/KAM.html">
+    <link rel="alternate" hreflang="fr" href="../fr/KAM.html">
+    <link rel="alternate" hreflang="es" href="../es/KAM.html">
+    <link rel="alternate" hreflang="x-default" href="../KAM.html" data-english-only="true">
+    <script>try{var t=localStorage.getItem("kam-theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+    <script src="../manuals.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Aller au contenu</a>
+    <aside>
+        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentation</span></span><div class="manual-lang"><label for="manual-lang">Langue</label><select id="manual-lang"><option value="../KAM.html" lang="en" hreflang="en">English</option><option value="../nl/KAM.html" lang="nl" hreflang="nl">Nederlands</option><option value="../de/KAM.html" lang="de" hreflang="de">Deutsch</option><option value="../fr/KAM.html" lang="fr" hreflang="fr" selected>Français</option><option value="../es/KAM.html" lang="es" hreflang="es">Español</option></select></div><button class="theme-toggle" type="button" aria-label="Passer en mode sombre"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+</div>
+        <details class="manual-navigation" open>
+            <summary>Sommaire</summary>
+            <details class="navigation-section" open>
+                <summary>Sur cette page</summary>
+                <nav aria-label="Sur cette page">
+                    <a href="#origins">Les origines</a>
+                    <a href="#overview">Ce qu'est KAM</a>
+                    <a href="#meshcore">Bases de MeshCore</a>
+                    <a href="#philosophy">Philosophie de conception</a>
+                    <a href="#message-flow">Le trajet d'un message</a>
+                    <a href="#requirements">Ce qu'il vous faut</a>
+                    <a href="#installation">Première installation</a>
+                    <a href="#operation">Usage quotidien</a>
+                    <a href="#limits">Confidentialité et limites</a>
+                    <a href="#troubleshooting">Dépannage</a>
+                    <a href="#reference">Glossaire et sources</a>
+                </nav>
+            </details>
+            <details class="navigation-section" open>
+                <summary>Manuels &middot; les pages de référence sont en anglais</summary>
+                <nav aria-label="Manuels">
+                    <a href="KAMSuite.html">KAM Suite</a>
+                    <a href="KAM.html" aria-current="page">Guide KAM</a>
+                    <a href="KAMmon.html">KAMmon</a>
+                    <a href="../Architecture.html" data-english-only="true">Architecture</a>
+                    <a href="../FeatureStarlark.html" data-english-only="true">Starlark Automations</a>
+                    <a href="../FeatureKissModem.html" data-english-only="true">KISS Modem</a>
+                    <a href="../FeatureRoomServer.html" data-english-only="true">Room Server</a>
+                    <a href="../FeatureMonitorApi.html" data-english-only="true">Backend API</a>
+                </nav>
+            <details class="navigation-section" open>
+                <summary>En ligne</summary>
+                <nav aria-label="En ligne">
+                    <a href="https://mauricekremer.github.io/kam-suite/" target="_blank" rel="noopener">Lire en ligne <span aria-hidden="true">&#8599;</span></a>
+                </nav>
+            </details>
+            </details>
+        </details>
+    </aside>
+    <main id="main-content" tabindex="-1">
+        <header>
+            <span>Pour démarrer</span>
+            <h1>KAM</h1>
+            <p>Comprenez le logiciel, le réseau radio auquel il se branche et les décisions derrière sa conception.</p>
+            <p><span class="badge badge-green">Fonctions principales implémentées</span><span>Pour les débutants et les opérateurs novices. Les serveurs de salon sont implémentés mais pas encore vérifiés sur de vraies radios. Les scripts peuvent interroger un service météo et publier dans les salons. État vérifié le 21 novembre 2026.</span></p>
+        </header>
+        <article class="prose">
+            <section id="origins">
+                <h2>L'histoire de KAM</h2>
+                <p><strong>KAM</strong> veut dire <strong>KickAss Meshcore</strong>. Le projet est né pendant le « May Month Meshcore Month » de 2026, quand la communauté montait sa couverture régionale et que les outils pour amateurs se comptaient sur les doigts. Maurice Kremer, membre du Hackerspace Drenthe, voulait un serveur de salon doublé d'un compagnon de supervision, pour aider à bâtir la colonne vertébrale d'urgence régionale que MeshCore rend possible.</p>
+                <p>MeshCore fait passer des paquets par les ondes puis les oublie. KAM les attrape, leur donne une mémoire dans SQLite et fait tourner des automatisations Starlark par-dessus. La radio émet et reçoit ; KAM, lui, se souvient et réagit.</p>
+                <p><em class="disclaimer-note">KAM est né au Hackerspace Drenthe, mais c'est un projet indépendant. Il ne représente pas officiellement le hackerspace.</em></p>
+            </section>
+
+            <section id="overview">
+                <h2>Ce qu'est KAM</h2>
+                <p>KAM est un logiciel qui tourne sur un ordinateur relié à une petite radio. Il reçoit le trafic radio MeshCore pris en charge, le transforme en enregistrements lisibles et les garde en local. Vous pouvez aussi ajouter de petits scripts qui répondent aux messages.</p>
+                <p><strong>MeshCore</strong> est un projet de réseau radio qui laisse des appareils compatibles échanger de petits messages sans passer par internet. KAM travaille à côté de ce réseau : il apporte le stockage et l'automatisation côté ordinateur, pendant que la radio branchée se charge de l'émission et de la réception par les ondes.</p>
+                <p>Par exemple, un groupe radio local peut faire tourner KAM sur un ordinateur toujours allumé pour garder une trace des messages de canal entendus par sa radio. Plus tard, l'opérateur peut installer un script qui répond à un message de test précis. Aucune des deux tâches ne demande de base de données dans le cloud.</p>
+                <h3>Le but, et la direction à long terme</h3>
+                <p>KAM est fait pour la communication de communauté quand internet ou le réseau mobile ne répond plus. Sa direction à long terme comprend des bulletins opérationnels, des analyses plus poussées et un rapport de santé du réseau. Ces objectifs orientent la conception ; ils ne sont pas tous livrés. Certains passent déjà par des scripts : l'exemple fourni utilise un minuteur pour interroger une API météo en HTTPS et publier une ligne dans un salon. C'est un script d'exemple, pas un service météo intégré.</p>
+                <table>
+                    <thead><tr><th>Capacité</th><th>État actuel</th></tr></thead>
+                    <tbody>
+                        <tr><td>Décoder les annonces des appareils et les messages des canaux configurés ; garder les enregistrements en local</td><td>Implémenté</td></tr>
+                        <tr><td>Exécuter les scripts Starlark installés : réagir aux messages de canal, tourner sur un minuteur et publier dans les salons ou vers des services HTTP(S) de confiance</td><td>Implémenté ; les scripts doivent être installés et activés. L'exemple météo fourni utilise tout cela : un minuteur, une requête HTTPS vers le service météo et une publication dans un salon</td></tr>
+                        <tr><td>Configurer et interroger un modem radio KISS</td><td>Implémenté dans le code ; les essais sur radio réelle et les mesures de temporisation restent à faire</td></tr>
+                        <tr><td>Héberger des serveurs de salon MeshCore (des tableaux de messages où les applis MeshCore se connectent)</td><td>Implémenté et testé en logiciel ; vérification sur radio réelle à faire. Facultatif et désactivé tant que vous n'ajoutez pas une liste <code>rooms:</code></td></tr>
+                        <tr><td>Météo par script : un script à minuteur interroge une API météo en HTTPS et publie une ligne dans un salon</td><td>Implémenté comme capacité et comme exemple fourni. KAM n'a pas de service météo intégré et ne garde aucune des données reçues ; il n'y a pas de tableau de bord d'analyse pour l'opérateur</td></tr>
+                    </tbody>
+                </table>
+                <p>KAM n'est pas une messagerie, ni un remplacement du firmware de la radio, ni un répéteur. Son historique enregistré n'est pas pour autant un tableau de messages que d'autres radios pourraient consulter.</p>
+                <div class="info-box info-box-amber"><p><strong>À utiliser comme outil d'appoint.</strong> Des messages radio peuvent être manqués, et KAM ne garantit ni la livraison ni des archives complètes. N'en faites pas votre seul moyen de communication d'urgence.</p></div>
+            </section>
+
+            <section id="meshcore">
+                <h2>Bases de MeshCore</h2>
+                <h3>Quatre pièces distinctes</h3>
+                <ul>
+                    <li><strong>Ordinateur hôte :</strong> l'ordinateur qui fait tourner KAM. Il fournit la puissance de calcul, le disque et l'alimentation du logiciel.</li>
+                    <li><strong>Matériel radio :</strong> la carte et l'antenne qui émettent et reçoivent les signaux radio.</li>
+                    <li><strong>Firmware :</strong> le logiciel installé sur la carte radio. Son rôle détermine le comportement de la carte.</li>
+                    <li><strong>KAM :</strong> le programme séparé, sur l'ordinateur hôte. Il parle à la radio par un câble USB.</li>
+                </ul>
+                <p><strong>LoRa</strong> est la technologie radio qu'utilisent beaucoup d'appareils MeshCore. Elle transporte de petites quantités de données par les ondes. Ce n'est ni du Wi-Fi ni de l'internet mobile, et ce n'est pas LoRaWAN non plus, un autre système de réseau qui peut lui aussi se servir de radios LoRa.</p>
+                <h3>Un maillage et ses rôles</h3>
+                <p>Un <strong>nœud</strong> est un appareil qui participe. Un <strong>maillage</strong> est un réseau où certains nœuds font suivre les messages. Un <strong>répéteur</strong> relaie les paquets radio et touche ainsi des endroits que l'émetteur d'origine n'atteint pas directement. Chaque relais est un <strong>saut</strong>. La portée réelle dépend des antennes, du relief, de l'emplacement, des réglages radio et des interférences.</p>
+                <p>Une <strong>radio compagnon</strong> se connecte à une messagerie. Un <strong>serveur de salon</strong> propose un tableau de messages avec sa propre connexion et sa façon de partager les messages. Un <strong>modem KISS</strong> expose les paquets radio à un programme hôte comme KAM. Ce sont des rôles de firmware différents, pas des noms interchangeables.</p>
+                <div class="info-box info-box-blue"><p><strong>KAM a besoin du rôle modem KISS.</strong> Une carte prise en charge qui tourne avec un firmware compagnon ordinaire ne devient pas un modem KAM parce qu'elle a de l'USB. Vérifiez la compatibilité du firmware et de la carte avant de la brancher.</p></div>
+                <h3>Ce que transporte la liaison USB</h3>
+                <p>Un <strong>port série</strong> est une liaison qui transporte un flux d'octets entre l'ordinateur et la radio. Le système d'exploitation lui donne un nom comme <code>/dev/ttyUSB0</code>. <strong>KISS</strong>, pour <em>Keep It Simple, Stupid</em>, est le protocole qui emballe les paquets et les commandes du modem sur cette liaison. La liaison USB est locale ; LoRa, c'est la liaison par les ondes, séparée.</p>
+                <h3>Annonces, canaux et salons</h3>
+                <p>Une <strong>annonce</strong> est un message par lequel un appareil se présente : identité et autres informations. KAM vérifie sa signature numérique, un contrôle cryptographique qui montre que l'annonce correspond bien à l'identité qui l'a signée. Ce contrôle ne prouve pas que le propriétaire de l'appareil est digne de confiance.</p>
+                <p>Un <strong>canal</strong> est une conversation de groupe à clé partagée, par exemple <code>#public</code>. La <strong>clé</strong> est la valeur qui chiffre et déchiffre ses messages. Pour transformer les paquets de texte de groupe reçus en texte lisible, KAM a besoin d'une clé de canal compatible. Un nom de canal identique ne suffit pas quand les appareils utilisent une clé configurée explicitement.</p>
+                <p>Un <strong>salon</strong> est un tableau de messages hébergé par un serveur de salon : ce n'est pas un autre nom pour un canal. KAM peut héberger des salons : les applis MeshCore s'y connectent avec un mot de passe, publient, et reçoivent les publications qu'elles ont manquées. C'est facultatif et configuré à part dans <code>kam.yml</code> ; voyez le <a href="../FeatureRoomServer.html" data-english-only="true">manuel du serveur de salon</a> (en anglais). KAM ne fournit pas de boîte de réception générale pour les messages directs, et l'historique de canal qu'il enregistre n'est pas partagé par un salon.</p>
+                <p>Le trafic radio MeshCore ne demande pas de connexion internet, mais il demande des appareils alimentés et des chemins radio utilisables. Télécharger KAM, installer les outils de compilation ou récupérer les dépendances peut demander un accès internet pendant l'installation.</p>
+            </section>
+
+            <section id="philosophy">
+                <h2>Philosophie de conception</h2>
+                <h3 id="maker-friendly">Pour les bricoleurs, et pragmatique</h3>
+                <p>KAM est fait pour les passionnés. L'installation et l'entretien restent simples, pour que vous puissiez mettre un nœud en ligne et commencer à parler. Là où une conception stricte ou un durcissement de sécurité lourd rendrait le logiciel plus dur à faire tourner, KAM prend la voie pragmatique. C'est un outil de communauté, fait pour être bricolé.</p>
+                <h3>Local d'abord, avec peu de pièces mobiles</h3>
+                <p>KAM est un seul programme Go, pas une collection de services séparés. <strong>Go</strong> est le langage dans lequel il est écrit. <strong>SQLite</strong> est sa base de données embarquée : elle garde des enregistrements structurés dans des fichiers locaux, sans serveur de base à faire tourner à côté. Le déploiement reste simple, et le fonctionnement courant ne demande aucun cloud.</p>
+                <h3>Recevoir même quand le reste traîne</h3>
+                <p>Lire le trafic radio, enregistrer les données et exécuter les scripts sont des tâches distinctes. De petites files d'attente, les <strong>queues</strong>, permettent à ces tâches de se passer le travail. Chaque file a une taille fixe : une rafale de trafic ne peut donc pas faire gonfler la mémoire sans limite.</p>
+                <p>Le choix penche pour une réception réactive plutôt que pour la conservation de chaque enregistrement. Quand une file de stockage ou d'automatisation se remplit, KAM abandonne du travail au lieu de faire attendre indéfiniment le traitement radio. La base est un historique utile, pas la preuve que chaque message émis est arrivé.</p>
+                <h3>Un seul maître pour une radio limitée</h3>
+                <p>Le gestionnaire radio de KAM est la seule partie qui utilise la liaison série. Il coordonne les commandes et les messages sortants, pour que les scripts et les autres composants ne puissent pas submerger le modem chacun de son côté. C'est important, parce que le modem ne retient qu'une quantité limitée de travail en attente et ne sait pas étiqueter chaque réponse avec un numéro de requête unique.</p>
+                <h3>Rendre le comportement facultatif remplaçable</h3>
+                <p><strong>Starlark</strong> est un petit langage de script proche de Python. Vous installez un script pour réagir à un message de canal décodé, ou pour tourner sur un minuteur, comme le fait le script fourni en publiant la météo du moment dans un salon toutes les 15 minutes. Dans un cas comme dans l'autre, KAM n'a pas besoin d'être recompilé. Les scripts tournent avec des capacités restreintes : ils peuvent répondre par KAM, écrire dans les salons de KAM et récupérer les URL HTTP(S) qu'ils nomment avec <code>rest_get</code>. Ils n'ont pas d'accès général aux fichiers, à internet ni aux commandes du système.</p>
+                <p>Un script repart d'un état neuf à chaque événement ou à chaque déclenchement du minuteur. Un délai maximal limite sa durée d'exécution ; un script qui dépasse la limite passe en <code>FROZEN</code> et demande l'attention de l'opérateur. L'automatisation facultative reste à part du travail de base : recevoir et stocker le trafic.</p>
+                <h3>Donner aux réglages et aux enregistrements une place claire</h3>
+                <p><strong>YAML</strong> est le format lisible, structuré par indentation, qu'utilise <code>kam.yml</code>. Ce fichier contient les réglages du nœud, de la radio et des canaux. SQLite garde les enregistrements reçus et les scripts installés. Cette séparation vous dit quoi modifier et quoi sauvegarder.</p>
+            </section>
+
+            <section id="message-flow">
+                <h2>Le trajet d'un message</h2>
+                <p>Imaginez qu'on envoie un court message sur un canal que KAM est configuré pour lire :</p>
+                <ol>
+                    <li>La radio branchée reçoit un paquet MeshCore, soit en direct, soit après relais par d'autres appareils.</li>
+                    <li>Le modem envoie le paquet à KAM par USB, dans une trame KISS, le conteneur de paquets du protocole.</li>
+                    <li>KAM reconnaît un paquet de texte de groupe pris en charge et tente de le déchiffrer avec les clés de canal activées.</li>
+                    <li>Un message décodé part dans la file d'enregistrement local. Si des informations de signal existent, KAM les attache à l'enregistrement.</li>
+                    <li>Les scripts activés reçoivent le message décodé par une file distincte. Un script peut demander une réponse via le même gestionnaire radio. Les scripts qui déclarent un minuteur sont aussi appelés à leur intervalle, indépendamment du trafic radio.</li>
+                </ol>
+                <div class="mermaid arch-diagram">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 424" role="img" aria-labelledby="flow-title flow-description">
+                        <title id="flow-title">Le trajet d'un message reçu dans KAM</title>
+                        <desc id="flow-description">Cinq étapes numérotées. Un paquet arrive par les ondes à votre radio, en direct ou relayé. Le modem KISS passe le paquet par USB dans une trame KISS. KAM reconnaît le type de paquet et le déchiffre avec les clés de canal activées. Le message décodé est mis en file, et un écrivain en arrière-plan l'enregistre par lots dans le fichier SQLite, avec les données de signal quand elles existent. Les scripts installés reçoivent le message par une file distincte, et la réponse facultative d'un script repart par KAM et le modem vers le maillage. Les boîtes grises sont hors de KAM ; la boîte des scripts est en pointillés parce que les scripts sont facultatifs.</desc>
+                        <defs>
+                            <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker>
+                        </defs>
+
+<!-- Actors -->
+                        <text class="caption" x="296" y="14">Dans KAM : un seul programme Go</text>
+                        <rect class="frame" x="296" y="20" width="508" height="78" rx="12"/>
+                        <g><rect class="box box-outside" x="6" y="40" width="132" height="50" rx="8"/><text class="name mid" x="72" y="58">réseau MeshCore</text><text class="note mid" x="72" y="76">radios par les ondes</text></g>
+                        <g><rect class="box box-outside" x="156" y="40" width="132" height="50" rx="8"/><text class="name mid" x="222" y="58">modem KISS</text><text class="note mid" x="222" y="76">carte radio en USB</text></g>
+                        <g><rect class="box" x="306" y="40" width="150" height="50" rx="8"/><text class="name mid" x="381" y="58">Décoder</text><text class="note mid" x="381" y="76">vérifie les clés, déchiffre</text></g>
+                        <g><rect class="box" x="474" y="40" width="150" height="50" rx="8"/><text class="name mid" x="549" y="58">Enregistrer</text><text class="note mid" x="549" y="76">écritures par lots</text></g>
+                        <g><rect class="box box-optional" x="642" y="40" width="150" height="50" rx="8"/><text class="name mid" x="717" y="58">Scripts installés</text><text class="note mid" x="717" y="76">facultatif ; désactivé par défaut</text></g>
+                        <g><rect class="box box-outside" x="810" y="40" width="142" height="50" rx="8"/><text class="name mid" x="881" y="58">fichier SQLite</text><text class="note mid" x="881" y="76">un fichier, aucun serveur</text></g>
+
+<!-- Journey -->
+                        <path class="link" d="M72 130H222"/>
+                        <circle class="step" cx="88" cy="130" r="9"/><text class="step-text mid" x="88" y="134">1</text>
+                        <text class="note" x="104" y="122">un paquet arrive par les ondes, en direct ou relayé</text>
+                        <path class="link" d="M222 164H381"/>
+                        <circle class="step" cx="238" cy="164" r="9"/><text class="step-text mid" x="238" y="168">2</text>
+                        <text class="note" x="254" y="156">le paquet arrive par USB dans une trame KISS</text>
+                        <rect class="seq-note" x="314" y="192" width="272" height="62" rx="8"/>
+                        <circle class="step" cx="314" cy="192" r="9"/><text class="step-text mid" x="314" y="196">3</text>
+                        <text class="note" x="330" y="212">KAM reconnaît le type de paquet</text>
+                        <text class="note" x="330" y="228">et le déchiffre avec les clés de</text>
+                        <text class="note" x="330" y="244">canal que vous avez activées.</text>
+                        <path class="link" d="M381 290H881"/>
+                        <circle class="step" cx="397" cy="290" r="9"/><text class="step-text mid" x="397" y="294">4</text>
+                        <text class="note" x="413" y="282">le message décodé part en file pour l'enregistrement</text>
+                        <text class="caption" x="413" y="308">un écrivain en arrière-plan enregistre par lots, avec les données de signal si elles existent</text>
+                        <path class="link" d="M381 348H717"/>
+                        <circle class="step" cx="397" cy="348" r="9"/><text class="step-text mid" x="397" y="352">5</text>
+                        <text class="note" x="413" y="340">les scripts installés reçoivent le message par une file distincte</text>
+                        <text class="caption" x="413" y="366">les scripts sont facultatifs ; sans eux, KAM reçoit et stocke, c'est tout</text>
+                        <path class="link link-soft" d="M717 404H222"/>
+                        <text class="note" x="238" y="396">la réponse d'un script repart par KAM et le modem</text>
+                        <text class="caption end" x="707" y="396">reply()</text>
+                    </svg>
+                </div>
+                <p class="text-sm">Figure 1. Le trajet d'un message reçu. Les flèches pleines sont des passages de main ; la flèche en pointillés est un effet plus tardif. Les boîtes grises sont hors de KAM, et la boîte en pointillés est facultative parce que les scripts doivent être installés. Les étapes numérotées correspondent à la liste ci-dessus. La carte complète des pièces et des files est dans le <a href="../Architecture.html" data-english-only="true">manuel Architecture</a> (en anglais).</p>
+                <p>Enregistrer un message entrant, envoyer une réponse et la réception de cette réponse par quelqu'un d'autre sont trois événements distincts. Aucun ne prouve que les autres ont eu lieu.</p>
+                <p><strong>RSSI</strong> désigne la force du signal reçu ; <strong>SNR</strong> le rapport signal sur bruit, c'est-à-dire la façon dont le signal se détache du bruit de fond. Les deux décrivent la réception à la radio branchée, pas la qualité de chaque saut ni la confirmation d'une livraison.</p>
+            </section>
+
+            <section id="requirements">
+                <h2>Ce qu'il vous faut</h2>
+                <ul>
+                    <li>Un ordinateur capable de faire tourner KAM, avec de la place disque pour sa base qui grossit et une liaison série USB utilisable.</li>
+                    <li>Une radio LoRa compatible qui tourne avec le firmware <code>kiss_modem</code> de MeshCore, avec la bonne antenne et un câble USB de données.</li>
+                    <li>Le droit d'accéder au port série. Sur Linux, il faut souvent appartenir à un groupe qui donne accès aux ports série ; demandez à l'administrateur de la machine si l'accès est refusé.</li>
+                    <li>Les réglages radio de votre groupe MeshCore local et les clés de canal que vous êtes autorisé à utiliser.</li>
+                    <li>Pour compiler depuis les sources : Go 1.25 ou plus récent et une copie locale du projet KAM. Le premier téléchargement des dépendances peut demander un accès internet.</li>
+                    <li>Un autre appareil MeshCore compatible, ou du trafic local existant, pour un test de réception qui veut dire quelque chose.</li>
+                </ul>
+                <div class="info-box info-box-amber"><p><strong>Choisissez les réglages de votre région.</strong> La fréquence, la puissance et les règles d'émission varient selon le pays et le matériel. Les réglages d'exemple du projet ne sont pas un préréglage légal universel. Vérifiez les règles locales et montez la bonne antenne avant d'autoriser la moindre émission.</p></div>
+            </section>
+
+            <section id="installation">
+                <h2>Première installation</h2>
+                <p>Les commandes ci-dessous se lancent dans un terminal, sur l'ordinateur relié à la radio. Un terminal, c'est l'application où vous tapez des commandes. Elles supposent macOS ou Linux, et le terminal déjà ouvert dans le dossier du projet KAM.</p>
+                <h3>1. Compiler le programme</h3>
+                <p>Vérifiez que la version de Go installée est au moins 1.25, puis compilez KAM :</p>
+                <pre><code class="language-bash">go version
+go build -o kam .</code></pre>
+                <p>Une compilation réussie crée l'exécutable <code>kam</code> dans ce dossier. Elle peut n'afficher rien du tout quand tout va bien. Si elle échoue, réglez l'erreur de chaîne d'outils ou de dépendance signalée avant de continuer.</p>
+                <h3>2. Faire votre propre fichier de réglages</h3>
+                <p>Copiez la configuration fournie une fois, avant de la modifier. Si <code>kam.local.yml</code> existe déjà, gardez-le au lieu d'écraser vos réglages.</p>
+                <pre><code class="language-bash">cp kam.yml kam.local.yml</code></pre>
+                <p>Ouvrez <code>kam.local.yml</code> dans un éditeur de texte. YAML regroupe les réglages par indentation : gardez les espaces et n'utilisez pas de tabulations. Relisez ces valeurs au lieu d'accepter l'exemple tel quel :</p>
+                <table>
+                    <thead><tr><th>Réglage</th><th>Signification et action</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>node_name</code></td><td>Le nom que KAM utilise pour les textes de canal qu'il émet. Choisissez un nom reconnaissable ; ce n'est pas une preuve d'identité.</td></tr>
+                        <tr><td><code>db_path</code></td><td>Où KAM enregistre sa base SQLite. Avec <code>kam.db</code>, le fichier se trouve dans le dossier depuis lequel vous lancez KAM.</td></tr>
+                        <tr><td><code>radio.port</code></td><td>Le nom du port série que votre ordinateur a attribué à cette radio, pas le nom d'exemple d'un autre appareil.</td></tr>
+                        <tr><td><code>radio.baud</code></td><td>La vitesse de la liaison série USB. Le protocole KISS documente 115200 bauds ; alignez-vous sur votre modem.</td></tr>
+                        <tr><td><code>radio.frequency_hz</code></td><td>La fréquence d'accord de la radio, en hertz. Alignez-la sur votre réseau local et sur la bande autorisée.</td></tr>
+                        <tr><td><code>radio.bandwidth_hz</code>, <code>spreading_factor</code>, <code>coding_rate</code></td><td>Les réglages du signal LoRa. La bande passante est la largeur de fréquence du signal ; le facteur d'étalement et le taux de codage changent la façon dont les données sont encodées. Alignez-vous sur le réseau local plutôt que de deviner.</td></tr>
+                        <tr><td><code>channels</code></td><td>Les noms de canal, les choix de clés et les états d'activation dont KAM se sert pour décoder les messages de groupe, plus un choix <code>admin_only</code> facultatif par canal (voir l'étape 3).</td></tr>
+                        <tr><td><code>adverts.keep_days</code>, <code>adverts.max_kept</code></td><td>La quantité d'historique d'annonces que la base garde : pas entendues depuis tant de jours, et au maximum tant d'enregistrements (valeurs par défaut 30 et 10000). Le fichier d'exemple les omet, KAM applique donc les valeurs par défaut ; 0 garde tout.</td></tr>
+                    </tbody>
+                </table>
+                <p>Sur macOS, les noms de ports série commencent souvent par <code>/dev/cu.</code> ; sous Linux, on trouve couramment <code>/dev/ttyUSB0</code> et <code>/dev/ttyACM0</code>. Pour lister les candidats, utilisez la commande de votre système :</p>
+                <pre><code class="language-bash"># macOS
+find /dev -name 'cu.*'
+
+# Linux
+find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
+                <p>Un port listé n'est qu'un candidat. Vérifiez quelle entrée correspond à la radio branchée, et fermez les autres applications qui l'utilisent peut-être déjà.</p>
+                <h3>3. Comprendre les clés de canal</h3>
+                <p><code>key_strategy</code> dit à KAM comment obtenir la clé d'un canal. <code>public</code> est réservé à <code>#public</code> et utilise sa clé publique configurée. <code>derived</code> calcule une clé à partir du nom de canal normalisé. <code>explicit</code> utilise la clé fournie dans <code>key_hex</code>, une écriture hexadécimale avec des chiffres et les lettres a à f.</p>
+                <p>Utilisez la même clé compatible que les autres appareils du canal. Une clé publique ou dérivée d'un nom ne doit pas être traitée comme un secret privé. Un secret partagé explicitement peut restreindre qui déchiffre le trafic, mais tous ceux qui le détiennent forment le même groupe de confiance.</p>
+                <p>Chaque canal peut aussi être marqué comme le vôtre, pour que les programmes qui montrent vos messages aux autres le laissent de côté. Une page web qui lit l'API de KAM est un de ces programmes. Ajoutez <code>admin_only: true</code> ou <code>admin_only: false</code> sous le canal. Si vous l'omettez, les canaux <code>explicit</code> sont réservés aux admins, alors que <code>#public</code> et les canaux <code>derived</code> ne le sont pas : quiconque connaît le nom peut calculer leur clé. KAM, lui, enregistre et renvoie chaque message en entier ; le réglage indique seulement aux programmes qui affichent vos messages ce que vous voulez partager.</p>
+                <pre><code class="language-yaml">channels:
+  - name: "#club"
+    key_strategy: "derived"
+    enabled: true
+    admin_only: true   # keep this hashtag channel to yourself</code></pre>
+                <h3>4. Lancer KAM et vérifier la réception</h3>
+                <pre><code class="language-bash">./kam -config kam.local.yml</code></pre>
+                <p>KAM ouvre le stockage local, contacte le modem, applique les réglages radio et affiche les informations de démarrage. Il reste en marche dans ce terminal : un terminal où vous ne pouvez plus taper est normal. Une erreur de port série ou de modem ne compte pas comme un démarrage réussi.</p>
+                <p>La relecture des réglages radio par le modem renvoie les valeurs demandées : ce n'est pas une preuve indépendante que la puce radio les a acceptées. Testez la réception avec un appareil compatible connu. Après avoir envoyé un message inoffensif sur un canal configuré, vérifiez que KAM a journalisé un texte de groupe décodé et qu'un enregistrement est arrivé dans la base.</p>
+                <p>Si l'outil en ligne de commande de SQLite est installé, lancez cette requête depuis un second terminal ouvert dans le même dossier, pendant que KAM tourne. Elle donne le nombre d'enregistrements de texte de groupe ; elle n'affiche pas d'interface de discussion.</p>
+                <pre><code class="language-bash">sqlite3 kam.db 'SELECT COUNT(*) FROM group_texts;'</code></pre>
+                <p>Comparez le total avant et après votre test, en laissant le temps aux écritures de fond. Utilisez votre vrai chemin de base s'il diffère. Un total qui monte indique des messages enregistrés, pas forcément votre seul message de test sur un réseau chargé. Si rien ne bouge, vérifiez les réglages radio, les clés de canal et les journaux.</p>
+            </section>
+
+            <section id="operation">
+                <h2>Usage quotidien</h2>
+                <h3>Recevoir d'abord, automatiser ensuite</h3>
+                <p>Commencez par recevoir et enregistrer les messages, avant d'installer des scripts. L'exemple ECHO fourni, qui répond quand on le mentionne, n'est pas activé sur une installation neuve. Suivez le <a href="../FeatureStarlark.html#quickstart" data-english-only="true">démarrage rapide Starlark</a> (en anglais) quand vous voudrez ajouter un répondeur. Gardez des déclencheurs étroits, pour que les réponses n'ajoutent pas de trafic radio inutile.</p>
+                <p>Une <strong>API</strong>, ou interface de programmation, est un moyen pour un autre programme de demander à KAM d'accomplir une tâche. KAM expose <strong>une seule API REST locale</strong> pour les tâches du quotidien. Elle gère les scripts et fournit l'état, les derniers paquets reçus, l'historique des canaux et les données des salons sur <code>127.0.0.1:8766</code>. Cette adresse est la boucle locale : elle renvoie à la même machine, pas à tous les ordinateurs de votre réseau. KAM n'est pas un tableau de bord de gestion dans le navigateur.</p>
+                <p>L'API couvre aussi la surveillance du modem et la modification des réglages radio : un client local peut lire, interroger et ajuster la radio branchée. Les clients de salon et leurs publications passent aussi par l'API ; les essais à blanc de scripts restent prévus. KAMmon est un client local possible, décrit dans son propre <a href="KAMmon.html">manuel</a>, et KAM continue de fonctionner sans lui. Le <a href="../FeatureMonitorApi.html" data-english-only="true">manuel de l'API backend</a> (en anglais) explique la configuration, les points d'entrée, l'historique et la séparation entre mots de passe de salon et connexions web. La gestion des scripts est traitée dans le <a href="../FeatureStarlark.html" data-english-only="true">manuel Starlark</a> (en anglais).</p>
+                <h3>Changer les réglages à bon escient</h3>
+                <p>KAM surveille le fichier de configuration et applique à chaud les changements de canal valides. Les changements invalides sont rejetés, et le dernier jeu de canaux valide reste actif. Les changements de réglages radio, de nom de nœud ou de chemin de base demandent un redémarrage. Pour la commande de canal, passez le même fichier de configuration que le processus en cours.</p>
+                <h3>Arrêter proprement et sauvegarder</h3>
+                <p>Appuyez sur <code>Ctrl+C</code> dans le terminal de KAM et laissez-le finir. Un arrêt propre laisse les lots d'écriture en attente se terminer avant la fermeture de la base et de la liaison radio. Cela ne protège ni d'une coupure de courant brutale ni de ce qu'une file pleine a déjà fait perdre.</p>
+                <p>Sauvegardez votre fichier de réglages et votre base : l'un contient les réglages et les clés des canaux, l'autre les enregistrements reçus et les scripts. Pendant qu'il tourne, SQLite peut utiliser des fichiers <code>-wal</code> et <code>-shm</code> en plus ; copier seulement le fichier de base pendant des écritures en cours n'est donc pas une sauvegarde fiable.</p>
+                <p>Avec l'outil en ligne de commande de SQLite installé, cette commande fait une sauvegarde cohérente de la base pendant que KAM tourne. Lancez-la depuis un second terminal, en adaptant le chemin si votre base est ailleurs :</p>
+                <pre><code class="language-bash">sqlite3 kam.db ".backup kam-backup.db"</code></pre>
+                <p>Gardez les sauvegardes dans un endroit séparé et protégé, et vérifiez qu'elles se restaurent. Sauvegardez <code>kam.local.yml</code> à part : la sauvegarde de la base ne le contient pas.</p>
+            </section>
+
+            <section id="limits">
+                <h2>Confidentialité et limites</h2>
+                <ul>
+                    <li>La clé <code>#public</code> est connue de tous : un chiffrement avec une clé partagée par tout le monde n'est pas une messagerie confidentielle.</li>
+                    <li>KAM enregistre le contenu décodé des messages, qui reste lisible sur le disque. Protégez la machine, la base, la configuration et les sauvegardes avec les droits d'accès du système. Le chiffrement des canaux ne protège pas ces fichiers.</li>
+                    <li>Un nom d'expéditeur ne prouve pas une identité. Un nom dans un texte de groupe ne vaut pas une signature d'annonce vérifiée : ne suivez pas une consigne sensible simplement parce que le message porte un nom connu.</li>
+                    <li>Local ne veut pas dire authentifié. L'API de gestion des scripts n'a aucune authentification. Gardez-la sur la boucle locale et ne la publiez pas via un proxy ou un tunnel. Seuls des utilisateurs de confiance devraient se servir de cette machine.</li>
+                    <li>Les mots de passe des salons sont en clair dans <code>kam.yml</code>, comme les clés de canal. La clé d'identité privée d'un salon est un fichier à part dans le dossier <code>rooms</code> ; sauvegardez-la avec la base.</li>
+                    <li>La couverture et le temps d'antenne sont limités. Le temps d'antenne, c'est le temps qu'une transmission occupe le canal radio. Les messages longs et les réponses automatiques fréquentes consomment une ressource partagée et peuvent gêner les autres utilisateurs.</li>
+                    <li>Un enregistrement n'est pas un accusé de réception. KAM ne garde que le trafic pris en charge que sa radio reçoit et décode. Les interférences, des réglages incompatibles, des clés absentes et des files pleines laissent des trous.</li>
+                    <li>Prévoyez l'entretien. La radio et l'ordinateur ont tous deux besoin de courant. Les fichiers de base grossissent avec le trafic : les réglages <code>adverts:</code> de <code>kam.yml</code> plafonnent l'historique des annonces, les messages de canal enregistrés n'ont pas de plafond équivalent. Aujourd'hui, KAM ne se reconnecte pas tout seul après une perte de la liaison série.</li>
+                </ul>
+                <p>Le <a href="../FeatureRoomServer.html" data-english-only="true">manuel du serveur de salon</a> (en anglais) explique comment les radios se connectent à un tableau de messages hébergé par KAM. Seules les publications faites dans un salon y sont enregistrées, à part de l'historique des canaux, et KAM ne partage pas cette base sur le maillage. La météo n'est pas intégrée non plus : un script la récupère lui-même en HTTPS avec <code>rest_get</code>, comme le décrit le <a href="../FeatureStarlark.html#periodic" data-english-only="true">manuel Starlark</a> (en anglais).</p>
+            </section>
+
+            <section id="troubleshooting">
+                <h2>Dépannage</h2>
+                <h3>KAM n'arrive pas à ouvrir la radio</h3>
+                <p>Vérifiez le câble USB de données, le nom du port, les droits d'accès au port série, et si une autre application n'a pas déjà le port ouvert. Vérifiez que la radio tourne bien avec un firmware modem KISS. Une carte alimentée ou un port USB visible ne suffit pas.</p>
+                <h3>KAM démarre, mais les messages n'apparaissent pas</h3>
+                <p>Vérifiez que les appareils alentour utilisent la même fréquence, la même bande passante, le même facteur d'étalement et le même taux de codage. Vérifiez que le canal est activé et que sa clé correspond. Testez avec un émetteur proche connu, puis regardez dans le terminal s'il y a des erreurs de décodage ou d'enregistrement. Un terminal silencieux peut simplement vouloir dire qu'aucun paquet pris en charge n'arrive.</p>
+                <h3>Un script ne répond pas</h3>
+                <p>Vérifiez d'abord que le message entrant a été décodé. Ensuite, que le script est installé, activé et en état <code>READY</code>. <code>BROKEN</code> veut dire que son code enregistré n'a pas pu être compilé ni validé ; <code>FROZEN</code> veut dire qu'il a dépassé sa limite de temps. La <a href="../FeatureStarlark.html#troubleshooting" data-english-only="true">section de dépannage de l'automatisation</a> (en anglais) explique comment s'en remettre.</p>
+                <h3>Le modem est débranché ou ne répond plus</h3>
+                <p>KAM détecte les pertes de liaison série et arrête le nœud en cours. Rétablissez la connexion et relancez KAM ; ne comptez pas sur une reconnexion automatique. Un redémarrage du firmware n'est pas un débranchement : le contrôle d'état périodique peut le remarquer et tenter de réappliquer les réglages de démarrage.</p>
+                <h3>Il vous faut plus d'informations de diagnostic</h3>
+                <p>Arrêtez le processus en cours, puis relancez-le avec la journalisation de débogage pour plus de détails. Même des journaux de démarrage ordinaires peuvent contenir des clés de canal, et les journaux contiennent parfois des données de messages : masquez les clés et le contenu personnel avant de les partager.</p>
+                <pre><code class="language-bash">DEBUG=1 ./kam -config kam.local.yml</code></pre>
+                <p>Transmettez le texte de l'erreur, le système d'exploitation, la carte radio, le rôle et la version du firmware, et les étapes qui reproduisent le problème. Retirez les clés de canal privées et le contenu personnel des messages.</p>
+            </section>
+
+            <section id="reference">
+                <h2>Glossaire et sources</h2>
+                <table>
+                    <thead><tr><th>Terme</th><th>Ce que ça veut dire, en clair</th></tr></thead>
+                    <tbody>
+                        <tr><td>Annonce</td><td>Un message signé par lequel un appareil se présente, pas une publicité.</td></tr>
+                        <tr><td>Canal / texte de groupe</td><td>Une conversation à clé partagée et un message envoyé dedans.</td></tr>
+                        <tr><td>Serveur de salon</td><td>Un appareil qui propose un tableau de messages avec connexion et partage d'historique ; pas un canal. KAM peut en tenir un.</td></tr>
+                        <tr><td>Recevoir / RX ; émettre / TX</td><td>Écouter le trafic radio entrant ; envoyer du trafic radio sortant.</td></tr>
+                        <tr><td>Paquet / trame</td><td>Une unité de données réseau ; un conteneur qui transporte ces données sur une liaison comme KISS.</td></tr>
+                        <tr><td>Firmware / hôte</td><td>Le programme sur la carte radio ; l'ordinateur qui fait tourner KAM.</td></tr>
+                        <tr><td>File</td><td>Une liste d'attente limitée entre deux tâches, comme décoder et écrire sur le disque.</td></tr>
+                        <tr><td>SQLite / YAML</td><td>La base locale de KAM ; le format texte de ses réglages.</td></tr>
+                        <tr><td>Boucle locale / API</td><td>Une adresse réseau qui désigne cet ordinateur ; une interface pour des requêtes de programme à programme.</td></tr>
+                        <tr><td>Starlark</td><td>Le langage de script restreint utilisé pour les répondeurs et les scripts à minuteur de KAM.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Où aller ensuite</h3>
+                <ul>
+                    <li><a href="../FeatureStarlark.html" data-english-only="true">Starlark Automations</a> (en anglais) : installer et gérer les répondeurs aux messages.</li>
+                    <li><a href="../FeatureKissModem.html" data-english-only="true">KISS Modem</a> (en anglais) : réglages radio, diagnostics et limites du modem.</li>
+                    <li><a href="../FeatureRoomServer.html" data-english-only="true">Room Server</a> (en anglais) : monter un tableau de messages où les applis MeshCore peuvent se connecter.</li>
+                    <li><a href="https://docs.meshcore.io/">Documentation MeshCore</a> : contexte et conseils par appareil.</li>
+                </ul>
+                <h3>Sources techniques</h3>
+                <p>Le comportement de KAM décrit ici s'appuie sur l'<a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/main.go">implémentation en ligne de commande</a>, le <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/internal/node/node.go">cycle de vie du nœud</a>, le <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/internal/models/models.go">modèle de configuration</a> et l'<a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/go.mod">exigence de chaîne d'outils Go</a> actuels. Les fichiers source sont de la documentation de référence ; ce ne sont pas des instructions à comprendre avant d'utiliser KAM.</p>
+                <ul>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/DESIGN.md">Conception du système KAM</a> et <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/APP_STRUCTURE.md">structure de l'application</a> : le but, la séparation des tâches, la propriété des données et la philosophie de conception. Les anciennes descriptions d'architecture sont relues à la lumière du code actuel et de l'état des fonctionnalités.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureStarlark.md">État de Starlark</a>, <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKissModem.md">état de KISS</a> et <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureRoomServer.md">exigences du serveur de salon</a> : le comportement implémenté, les réserves sur la vérification matérielle et le travail prévu.</li>
+                    <li><a href="https://github.com/meshcore-dev/MeshCore/blob/07a3ca9e05b0ab23b878200b2c44b04e08131972/README.md">Présentation du projet MeshCore</a>, épinglée au commit <code>07a3ca9</code> (6 juin 2026) : le but du réseau radio et les rôles de firmware, lus dans la documentation amont.</li>
+                    <li><a href="https://github.com/meshcore-dev/MeshCore/blob/448d1b2239859ced5e44047bdc89717122ac626e/docs/kiss_modem_protocol.md">Protocole KISS de MeshCore</a> : le contexte du protocole série ; le <a href="https://github.com/MauriceKremer/kam-suite/blob/main/kam/docs/FeatureKissModem.md">plan KISS de KAM</a> consigne les corrections tirées du code du firmware. Ce qui dépend du matériel demande encore une vérification sur radio réelle.</li>
+                </ul>
+            </section>
+        </article>
+        <footer>Manuel KAM &middot; Guide pour débutants et opérateurs novices &middot; Mis à jour le 21 novembre 2026</footer>
+    </main>
+</body>
+</html>

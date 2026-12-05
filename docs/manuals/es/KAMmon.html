@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Una guía de KAMmon, el monitor web de un nodo KAM: qué muestra, cómo da acceso a la gente y cómo ejecutarlo en modo de demostración o contra un KAM real.">
+    <title>Manual de KAMmon</title>
+    <link href="../manuals.css" rel="stylesheet">
+    <link rel="alternate" hreflang="en" href="../KAMmon.html">
+    <link rel="alternate" hreflang="nl" href="../nl/KAMmon.html">
+    <link rel="alternate" hreflang="de" href="../de/KAMmon.html">
+    <link rel="alternate" hreflang="fr" href="../fr/KAMmon.html">
+    <link rel="alternate" hreflang="es" href="../es/KAMmon.html">
+    <link rel="alternate" hreflang="x-default" href="../KAMmon.html">
+    <script>try{var t=localStorage.getItem("kam-theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+    <script src="../manuals.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <aside>
+        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentación</span></span><div class="manual-lang"><label for="manual-lang">Idioma</label><select id="manual-lang"><option value="../KAMmon.html" lang="en" hreflang="en">English</option><option value="../nl/KAMmon.html" lang="nl" hreflang="nl">Nederlands</option><option value="../de/KAMmon.html" lang="de" hreflang="de">Deutsch</option><option value="../fr/KAMmon.html" lang="fr" hreflang="fr">Français</option><option value="../es/KAMmon.html" lang="es" hreflang="es" selected>Español</option></select></div><button class="theme-toggle" type="button" aria-label="Cambiar al modo oscuro"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+</div>
+        <details class="manual-navigation" open>
+            <summary>Contenido</summary>
+            <details class="navigation-section" open>
+                <summary>En esta página</summary>
+                <nav aria-label="En esta página">
+                    <a href="#overview">Qué es KAMmon</a>
+                    <a href="#principles">Cómo se comporta</a>
+                    <a href="#pages">Qué muestran las páginas</a>
+                    <a href="#demo">Pruébalo en modo de demostración</a>
+                    <a href="#roles">Lectores y administradores</a>
+                    <a href="#installation">Contra un KAM real</a>
+                    <a href="#memory">Qué recuerda KAMmon</a>
+                    <a href="#independence">KAMmon es un cliente</a>
+                    <a href="#limits">Privacidad y límites</a>
+                    <a href="#troubleshooting">Solución de problemas</a>
+                    <a href="#reference">Glosario y fuentes</a>
+                </nav>
+            </details>
+            <details class="navigation-section" open>
+                <summary>Manuales</summary>
+                <nav aria-label="Manuales">
+                    <a href="KAMSuite.html">KAM Suite</a>
+                    <a href="KAM.html">Guía de KAM</a>
+                    <a href="KAMmon.html" aria-current="page">KAMmon</a>
+                    <a href="../Architecture.html" data-english-only="true">Architecture</a>
+                    <a href="../FeatureStarlark.html" data-english-only="true">Starlark Automations</a>
+                    <a href="../FeatureKissModem.html" data-english-only="true">KISS Modem</a>
+                    <a href="../FeatureRoomServer.html" data-english-only="true">Room Server</a>
+                    <a href="../FeatureMonitorApi.html" data-english-only="true">Backend API</a>
+                </nav>
+            <details class="navigation-section" open>
+                <summary>En línea</summary>
+                <nav aria-label="En línea">
+                    <a href="https://mauricekremer.github.io/kam-suite/" target="_blank" rel="noopener">Leer en línea <span aria-hidden="true">&#8599;</span></a>
+                </nav>
+            </details>
+            </details>
+        </details>
+    </aside>
+    <main id="main-content" tabindex="-1">
+        <header>
+            <span>El monitor web</span>
+            <h1>KAMmon</h1>
+            <p>Una consola tranquila para un nodo KAM: qué oye la radio, cuánto se usa el canal y qué hacen los canales, las salas y los scripts.</p>
+            <p><span class="badge badge-green">Monitor en funcionamiento</span><span>Para operadores y principiantes. El modo de demostración, el inicio de sesión y las páginas Resumen, Tráfico, Canales, Salas y Automatizaciones están hechas; las páginas del módem KISS y de Cuentas son marcadores de posición hasta sus entregas.</span></p>
+        </header>
+        <article class="prose">
+            <section id="overview">
+                <h2>Qué es KAMmon</h2>
+                <p>KAMmon es un sitio web que muestra un nodo KAM en marcha. Corre en el mismo equipo que KAM y lee la API REST local de KAM. Por esa API pregunta qué oyó la radio, qué tan ocupado está el canal, quiénes son los clientes de las salas y qué scripts hay instalados. Tú lees las pantallas. Como administrador, también cambias cosas desde ellas.</p>
+                <p><strong>KAM hace el trabajo de radio. KAMmon pone la interfaz web.</strong> KAM arranca, recibe, guarda mensajes y ejecuta scripts sin KAMmon. No registra a KAMmon como cliente, no comprueba si está vivo ni espera a que lea nada. Un KAMmon parado o lento no cambia nada para KAM.</p>
+                <p>Las pantallas están escritas para aficionados y dicen qué significa de verdad cada número: «Clientes recordados» no es «en línea», y «Echo matches» no es «verificado». Cuando KAM lleva un rato sin responder, las páginas lo dicen en vez de enseñar cifras viejas como si fueran actuales.</p>
+                <table>
+                    <thead><tr><th>Capacidad</th><th>Estado actual</th></tr></thead>
+                    <tbody>
+                        <tr><td>Modo de demostración con un KAM falso, sin necesidad de radio</td><td>Implementado; arráncalo con <code>go run ./cmd/kammon -demo</code></td></tr>
+                        <tr><td>Inicio de sesión web con dos roles, sesiones y una espera tras varios intentos fallidos</td><td>Implementado; las contraseñas están en <code>kammon.yml</code></td></tr>
+                        <tr><td>Las páginas Resumen, Tráfico y Canales</td><td>Implementado; cualquier rol con sesión iniciada puede leerlas</td></tr>
+                        <tr><td>Las páginas Salas y Automatizaciones, con herramientas que cambian cosas</td><td>Implementado para administradores; al resto de roles se les rechaza</td></tr>
+                        <tr><td>Las páginas del módem KISS y de Cuentas</td><td>Marcadores de posición hasta sus entregas planeadas; la página del módem KISS espera a sus herramientas y la de Cuentas, a la función de cuentas de usuario web</td></tr>
+                    </tbody>
+                </table>
+                <p>KAMmon no es un archivo de mensajes, ni una aplicación de chat, ni una segunda copia de KAM. No tiene base de datos: su historial vive en memoria y vuelve a empezar tras un reinicio. Escribir en <code>kam.yml</code>, la radio, los canales y la base de datos siguen siendo tarea de KAM.</p>
+                <p>KAMmon es la pantalla de la suite KAM. La herramienta de instalación y actualización de la suite, <a href="KAMSuite.html">kamstack</a>, pone KAM y KAMmon juntos en una Raspberry Pi y mantiene sus versiones emparejadas.</p>
+            </section>
+
+            <section id="principles">
+                <h2>Cómo se comporta</h2>
+                <h3>Tranquilo y denso</h3>
+                <p>La interfaz es una consola tranquila en gris carbón. Texto pequeño, sin tarjetas ni adornos: unas líneas de un píxel separan las zonas, y la jerarquía sale del tamaño de letra y del espaciado. Los títulos usan una tipografía ancha y se quedan cortos. El modo oscuro es el predeterminado; un botón cambia al claro, y la primera visita sigue la preferencia del propio equipo.</p>
+                <h3>Etiquetas honestas</h3>
+                <p>Cada pantalla dice qué significa un número. <strong>Clientes recordados</strong> cuenta los clientes de sala que KAM todavía conoce, incluidos los que se han callado; no es «en línea». <strong>Última escucha</strong> es la última petición que este nodo recibió de un cliente, no la prueba de que esté escuchando ahora. <strong>Tiempo de antena estimado</strong> sale de una fórmula, no de la radio. <strong>Echo matches</strong> significa que el módem devolvió el valor que se le envió; puede que el chip de radio lo haya rechazado igualmente. Una leyenda de puntos explica los estados de actividad allí donde aparecen.</p>
+                <h3>Primero leer, después cambiar</h3>
+                <p>Cada página funciona como vista de solo lectura para un lector con sesión iniciada. Los controles que cambian algo aparecen solo para administradores, y el servidor rechaza esas rutas al resto de roles en vez de limitarse a esconder los botones. Todo lo que toca la radio pasa por un diálogo de vista previa que muestra los comandos exactos antes de enviarlos, con Cancelar y Aplicar; el texto de la vista previa viene de KAM, porque KAM es dueño del protocolo.</p>
+                <h3>Simple a propósito</h3>
+                <p>KAMmon es un programa en Go, un fichero de ajustes y una hoja de estilos. Las páginas se generan en el servidor; un script pequeño incluido en el proyecto refresca partes de una página cada dos segundos. Las gráficas se dibujan en el servidor como SVG. No hay base de datos, ni paso de compilación del frontend, ni nada cargado desde una CDN.</p>
+            </section>
+
+            <section id="pages">
+                <h2>Qué muestran las páginas</h2>
+                <table>
+                    <thead><tr><th>Página</th><th>Quién puede leerla</th><th>Qué muestra</th></tr></thead>
+                    <tbody>
+                        <tr><td>Resumen</td><td>Cualquier rol con sesión iniciada</td><td>Una tira de métricas (paquetes, tiempo de antena, salas, salud de la automatización), una gráfica de uso del canal con zonas de salud y una línea de freno, la mezcla de paquetes y, en una columna lateral, los paquetes, salas y scripts recientes.</td></tr>
+                        <tr><td>Tráfico</td><td>Cualquier rol con sesión iniciada</td><td>Una tabla filtrable del anillo de eventos: tipo de paquete, hora, canal y ruta, con una línea de detalle por fila. El texto aparece solo si tu rol puede leer ese canal. La tabla se puede exportar a CSV.</td></tr>
+                        <tr><td>Canales</td><td>Cualquier rol con sesión iniciada</td><td>Los canales configurados con los nombres de sus claves, si KAM puede descifrarlos, cuántos mensajes tienen y las estimaciones de tiempo de antena.</td></tr>
+                        <tr><td>Salas</td><td>Administradores</td><td>Cada servidor de sala con sus clientes recordados, roles de protocolo, estados de actividad y horas de última escucha; roles de solo lectura y el control para quitar un cliente.</td></tr>
+                        <tr><td>Automatizaciones</td><td>Administradores</td><td>Los scripts de Starlark instalados con su estado, un editor que protege el texto sin guardar, validar, habilitar, recuperar y borrar, y una prueba en seco.</td></tr>
+                        <tr><td>Cuentas</td><td>Administradores</td><td>Un marcador de posición hasta que llegue la función de cuentas de usuario web; hoy los usuarios web se listan en <code>kammon.yml</code>.</td></tr>
+                        <tr><td>Módem KISS</td><td>Administradores</td><td>Un marcador de posición para la entrega del módem: lecturas planeadas, formulario de ajustes de radio, vista previa de comandos y registro de comandos.</td></tr>
+                    </tbody>
+                </table>
+                <div class="info-box info-box-blue"><p><strong>El inicio de sesión va aparte de la radio.</strong> Un inicio de sesión web es una cuenta de KAMmon. El acceso de un cliente de sala, una clave de canal y un script son cosas de KAM. Un rol web nunca cambia un rol de radio.</p></div>
+                <p>La barra lateral mantiene un bloque pequeño del nodo: el nombre del nodo, el estado del enlace, un resumen de la radio y el tiempo en marcha. Los administradores ven además estadísticas del servidor: la memoria y el tiempo de ejecución del equipo donde corre KAMmon, no los de KAM.</p>
+            </section>
+
+            <section id="demo">
+                <h2>Pruébalo en modo de demostración</h2>
+                <p>El modo de demostración arranca un KAM falso con tráfico generado, así que no hace falta radio. Necesitas Go 1.25 o posterior:</p>
+                <pre><code class="language-bash">go run ./cmd/kammon -demo</code></pre>
+                <p>Abre <code>http://127.0.0.1:8080</code> en un navegador. Para la demostración hay dos cuentas: <code>admin</code> / <code>admin</code> es administrador, y <code>viewer</code> / <code>viewer</code> solo puede mirar. Si el puerto ya está ocupado, el servidor se detiene con un error de dirección en uso; detén antes el otro proceso o pasa otra dirección. Todas las páginas se responden con datos generados, así que ningún mensaje que veas viene de una radio.</p>
+                <p>Detén la demostración con <code>Ctrl-C</code>. Si pierdes la pista de una demostración que lanzaste en segundo plano, el script <code>scripts/kill-kammon.sh</code> del repositorio la detiene.</p>
+            </section>
+
+            <section id="roles">
+                <h2>Lectores y administradores</h2>
+                <p>Los usuarios se escriben en el fichero de ajustes, cada uno con un rol. <strong>Viewer</strong> significa que las páginas responden como vistas de solo lectura: cuentas, tiempo de antena, tipos de paquete, horas de actividad, claves y estado de la radio. <strong>Admin</strong> significa todas las páginas y todo lo que ve un lector: el texto de los mensajes de canal, las publicaciones de las salas, las etiquetas de los clientes y todos los controles.</p>
+                <ul>
+                    <li>El rol pertenece al usuario, y el poder de administrador no necesita nada más. KAMmon no añade reglas de transporte propias: un administrador inicia sesión desde cualquier dirección y conserva ese poder.</li>
+                    <li>Un lector solo ve los canales que KAM marca como <em>visibles</em>; el resto quedan ocultos del todo y sus paquetes aparecen como <q>Canal desconocido</q>, igual que los mensajes que KAM no puede descifrar. Eliges esto por canal en el <code>kam.yml</code> de KAM con <code>admin_only: true</code> o <code>false</code>; si lo omites, los canales con clave secreta son solo para administradores y los <code>#public</code> y los derivados del nombre no. Los administradores ven todos los canales.</li>
+                    <li>El servidor decide. Cada ruta sabe qué rol exige, y la petición de un lector a una página de administrador se rechaza con una respuesta de «solo administradores», no con un control escondido.</li>
+                    <li>Los roles del protocolo de sala son de solo lectura. Quitar un cliente de sala borra su sesión; ese cliente desaparece solo cuando KAM lo confirma. Un cliente quitado puede volver a entrar con las reglas de la propia sala, porque sus credenciales nunca se borraron.</li>
+                    <li>Los inicios de sesión fallidos repetidos desde una misma dirección se frenan; las sesiones caducan tras un tiempo de inactividad y viven solo en memoria, así que un reinicio deja fuera a todo el mundo.</li>
+                </ul>
+            </section>
+
+            <section id="installation">
+                <h2>Contra un KAM real</h2>
+                <p>Los comandos de abajo dan por hecho macOS o Linux y que el terminal está en la carpeta del proyecto KAMmon. En una Raspberry Pi no instales las piezas a mano: <a href="KAMSuite.html#install">kamstack</a> instala KAM y KAMmon juntos, escribe las unidades de systemd y actualiza los dos desde una sola versión. Los pasos manuales de abajo siguen siendo la forma de ejecutar KAMmon por su cuenta.</p>
+                <h3>1. Prepara tu propio fichero de ajustes</h3>
+                <p>Copia una vez la configuración que viene, antes de editarla. Si <code>kammon.local.yml</code> ya existe, conserva ese fichero en vez de pisar tus ajustes.</p>
+                <pre><code class="language-bash">cp kammon.yml kammon.local.yml</code></pre>
+                <p>Abre <code>kammon.local.yml</code> en un editor de texto y revisa estos valores en vez de aceptar el ejemplo tal cual:</p>
+                <table>
+                    <thead><tr><th>Ajuste</th><th>Qué significa y qué hacer</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>users</code></td><td>Las cuentas web. Elige contraseñas de verdad; el <code>change-me</code> del ejemplo no es una contraseña que nadie deba conservar. Las contraseñas están en texto plano en el fichero, como las claves de canal de KAM en <code>kam.yml</code>.</td></tr>
+                        <tr><td><code>listen</code></td><td>La dirección que sirve KAMmon, <code>:8080</code> por defecto. Dos puntos al principio significan todas las interfaces de red; ciérralo a <code>127.0.0.1:8080</code> si solo este equipo debe llegar al sitio.</td></tr>
+                        <tr><td><code>kam_monitor_url</code></td><td>Dónde escucha la API de KAM, <code>http://127.0.0.1:8766</code> por defecto. KAM y KAMmon suelen compartir una máquina, así que la dirección de loopback es la correcta.</td></tr>
+                                                <tr><td><code>poll</code></td><td>Con qué frecuencia pide KAMmon cada tipo de dato a KAM, el tiempo máximo de cada lectura y cuánto esperar tras una respuesta 404 antes de volver a preguntar. Omite una línea para conservar su valor por defecto.</td></tr>
+                        <tr><td><code>freshness</code></td><td>Cuándo una lectura deja de contar como reciente: <code>stale_after</code> añade una nota de «tarda en responder» y <code>down_after</code> marca KAM como caído.</td></tr>
+                        <tr><td><code>session_idle_hours</code></td><td>Cuánto tiempo sigue con la sesión iniciada un navegador sin actividad.</td></tr>
+                    </tbody>
+                </table>
+                <h3>2. Arranca KAM primero</h3>
+                <p>KAMmon lee de KAM; no puede recibir solo. Arranca KAM como siempre (su escucha de la API viene activada por defecto en el puerto 8766) y déjalo en marcha. Si arrancas KAMmon primero, muestra un aviso de caída hasta que KAM responda.</p>
+                <h3>3. Arranca KAMmon</h3>
+                <pre><code class="language-bash">go run ./cmd/kammon -config kammon.local.yml</code></pre>
+                <p>Inicia sesión con uno de los usuarios que escribiste en el fichero de ajustes. El sitio es un monitor real: nada de lo que muestra viene del generador de la demostración, y un control aparece solo después de que la función correspondiente de KAM haya respondido una vez. Una página que el KAM en marcha no sirve muestra una línea atenuada, «Necesita un KAM más reciente», en vez de cifras vacías.</p>
+                <div class="info-box info-box-amber"><p><strong>Servir más allá de tu LAN es una decisión que tomas tú, con cuidado.</strong> El sitio comprueba inicios de sesión y sesiones, pero el transporte es cosa del operador: pon HTTPS en marcha primero (KAMmon puede servir <code>tls_cert</code>/<code>tls_key</code> por sí mismo, o correr detrás de un proxy inverso) antes de exponer nada a internet.</p></div>
+            </section>
+
+            <section id="memory">
+                <h2>Qué recuerda KAMmon</h2>
+                <p>KAMmon no guarda ninguna base de datos. Las gráficas, el historial y las tablas de salas se arman en memoria con límites duros: un anillo de eventos acotado y cubos de sala por minuto, más o menos un día como máximo. El historial se etiqueta donde es más corto («El historial empieza en 14:03»), porque una gráfica que arranca a mitad de hora no debe fingir otra cosa.</p>
+                <p>Un reinicio, o un periodo en el que KAM estuvo caído, deja huecos. KAMmon rellena lo que puede desde el propio anillo de eventos de KAM y dibuja marcas donde empieza su historial o donde faltan datos. Las cifras de la pantalla son una lectura de lo que ha visto este nodo: KAM solo oye lo que llega a su antena.</p>
+                <div class="info-box info-box-amber"><p><strong>Una instantánea puede llegar lenta o no llegar.</strong> Cuando KAM deja de responder dentro de los límites de frescura, todas las páginas muestran una barra con regla —«tarda en responder» y luego «caído»— y mantienen las últimas cifras a la vista mientras marcan la hora a la que se tomaron.</p></div>
+            </section>
+
+            <section id="independence">
+                <h2>KAMmon es un cliente</h2>
+                <p>KAM sirve una API REST local y no sabe que KAMmon existe. Nada en KAM guarda estado para KAMmon, se suscribe a él ni lo espera: la API mantiene lleno su anillo de eventos haya o no quien lo lea, y los eventos más viejos se sustituyen primero. KAMmon es un lector con permiso para enviar algunos cambios, y guarda lo que aprende en su propia memoria.</p>
+                <p>Esta separación va en los dos sentidos. Puedes parar KAMmon durante horas y KAM sigue recibiendo, guardando y ejecutando scripts. Puedes ejecutar otro cliente contra la misma API: el <a href="../FeatureMonitorApi.html" data-english-only="true">manual de la API de backend</a> (en inglés) describe qué puede pedir un cliente. Y KAMmon no guarda en disco ningún dato de KAM: un reinicio cuesta las sesiones y el historial en memoria, y después se reconstruye desde KAM.</p>
+            </section>
+
+            <section id="limits">
+                <h2>Privacidad y límites</h2>
+                <ul>
+                    <li><strong>Las contraseñas están en texto plano.</strong> Los usuarios web, como las claves de canal y las contraseñas de sala, viven en ficheros de ajustes legibles. Protege la máquina y los ficheros; el formato no esconde nada.</li>
+                    <li><strong>Un administrador lo es desde cualquier sitio.</strong> El rol web viaja con el usuario y no añade condiciones de red. Inicia sesión como administrador solo desde un equipo y una red en los que confíes.</li>
+                    <li><strong>La propia API de KAM no tiene autenticación.</strong> Escucha en loopback, y cualquier programa local puede leer o cambiar lo que sirve. El inicio de sesión de KAMmon protege sus propias pantallas, no a KAM.</li>
+                    <li><strong>A los lectores se les filtra en el servidor, no en KAM.</strong> KAM devuelve los datos completos a KAMmon; la lista de permitidos decide qué ve cada navegador, así que un lector no puede leer texto restringido editando la página.</li>
+                    <li><strong>El texto de radio es entrada sin verificar.</strong> Los cuerpos de los mensajes y los emisores vienen del aire; el sitio los escapa al renderizar y nunca se fía de ellos como estructura.</li>
+                    <li><strong>La consola enseña un solo salto.</strong> En las listas de tráfico no se muestra la potencia de señal: describe el salto en el que se tomó la medida, normalmente un repetidor cercano, no el enlace del emisor original.</li>
+                    <li><strong>El historial es corto a propósito.</strong> El historial en memoria termina con el proceso. Para un registro duradero, usa la base de datos SQLite de KAM; para un tablón que se pueda compartir, la herramienta son <a href="../FeatureRoomServer.html" data-english-only="true">los servidores de sala de KAM</a> (en inglés).</li>
+                </ul>
+            </section>
+
+            <section id="troubleshooting">
+                <h2>Solución de problemas</h2>
+                <h3>Las páginas dicen que KAM está caído o tarda en responder</h3>
+                <p>Comprueba que el proceso de KAM corre y que <code>kam_monitor_url</code> apunta a él. Un KAMmon nuevo puede pedir más de lo que ofrece un KAM antiguo: la dirección que consulta responde entonces 404, el sondeador pausa esa lectura por <code>not_served</code> y las páginas dicen «Necesita un KAM más reciente». Actualiza KAM para tener esas páginas.</p>
+                <h3>El inicio de sesión falla</h3>
+                <p>Confirma el usuario y la contraseña contra el fichero de ajustes con el que arrancaste KAMmon, y que la línea del rol esté intacta. Los fallos repetidos desde una misma dirección se frenan a propósito; espera un momento y vuelve a intentarlo. Un reinicio de KAMmon deja fuera a todo el mundo, porque las sesiones viven solo en memoria.</p>
+                <h3>Falta el texto de un canal en la página de Tráfico</h3>
+                <p>Un lector ve un canal, sus mensajes y los nombres de sus emisores solo cuando KAM lo marca como visible; los administradores ven todos los canales. Si a un lector le falta un canal, revisa el ajuste <code>admin_only</code> de ese canal en <code>kam.yml</code> y que el KAM en marcha descifre de verdad el canal: KAMmon no puede enseñar un texto que KAM no pudo descodificar. Un KAM antiguo que no manda el ajuste no enseña ningún canal a los lectores. La línea antigua <code>viewer_text_channels</code> de <code>kammon.yml</code> se ignora; KAMmon deja un aviso en el registro cuando la encuentra.</p>
+                <h3>Un control no hace nada</h3>
+                <p>Los controles que cambian algo responden en el sitio, y un fallo mantiene tu entrada a la vista. Una respuesta de «Cambiado en otro lugar» significa que otra grabación ocurrió antes: recarga la página para ver la versión actual y vuelve a aplicar tu cambio. Un control que toca la radio enseña antes los comandos exactos en una vista previa; revisa ese diálogo antes de aplicar.</p>
+                <h3>La demostración no arranca</h3>
+                <p>Un error de dirección en uso significa que el puerto está ocupado; detén el otro proceso o elige otra dirección. El modo de demostración no necesita radio ni KAM, pero sí una cadena de herramientas de Go para compilar. Pararlo con <code>Ctrl-C</code> basta; <code>scripts/kill-kammon.sh</code> detiene un proceso en segundo plano que se te haya perdido.</p>
+            </section>
+
+            <section id="reference">
+                <h2>Glosario y fuentes</h2>
+                <table>
+                    <thead><tr><th>Término</th><th>Qué significa en palabras llanas</th></tr></thead>
+                    <tbody>
+                        <tr><td>API de KAM</td><td>La interfaz REST local que KAM sirve en el puerto 8766; la única dirección que lee KAMmon.</td></tr>
+                        <tr><td>Sondeador</td><td>La única parte de KAMmon que pide datos a KAM, con los intervalos fijados en <code>kammon.yml</code>.</td></tr>
+                        <tr><td>Almacén</td><td>La memoria de KAMmon: el anillo de eventos, los cubos por minuto y las últimas instantáneas. Nada de eso está en disco.</td></tr>
+                        <tr><td>Reciente / desfasado / caído</td><td>Las tres edades de una instantánea: respondió hace poco; respondió despacio, así que las páginas dicen «tarda en responder»; no responde, así que las páginas dicen que KAM parece caído.</td></tr>
+                        <tr><td>Viewer / Admin</td><td>Los dos roles web. Un lector (viewer) lee metadatos y el texto de los canales permitidos; un administrador (admin) lo ve todo y puede cambiar cosas.</td></tr>
+                        <tr><td>Visible</td><td>Un ajuste por canal en el <code>kam.yml</code> de KAM: si un lector web puede ver ese canal o no.</td></tr>
+                        <tr><td>Vista previa de comandos</td><td>El diálogo que lista los comandos exactos del módem antes de enviarlos, con Cancelar y Aplicar.</td></tr>
+                        <tr><td>Modo de demostración</td><td>El arranque con <code>-demo</code> que finge un KAM con tráfico generado para probar las pantallas.</td></tr>
+                        <tr><td>Cliente recordado</td><td>Un cliente de sala para el que KAM todavía mantiene una sesión, se le haya oído hace poco o no.</td></tr>
+                        <tr><td>Línea de freno</td><td>La marca del 25 % en la gráfica de tiempo de antena donde la emisión empieza a ir más despacio.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Adónde ir después</h3>
+                <ul>
+                    <li><a href="KAMSuite.html">KAM Suite</a>: instalar KAM y KAMmon juntos en una Raspberry Pi, actualizarlos y volver atrás.</li>
+                    <li><a href="KAM.html">Guía de KAM</a>: el nodo que vigila KAMmon, desde el primer contacto de radio hasta el uso diario.</li>
+                    <li><a href="../FeatureMonitorApi.html" data-english-only="true">Backend API</a> (en inglés): qué le puede pedir a KAM un KAMmon (o cualquier cliente local) y cómo.</li>
+                    <li><a href="../FeatureStarlark.html" data-english-only="true">Starlark Automations</a> (en inglés): los scripts que edita y prueba la página de Automatizaciones.</li>
+                </ul>
+                <h3>Fuentes técnicas</h3>
+                <p>Esta guía sigue el software KAMmon en marcha. El repositorio del proyecto guarda los documentos detallados que hay detrás:</p>
+                <ul>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite">repositorio de KAMmon</a>: «Try it» y «Run against a real KAM» están en el README.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kammon/docs/DESIGN.md">diseño de KAMmon</a>: principios, sistema visual, comportamiento y la lista de etiquetas en palabras llanas.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/docs/kam-api/FeatureKamApi.md">contrato de la API de KAM</a>: los endpoints contra los que está construida esta versión de KAMmon.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kammon/docs/PLAN.md">plan de construcción</a>: qué está hecho y qué entregas siguen abiertas.</li>
+                </ul>
+            </section>
+        </article>
+        <footer>Manual de KAMmon &middot; Guía del monitor web &middot; Actualizado el 29 de noviembre de 2026</footer>
+    </main>
+</body>
+</html>

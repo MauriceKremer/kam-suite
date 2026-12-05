@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="De KAM Suite op een Raspberry Pi installeren, draaien en bijwerken: KAM voor de radio, KAMmon voor de schermen en kamstack voor installatie, updates en terugdraaien.">
+    <title>KAM Suite-handleiding</title>
+    <link href="../manuals.css" rel="stylesheet">
+    <link rel="alternate" hreflang="en" href="../KAMSuite.html">
+    <link rel="alternate" hreflang="nl" href="../nl/KAMSuite.html">
+    <link rel="alternate" hreflang="de" href="../de/KAMSuite.html">
+    <link rel="alternate" hreflang="fr" href="../fr/KAMSuite.html">
+    <link rel="alternate" hreflang="es" href="../es/KAMSuite.html">
+    <link rel="alternate" hreflang="x-default" href="../KAMSuite.html">
+    <script>try{var t=localStorage.getItem("kam-theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+    <script src="../manuals.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Naar de inhoud</a>
+    <aside>
+        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentatie</span></span><div class="manual-lang"><label for="manual-lang">Taal</label><select id="manual-lang"><option value="../KAMSuite.html" lang="en" hreflang="en">English</option><option value="../nl/KAMSuite.html" lang="nl" hreflang="nl" selected>Nederlands</option><option value="../de/KAMSuite.html" lang="de" hreflang="de">Deutsch</option><option value="../fr/KAMSuite.html" lang="fr" hreflang="fr">Français</option><option value="../es/KAMSuite.html" lang="es" hreflang="es">Español</option></select></div><button class="theme-toggle" type="button" aria-label="Naar de donkere modus"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+</div>
+        <details class="manual-navigation" open>
+            <summary>Inhoud</summary>
+            <details class="navigation-section" open>
+                <summary>Op deze pagina</summary>
+                <nav aria-label="Op deze pagina">
+                    <a href="#overview">Wat de suite is</a>
+                    <a href="#parts">De drie onderdelen</a>
+                    <a href="#requirements">Wat je nodig hebt</a>
+                    <a href="#install">Installeren op een Pi</a>
+                    <a href="#first-run">De eerste keer starten</a>
+                    <a href="#everyday">Dagelijkse opdrachten</a>
+                    <a href="#update">Bijwerken en terugdraaien</a>
+                    <a href="#layout">Waar alles staat</a>
+                    <a href="#security">Beveiliging en TLS</a>
+                    <a href="#troubleshooting">Problemen oplossen</a>
+                    <a href="#reference">Begrippen en bronnen</a>
+                </nav>
+            </details>
+            <details class="navigation-section" open>
+                <summary>Handleidingen</summary>
+                <nav aria-label="Handleidingen">
+                    <a href="KAMSuite.html" aria-current="page">KAM Suite</a>
+                    <a href="KAM.html">KAM-handleiding</a>
+                    <a href="KAMmon.html">KAMmon</a>
+                    <a href="../Architecture.html" data-english-only="true">Architecture</a>
+                    <a href="../FeatureStarlark.html" data-english-only="true">Starlark Automations</a>
+                    <a href="../FeatureKissModem.html" data-english-only="true">KISS Modem</a>
+                    <a href="../FeatureRoomServer.html" data-english-only="true">Room Server</a>
+                    <a href="../FeatureMonitorApi.html" data-english-only="true">Backend API</a>
+                </nav>
+            <details class="navigation-section" open>
+                <summary>Online</summary>
+                <nav aria-label="Online">
+                    <a href="https://mauricekremer.github.io/kam-suite/" target="_blank" rel="noopener">Online lezen <span aria-hidden="true">&#8599;</span></a>
+                </nav>
+            </details>
+            </details>
+        </details>
+    </aside>
+    <main id="main-content" tabindex="-1">
+        <header>
+            <span>De vaste combinatie</span>
+            <h1>KAM Suite</h1>
+            <p>Drie Go-programma's voor één MeshCore-knooppunt: KAM doet het radiowerk, KAMmon laat het in de browser zien, en kamstack zet het stel op en houdt het bij.</p>
+            <p><span class="badge badge-green">Geïmplementeerd</span><span>Installeren, instellen, status, logs, doctor, bijwerken en terugdraaien zijn er. Status gecontroleerd op 29 november 2026.</span></p>
+        </header>
+        <article class="prose">
+            <section id="overview">
+                <h2>Wat de suite is</h2>
+                <p>De KAM Suite is een stel van drie kleine programma's die samen uit één repository worden uitgebracht. Een MeshCore-knooppunt moet drie dingen doen: naar de radio luisteren, laten zien wat er binnenkomt en de installatie bij de tijd houden. Elk programma doet er één, en geen van de drie heeft de andere twee nodig om zijn eigen werk te blijven doen.</p>
+                <table>
+                    <thead><tr><th>Programma</th><th>Wat het doet</th><th>Waar het draait</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>kam</strong></td><td>Verbindt de MeshCore KISS-radio, decodeert pakketten, bewaart ze in SQLite, host kamerservers, draait Starlark-automatisering en serveert een lokale REST-API.</td><td>Op het knooppunt, naast de radio.</td></tr>
+                        <tr><td><strong>kammon</strong></td><td>Een webmonitor die KAM's REST-API leest en verkeer, kanalen, adverts, kamers, scripts en een auditspoor toont. De geschiedenis staat alleen in het geheugen.</td><td>Op het knooppunt, of op een ander LAN-apparaat dat KAM's API kan bereiken.</td></tr>
+                        <tr><td><strong>kamstack</strong></td><td>Installeert het stel, schrijft de systemd-units, zoekt de radio op, meldt de gezondheid en werkt beide binaries bij met een back-up en terugdraaien.</td><td>Op een Raspberry Pi (of een andere Linux-machine met systemd).</td></tr>
+                    </tbody>
+                </table>
+                <p>De drie komen samen uit als één release met één tag. Die tag wijst de exacte bron van KAM en KAMmon aan, dus het stel kan niet uit elkaar lopen: er is geen apart versienummer om vast te zetten.</p>
+                <div class="info-box info-box-blue"><p><strong>KAM is open voor elke client. KAMmon is er één van.</strong> KAM weet niet dat KAMmon bestaat: het bewaart geen status voor KAMmon, wacht er niet op en is er niet van afhankelijk. KAMmon leest de API en houdt zijn eigen korte geheugen bij. Alleen <code>kamstack</code> ziet de twee als één geheel.</p></div>
+            </section>
+
+            <section id="parts">
+                <h2>De drie onderdelen</h2>
+                <h3>KAM: het knooppunt</h3>
+                <p>KAM beheert de radio en het archief. Het opent de seriële poort, ontvangt KISS-frames, decodeert wat het kan en schrijft berichten en kamerstatus naar een lokale SQLite-database. Ook draait het de kamerservers, de Starlark-scripts en de REST-API waar andere lokale programma's bij kunnen. KAM werkt zonder KAMmon en zonder <code>kamstack</code>; dit is het deel dat moet blijven draaien.</p>
+                <p>Lees de <a href="KAM.html">KAM-handleiding</a> voor de weg van radio naar opgeslagen bericht, en <a href="../Architecture.html" data-english-only="true">Architecture</a> voor de interne stromen. Die referentiepagina is in het Engels, net als de vier andere naslagwerken.</p>
+                <h3>KAMmon: de schermen</h3>
+                <p>KAMmon is de browserkant. Het pollt KAM's API, houdt een begrensde geschiedenis in het geheugen en bouwt de pagina's die ingelogde meekijkers en beheerders zien. Er is geen database, en die webserver is het enige wat het draait. Stop je KAMmon, dan blijft KAM ontvangen; stop je KAM, dan zet KAMmon zijn cijfers op verouderd of op down.</p>
+                <p>Lees de <a href="KAMmon.html">KAMmon-handleiding</a> voor de pagina's, de rollen en de demomodus.</p>
+                <h3>kamstack: installeren en bijwerken</h3>
+                <p><code>kamstack</code> is een opdrachtregelprogramma, geen daemon. Het maakt de gebruiker en de mappen aan, schrijft <code>kam.yml</code> en <code>kammon.yml</code>, genereert de KAMmon-wachtwoorden, installeert de systemd-units, zoekt het by-id-pad van de radio, print een gezondheidsrapport en werkt het stel bij vanuit een releasemanifest. systemd draait de services; <code>kamstack</code> start, stopt en rapporteert ze.</p>
+                <div class="info-box info-box-amber"><p><strong>Het stel bestaat alleen hier.</strong> Alles over KAM en KAMmon samen draaien staat in <code>kamstack</code>. KAM's eigen code en handleidingen noemen KAMmon nooit; deze gedeelde handleidingen zijn de plek waar de suite als geheel wordt beschreven.</p></div>
+            </section>
+
+            <section id="requirements">
+                <h2>Wat je nodig hebt</h2>
+                <ul>
+                    <li>Een Raspberry Pi (of een andere Linux-machine met systemd) met een ondersteunde 64-bits of 32-bits ARM- of x86-64-build. Raspberry Pi OS is het bedoelde doel.</li>
+                    <li>Een MeshCore-compatibele radio aan USB. Je kiest hem bij de eerste start; <code>kamstack</code> schrijft een vast <code>/dev/serial/by-id/...</code>-pad, nooit een hernummerd <code>/dev/ttyUSB*</code>.</li>
+                    <li>Rootrechten voor installeren, instellen en de opdrachten voor de services. De webpagina's en KAM's API hebben geen root nodig.</li>
+                    <li>Een netwerk dat de Pi kan bereiken voor de download, en een browser op hetzelfde LAN (of een tunnel die je vertrouwt) om KAMmon te openen.</li>
+                </ul>
+                <p>Go heb je op de Pi niet nodig: de release bevat kant-en-klare binaries. Je hebt het alleen nodig als je de onderdelen zelf uit de bron bouwt.</p>
+            </section>
+
+            <section id="install">
+                <h2>Installeren op een Pi</h2>
+                <p>Draai het bootstrapscript als root op een verse machine. Het kiest de juiste architectuur, controleert de SHA-256 van de download, installeert <code>kamstack</code>, draait <code>kamstack setup</code> en installeert daarna de bijpassende <code>kam</code> en <code>kammon</code> uit dezelfde release.</p>
+                <pre><code class="language-bash">curl -fsSL https://github.com/MauriceKremer/kam-suite/releases/latest/download/install.sh | sudo sh</code></pre>
+                <p>Het script vraagt de naam van het knooppunt en print de twee gegenereerde KAMmon-wachtwoorden <strong>één keer</strong>. Schrijf ze op voordat de terminal verder scrolt.</p>
+                <table>
+                    <thead><tr><th>Stap</th><th>Wat er gebeurt</th></tr></thead>
+                    <tbody>
+                        <tr><td>Download</td><td>Het script kiest <code>kamstack_linux_amd64</code>, <code>arm64</code> of <code>armv7</code> en controleert die tegen de <code>SHA256SUMS</code> van de release.</td></tr>
+                        <tr><td><code>kamstack setup</code></td><td>Maakt de gebruiker <code>kamstack</code> en de mappen voor de installatie, de configuratie en de data; schrijft <code>kam.yml</code> en <code>kammon.yml</code>; genereert webwachtwoorden; schrijft de twee systemd-units en start ze.</td></tr>
+                        <tr><td><code>kamstack update</code></td><td>Leest het releasemanifest, installeert de bijpassende <code>kam</code> en <code>kammon</code> en draait daarna de gezondheidscontrole.</td></tr>
+                    </tbody>
+                </table>
+                <p>Bij het instellen kun je een paar opties meegeven:</p>
+                <pre><code class="language-bash">sudo kamstack setup --node-name my-node --port /dev/ttyUSB0 --yes</code></pre>
+                <p><code>--node-name</code> valt terug op de hostnaam. <code>--port</code> valt terug op <code>/dev/ttyUSB0</code>; vervang dat na het instellen met <code>kamstack usb</code>. Met <code>--yes</code> accepteer je de standaardwaarden zonder dat er iets gevraagd wordt.</p>
+                <h3>Zelf installeren</h3>
+                <p>Bouw je zelf, dan bouw je <code>kamstack</code> in de hoofdmap van de repository, installeer je het in <code>/opt/kamstack/bin</code> en laat je de rest aan het programma over:</p>
+                <pre><code class="language-bash">go build -o kamstack ./kamstack
+sudo install -d -m 0755 /opt/kamstack/bin
+sudo install -m 0755 kamstack /opt/kamstack/bin/kamstack
+sudo kamstack setup
+sudo kamstack update</code></pre>
+                <p>Instellen weigert te draaien als <code>kam.yml</code> of <code>kammon.yml</code> al bestaat. Zet het oude bestand opzij of pas het aan in plaats van het te verwijderen.</p>
+            </section>
+
+            <section id="first-run">
+                <h2>De eerste keer starten</h2>
+                <p>Met de radio aangesloten laat je <code>kamstack</code> hem zoeken en het vaste pad in KAM's configuratie schrijven:</p>
+                <pre><code class="language-bash">sudo kamstack usb</code></pre>
+                <p>Vraag daarna een gezondheidsrapport op. Dat is het eerste dat je leest als er iets mis is, en het is wat je bij een bugreport meestuurt:</p>
+                <pre><code class="language-bash">sudo kamstack doctor</code></pre>
+                <p>Het rapport gaat over de versies, de paden, de twee configuratiebestanden, het seriële apparaat en de modemlink, de systemd-units, KAM's API, KAMmon's pagina's, de vrije schijfruimte en de laatste regels uit het journal.</p>
+                <p>Open <code>http://&lt;pi-address&gt;:8080</code> en log in met een van de gegenereerde gebruikers. KAM's eigen API blijft op <code>127.0.0.1:8766</code>; standaard is KAMmon het enige dat je vanaf het LAN hoort te bereiken.</p>
+            </section>
+
+            <section id="everyday">
+                <h2>Dagelijkse opdrachten</h2>
+                <table>
+                    <thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>sudo kamstack status</code></td><td>Toont de status van beide units, KAM's API, KAMmon's pagina en de modemlink op één scherm.</td></tr>
+                        <tr><td><code>sudo kamstack start</code></td><td>Start beide services.</td></tr>
+                        <tr><td><code>sudo kamstack stop</code></td><td>Stopt beide services.</td></tr>
+                        <tr><td><code>sudo kamstack restart</code></td><td>Herstart beide services na een wijziging in de configuratie.</td></tr>
+                        <tr><td><code>sudo kamstack logs -f</code></td><td>Volgt het journal van beide units via <code>journalctl</code>. Met <code>-n N</code> bepaal je hoeveel regels je te zien krijgt.</td></tr>
+                        <tr><td><code>sudo kamstack usb</code></td><td>Toont de seriële apparaten, laat je de radio kiezen en schrijft het by-id-pad in <code>kam.yml</code>.</td></tr>
+                        <tr><td><code>sudo kamstack doctor</code></td><td>Print het gezondheidsrapport voor een bugreport.</td></tr>
+                        <tr><td><code>kamstack version</code></td><td>Print de versie van <code>kamstack</code> en de versies van het geïnstalleerde stel.</td></tr>
+                    </tbody>
+                </table>
+                <p><code>kamstack</code> bewaakt nooit een proces en verzamelt of roteert nooit logs. systemd draait de services; <code>journalctl</code> bewaart de geschiedenis, en die lees je met <code>journalctl</code> of met <code>kamstack logs</code>.</p>
+            </section>
+
+            <section id="update">
+                <h2>Bijwerken en terugdraaien</h2>
+                <p>Eerst kijken wat er is, dan pas toepassen:</p>
+                <pre><code class="language-bash">sudo kamstack update --check
+sudo kamstack update</code></pre>
+                <p><code>--check</code> print de geïnstalleerde en de beschikbare versie en sluit af met <code>0</code> als je bij bent of <code>2</code> als er een update klaarstaat, zodat een script of een timer het resultaat kan gebruiken.</p>
+                <p>Een update haalt het manifest en beide archieven op, controleert elke SHA-256, stopt beide units, maakt een back-up van de database en de kamersleutels, wisselt de binaries om, start het stel en controleert tien seconden lang KAM's <code>/v1/status</code> en KAMmon's pagina.</p>
+                <ul>
+                    <li>De back-up gaat naar <code>/var/lib/kamstack/backups/</code> en bewaart de drie nieuwste.</li>
+                    <li>De vorige binaries blijven staan als <code>kam.prev</code> en <code>kammon.prev</code>.</li>
+                    <li>Mislukt de gezondheidscontrole, dan gaan de vorige binaries terug en worden ze opnieuw gestart.</li>
+                    <li>Een update raakt <code>/etc/kamstack/*</code> en de inhoud van de database nooit aan, en verwijdert <code>kam.db</code> nooit.</li>
+                </ul>
+                <h3>Zelf terugdraaien</h3>
+                <p>Na een geslaagde update kun je bewust terug naar de vorige binaries:</p>
+                <pre><code class="language-bash">sudo systemctl stop kamstack-kam kamstack-kammon
+sudo mv /opt/kamstack/bin/kam.prev /opt/kamstack/bin/kam
+sudo mv /opt/kamstack/bin/kammon.prev /opt/kamstack/bin/kammon
+sudo systemctl start kamstack-kam kamstack-kammon</code></pre>
+                <p>De back-up van de database blijft in <code>/var/lib/kamstack/backups/</code>. Zet hem alleen terug als de nieuwe versie het schema heeft gewijzigd en de oude binary de database niet kan lezen. Verwijder <code>kam.db</code> niet om een probleem op te lossen; zet een back-up terug of begin bewust met een lege datamap.</p>
+            </section>
+
+            <section id="layout">
+                <h2>Waar alles staat</h2>
+                <table>
+                    <thead><tr><th>Pad</th><th>Wat</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>/opt/kamstack/bin</code></td><td><code>kam</code>, <code>kammon</code>, <code>kamstack</code> en de <code>.prev</code>-kopieën.</td></tr>
+                        <tr><td><code>/etc/kamstack/kam.yml</code></td><td>KAM's configuratie: naam van het knooppunt, radiopoort, kanalen en kamers.</td></tr>
+                        <tr><td><code>/etc/kamstack/kammon.yml</code></td><td>KAMmon's configuratie: webgebruikers, wachtwoorden, luisteradres en pollintervallen.</td></tr>
+                        <tr><td><code>/var/lib/kamstack/kam.db</code></td><td>KAM's SQLite-database, met de WAL-bestanden erbij.</td></tr>
+                        <tr><td><code>/var/lib/kamstack/rooms/</code></td><td>Sleutels van kameridentiteiten. Maak hier samen met de database een back-up van.</td></tr>
+                        <tr><td><code>/var/lib/kamstack/backups/</code></td><td>Back-ups van updates, de drie nieuwste bewaard.</td></tr>
+                        <tr><td><code>kamstack-kam.service</code></td><td>De KAM-service.</td></tr>
+                        <tr><td><code>kamstack-kammon.service</code></td><td>De KAMmon-service.</td></tr>
+                    </tbody>
+                </table>
+                <p>Geheimen staan bewust als platte tekst in de YAML-bestanden, net als kanaalsleutels. <code>kamstack</code> genereert de webwachtwoorden één keer en bewaart nooit een tweede kopie.</p>
+            </section>
+
+            <section id="security">
+                <h2>Beveiliging en TLS</h2>
+                <ul>
+                    <li><strong>KAM's API luistert standaard alleen op loopback.</strong> Hij luistert op <code>127.0.0.1:8766</code> en heeft zelf geen authenticatie. Stel hem niet open.</li>
+                    <li><strong>KAMmon serveert het LAN op <code>:8080</code>.</strong> Dat is de bedoelde opzet thuis: een login beschermt de pagina's, en de beheerder bepaalt wie de machine kan bereiken.</li>
+                    <li><strong>Buiten het LAN heb je TLS nodig.</strong> Gebruik een reverse proxy met HTTPS, of KAMmon's eigen <code>tls_cert</code> en <code>tls_key</code>, voordat je de site openstelt.</li>
+                    <li><strong>Een beheerder is overal beheerder.</strong> De webrol reist met de gebruiker mee en voegt geen netwerkvoorwaarden toe; log alleen als beheerder in vanaf een netwerk dat je vertrouwt.</li>
+                </ul>
+            </section>
+
+            <section id="troubleshooting">
+                <h2>Problemen oplossen</h2>
+                <h3>Instellen zegt dat de configuratie al bestaat</h3>
+                <p><code>kamstack setup</code> weigert <code>/etc/kamstack/kam.yml</code> of <code>kammon.yml</code> te overschrijven. Zet het bestaande bestand opzij als je een verse configuratie wilt, of pas het ter plekke aan. De unitbestanden en mappen kun je veilig opnieuw aanmaken.</p>
+                <h3>De radio wordt niet gevonden</h3>
+                <p>Controleer de USB-kabel en of het board stroom heeft, en draai <code>sudo kamstack usb</code> opnieuw. Het programma schrijft een by-id-pad, zodat de poort hetzelfde blijft als je de stekker eruit haalt en er weer in steekt. Verschijnt er geen geschikt apparaat, controleer dan of de firmware een KISS seriële interface heeft.</p>
+                <h3>KAMmon kan geen webgebruiker opslaan</h3>
+                <p>Oudere units draaiden KAMmon alleen-lezen onder <code>ProtectSystem=strict</code>. <code>kamstack doctor</code> meldt dat. Nieuwe installaties krijgen de gerepareerde unit; voeg op een oud knooppunt een drop-in toe met <code>ReadWritePaths=/etc/kamstack</code>, draai <code>sudo systemctl daemon-reload</code> en herstart de unit.</p>
+                <h3>Het journal zegt "no such column"</h3>
+                <p>De database is ouder dan de binary die draait. Verwijder hem niet. Zet een back-up van voor de update terug, of begin bewust met een lege datamap nadat je de oude opzij hebt gezet. <code>kamstack doctor</code> noemt dit geval bij naam in plaats van te gokken.</p>
+                <h3>Een updatecheck zegt dat je achterloopt, maar de update mislukt</h3>
+                <p>Lees de fout en het journal. Een checksumfout betekent dat de download onvolledig was of dat het bestand in de release is gewijzigd; draai de controle nog eens. Mislukt de gezondheidscontrole, dan blijven de vorige binaries draaien; gebruik <code>kamstack status</code> en <code>kamstack logs</code> om te zien waarom het nieuwe stel niet opkwam.</p>
+            </section>
+
+            <section id="reference">
+                <h2>Begrippen en bronnen</h2>
+                <table>
+                    <thead><tr><th>Begrip</th><th>Wat het betekent</th></tr></thead>
+                    <tbody>
+                        <tr><td>KAM Suite</td><td>De drie programma's in deze repository: <code>kam</code>, <code>kammon</code> en <code>kamstack</code>.</td></tr>
+                        <tr><td>Knooppunt</td><td>De computer naast de radio waarop KAM draait.</td></tr>
+                        <tr><td>Bijpassend stel</td><td>Eén versie van KAM en één versie van KAMmon die samen uit dezelfde release-tag zijn geïnstalleerd.</td></tr>
+                        <tr><td>Manifest</td><td>Het bestand in de release dat per onderdeel het archief, de URL en de SHA-256 noemt; <code>kamstack update</code> leest het.</td></tr>
+                        <tr><td>Gezondheidscontrole</td><td>De tien seconden na een update waarin KAM's API en KAMmon's pagina moeten antwoorden.</td></tr>
+                        <tr><td>By-id-pad</td><td>Een pad naar een serieel apparaat dat de radio zelf benoemt, niet het poortnummer dat de kernel toevallig toekent.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Waar je verder leest</h3>
+                <ul>
+                    <li><a href="KAM.html">KAM-handleiding</a>: het knooppunt, de radio en de eerste installatie in gewone woorden.</li>
+                    <li><a href="KAMmon.html">KAMmon-handleiding</a>: de pagina's, de rollen, de demomodus en wat de monitor onthoudt.</li>
+                    <li><a href="../Architecture.html" data-english-only="true">Architecture</a>: hoe één pakket door KAM's lagen en wachtrijen reist. Deze pagina is in het Engels.</li>
+                    <li><a href="../FeatureMonitorApi.html" data-english-only="true">Backend API</a>: wat KAMmon of een andere lokale client aan KAM mag vragen. Ook in het Engels.</li>
+                </ul>
+                <h3>Technische bronnen</h3>
+                <p>Deze handleiding volgt de uitgebrachte <code>kamstack</code>-software. De repository bevat de uitgebreide documenten erachter; die zijn in het Engels:</p>
+                <ul>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kamstack/README.md">kamstack README</a>: installeren, eerste start, bijwerken, back-ups en TLS.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kamstack/docs/PLAN.md">kamstack plan</a>: de requirement-ids (<code>DST-n</code>) en de volgorde van het werk.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kamstack/docs/DECISIONS.md">kamstack decisions</a>: waarom het programma werkt zoals het werkt.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/docs/RELEASING.md">Releasing</a>: één tag, één release en de bestanden die daarbij horen.</li>
+                </ul>
+            </section>
+        </article>
+        <footer>KAM Suite-handleiding &middot; Installatie- en bijwerkgids &middot; Bijgewerkt 29 november 2026</footer>
+    </main>
+</body>
+</html>
