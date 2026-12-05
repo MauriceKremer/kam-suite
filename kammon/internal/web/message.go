@@ -11,6 +11,7 @@ import (
 
 	"kammon.bytecoder.nl/internal/audit"
 	"kammon.bytecoder.nl/internal/auth"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/store"
 	"kammon.bytecoder.nl/internal/view"
@@ -42,6 +43,7 @@ type messageView struct {
 	ShareLink, Note, MapNote        string
 	Code, LiveURL                   string
 	Hops                            int
+	HopsText                        string
 	HasMap                          bool
 	SenderNoPosition                bool // the line starts after the sender (MON-MS-14)
 	GeoJSON                         string
@@ -63,14 +65,15 @@ func isShareCode(code string) bool {
 // messageSummaryPage serves GET /{code}: one message and the route it took.
 func (s *Server) messageSummaryPage(w http.ResponseWriter, r *http.Request) {
 	code := r.PathValue("code")
+	lang := s.resolveLang(r)
 	if !isShareCode(code) {
-		s.render(w, r, http.StatusNotFound, "message", s.pageFor(r, "", "Message", "One message and the route it took", messageView{
+		s.render(w, r, http.StatusNotFound, "message", s.pageFor(r, "", i18n.Lookup(lang, "Message"), i18n.Lookup(lang, "One message and the route it took"), messageView{
 			NotFound: true,
-			Note:     "This link is not a valid message link.",
+			Note:     i18n.Lookup(lang, "This link is not a valid message link."),
 		}))
 		return
 	}
-	data := s.messageSummary(code)
+	data := s.messageSummary(lang, code)
 	// A summary page shows message text, so it follows the message's own viewable
 	// flag from KAM, as the Channels page does (MON-MS-8, API-CH-5). The channel is only known
 	// once the message is resolved; until then the page shows a loading note.
@@ -82,7 +85,7 @@ func (s *Server) messageSummaryPage(w http.ResponseWriter, r *http.Request) {
 	if data.NotFound {
 		status = http.StatusNotFound
 	}
-	s.render(w, r, status, "message", s.pageFor(r, "", "Message", "One message and the route it took", data))
+	s.render(w, r, status, "message", s.pageFor(r, "", i18n.Lookup(lang, "Message"), i18n.Lookup(lang, "One message and the route it took"), data))
 	// After the response, so the trail's sync does not sit in front of the first byte.
 	s.auditMessageView(r, data)
 }
@@ -95,27 +98,27 @@ func (s *Server) messagePartial(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Not found.", http.StatusNotFound)
 		return
 	}
-	data := s.messageSummary(code)
+	data := s.messageSummary(s.resolveLang(r), code)
 	if data.Channel != "" && !view.CanReadMessage(principalOf(r).Role, data.viewable) {
 		http.Error(w, "Not found.", http.StatusNotFound)
 		return
 	}
-	s.execute(w, http.StatusOK, s.pages["message"], "message-live", data)
+	s.execute(w, http.StatusOK, s.templateFor(r, "message"), "message-live", data)
 	s.auditMessageView(r, data)
 }
 
-func (s *Server) messageSummary(code string) messageView {
+func (s *Server) messageSummary(lang, code string) messageView {
 	v := messageView{Code: code, ShareLink: s.shareLink(code)}
 	page, _, exists, fresh := s.store.RequestText(store.TextRequest{Kind: "message_code", Code: code}, s.now())
 	switch {
 	case !exists:
 		v.Loading = true
-		v.Note = "Loading the message from KAM."
+		v.Note = i18n.Lookup(lang, "Loading the message from KAM.")
 		v.LiveURL = "/ui/message?code=" + url.QueryEscape(code)
 		return v
 	case len(page.Messages) == 0:
 		v.NotFound = true
-		v.Note = "This message is no longer stored. It may have been pruned by retention."
+		v.Note = i18n.Lookup(lang, "This message is no longer stored. It may have been pruned by retention.")
 		return v
 	}
 	v.Channel = page.Channel
@@ -124,18 +127,19 @@ func (s *Server) messageSummary(code string) messageView {
 	if msg.Sender != nil && *msg.Sender != "" {
 		v.Sender = *msg.Sender
 	} else {
-		v.Sender = "Unknown sender"
+		v.Sender = i18n.Lookup(lang, "Unknown sender")
 	}
 	if msg.Body != nil {
 		v.Body = *msg.Body
 	}
 	v.Received = msg.ReceivedAt.Local().Format("2006-01-02 15:04:05")
 	v.Hops = msg.HopCount
+	v.HopsText = countIn(lang, v.Hops, "1 hop", "%d hops")
 	if !fresh {
-		v.Note = "Showing a cached copy; it may be out of date."
+		v.Note = i18n.Lookup(lang, "Showing a cached copy; it may be out of date.")
 	}
 	adverts, _, _ := s.store.Adverts()
-	v.Nodes = s.messageRoute(msg, adverts)
+	v.Nodes = s.messageRoute(lang, msg, adverts)
 	v.Legs = messageLegs(v.Nodes)
 	v.GeoJSON = messageGeoJSON(v.Nodes)
 	locatedPoints := 0
@@ -147,9 +151,9 @@ func (s *Server) messageSummary(code string) messageView {
 	v.HasMap = locatedPoints >= 2
 	v.SenderNoPosition = v.HasMap && len(v.Nodes) > 0 && !v.Nodes[0].Located
 	if v.HasMap {
-		v.MapNote = "The line follows the sender's key prefix and the message's hop hashes through nodes that advertised a position to your node. Hashes can collide, so the path is probable, not proven."
+		v.MapNote = i18n.Lookup(lang, "The line follows the sender's key prefix and the message's hop hashes through nodes that advertised a position to your node. Hashes can collide, so the path is probable, not proven.")
 	} else {
-		v.MapNote = "Not enough positioned nodes to draw a route. Nodes that advertised no position are listed below and skipped for distance and direction."
+		v.MapNote = i18n.Lookup(lang, "Not enough positioned nodes to draw a route. Nodes that advertised no position are listed below and skipped for distance and direction.")
 	}
 	return v
 }
@@ -163,7 +167,7 @@ func (s *Server) auditMessageView(r *http.Request, data messageView) {
 		return
 	}
 	p := principalOf(r)
-	s.auditAppend(audit.Record{
+	s.auditAppend(s.resolveLang(r), audit.Record{
 		At: s.now(), Actor: p.User.Name, Role: string(p.Role), Action: "message.view",
 		Target:  &audit.Target{Type: "message", ID: data.Code, Name: data.Channel},
 		Outcome: audit.OK, Detail: data.Channel, Remote: auth.RemoteHost(r),
@@ -190,7 +194,7 @@ func (s *Server) homePoint() *mapPoint {
 // own stated name wins over the matched advert's nickname, which supplies only
 // a position (MON-MS-4). A hash with no located match stays an unlocated row
 // and is never guessed onto the map (MON-MS-6, D59/D64).
-func (s *Server) messageRoute(msg kam.ChannelMessage, adverts []kam.Advert) []messageNode {
+func (s *Server) messageRoute(lang string, msg kam.ChannelMessage, adverts []kam.Advert) []messageNode {
 	type located struct {
 		lat, lon float64
 		name     string
@@ -204,7 +208,7 @@ func (s *Server) messageRoute(msg kam.ChannelMessage, adverts []kam.Advert) []me
 		if math.Abs(*advert.Latitude) <= noFixDegrees && math.Abs(*advert.Longitude) <= noFixDegrees {
 			continue // a missing GPS fix, not a place (D43, D48)
 		}
-		locatedNodes = append(locatedNodes, located{lat: *advert.Latitude, lon: *advert.Longitude, name: advertName(advert), key: strings.ToLower(advert.PublicKey)})
+		locatedNodes = append(locatedNodes, located{lat: *advert.Latitude, lon: *advert.Longitude, name: advertName(lang, advert), key: strings.ToLower(advert.PublicKey)})
 	}
 	// match resolves a hash prefix to a located node, newest heard first;
 	// nil when the hash is empty or matches nothing.
@@ -226,7 +230,7 @@ func (s *Server) messageRoute(msg kam.ChannelMessage, adverts []kam.Advert) []me
 		}
 		return messageNode{Name: name, Located: true, Position: fmt.Sprintf("%.5f, %.5f", hit.lat, hit.lon), lat: hit.lat, lon: hit.lon}
 	}
-	sender := "Unknown sender"
+	sender := i18n.Lookup(lang, "Unknown sender")
 	if msg.Sender != nil && *msg.Sender != "" {
 		sender = *msg.Sender
 	}
@@ -249,14 +253,14 @@ func (s *Server) messageRoute(msg kam.ChannelMessage, adverts []kam.Advert) []me
 			continue
 		}
 		hop = strings.ToLower(strings.TrimSpace(hop))
-		name := "Relay"
+		name := i18n.Lookup(lang, "Relay")
 		if hop != "" {
-			name = "Relay " + hop
+			name = fmt.Sprintf(i18n.Lookup(lang, "Relay %s"), hop)
 		}
 		nodes = append(nodes, messageNode{Name: name})
 	}
 	if home := s.homePoint(); home != nil {
-		nodes = append(nodes, messageNode{Name: "Your node (KAM)", Located: true, Base: true, Position: fmt.Sprintf("%.5f, %.5f", home.lat, home.lon), lat: home.lat, lon: home.lon})
+		nodes = append(nodes, messageNode{Name: i18n.Lookup(lang, "Your node (KAM)"), Located: true, Base: true, Position: fmt.Sprintf("%.5f, %.5f", home.lat, home.lon), lat: home.lat, lon: home.lon})
 	}
 	for i := range nodes {
 		nodes[i].Number = i + 1

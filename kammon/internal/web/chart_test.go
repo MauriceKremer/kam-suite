@@ -113,7 +113,7 @@ func TestPostsSparkSvgIsNumbersOnly(t *testing.T) {
 // TestGaugeSvgIsNumbersOnly applies the rule-5 guard to the server block's used/free bar and
 // pins its shape: a red segment of the used percent, a free one for the rest, clamped to 100.
 func TestGaugeSvgIsNumbersOnly(t *testing.T) {
-	s := string(gaugeSVG(31.4))
+	s := string(gaugeSVG("en", 31.4))
 	if !strings.HasPrefix(s, `<svg class="chart-gauge"`) || !strings.HasSuffix(s, `</svg>`) {
 		t.Fatalf("svg has an unexpected shape: %s", s)
 	}
@@ -129,10 +129,10 @@ func TestGaugeSvgIsNumbersOnly(t *testing.T) {
 		}
 	}
 	// A percent beyond either end is clamped, and the empty segment is not drawn at all.
-	if s := string(gaugeSVG(150)); !strings.Contains(s, `width="100.00"`) || strings.Contains(s, `gauge-free`) {
+	if s := string(gaugeSVG("en", 150)); !strings.Contains(s, `width="100.00"`) || strings.Contains(s, `gauge-free`) {
 		t.Errorf("over-full percent clamps to a full red bar: %s", s)
 	}
-	if s := string(gaugeSVG(-5)); strings.Contains(s, `gauge-used`) || !strings.Contains(s, `width="100.00"`) {
+	if s := string(gaugeSVG("en", -5)); strings.Contains(s, `gauge-used`) || !strings.Contains(s, `width="100.00"`) {
 		t.Errorf("a negative percent leaves only the free bar: %s", s)
 	}
 	// Numbers only: every text node between tags is empty; radio text can never show in the SVG.

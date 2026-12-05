@@ -6,6 +6,8 @@ KAM is the open system that does the work and runs fine without KAMmon. KAMmon o
 
 **Status:** A working monitor. Demo mode, login, and the Overview, Traffic, Adverts, Channels, Rooms, Automations and Audit trail pages are built (Rooms, Automations and Audit trail for administrators; Adverts is read-only for everyone); the KISS modem and Accounts pages are placeholders for their slices. Progress: [docs/PLAN.md](docs/PLAN.md).
 
+**Languages:** English, Dutch, German, French and Spanish — pick one in the topbar or on the login page, or set `language:` in `kammon.yml`. Adding a community language, with the font subset it may need: [docs/PLAN-I18n.md](docs/PLAN-I18n.md#adding-a-community-language).
+
 ## Try it
 
 You need Go 1.25 or newer.

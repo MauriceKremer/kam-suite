@@ -5,44 +5,60 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"kammon.bytecoder.nl/internal/i18n"
 )
 
-func plural(n int, unit string) string {
-	if n == 1 {
-		return fmt.Sprintf("1 %s ago", unit)
+// agoIn words one count: the "one" form carries the literal singular wording, the
+// "other" form the "%d <unit>s ago" key (D75) with the count substituted after lookup.
+// Both keys are literals supplied by the caller, never built from parts: a composed key
+// can never be translated, because no catalog can hold what the code invents at run time.
+func agoIn(lang string, n int, one, other string) string {
+	if i18n.PluralForm(lang, n) == "one" {
+		return i18n.Lookup(lang, one)
 	}
-	return fmt.Sprintf("%d %ss ago", n, unit)
+	return fmt.Sprintf(i18n.Lookup(lang, other), n)
+}
+
+// countIn words one count and its unit, for example "1 hop" or "2 hops" (D75).
+// Literal one/other keys, as agoIn does.
+func countIn(lang string, n int, one, other string) string {
+	if i18n.PluralForm(lang, n) == "one" {
+		return i18n.Lookup(lang, one)
+	}
+	return fmt.Sprintf(i18n.Lookup(lang, other), n)
 }
 
 // ago turns an age into words for screens, for example "2 minutes ago".
-func ago(d time.Duration) string {
+func ago(lang string, d time.Duration) string {
 	switch {
 	case d < 2*time.Second:
-		return "just now"
+		return i18n.Lookup(lang, "just now")
 	case d < time.Minute:
-		return plural(int(d/time.Second), "second")
+		return agoIn(lang, int(d/time.Second), "1 second ago", "%d seconds ago")
 	case d < time.Hour:
-		return plural(int(d/time.Minute), "minute")
+		return agoIn(lang, int(d/time.Minute), "1 minute ago", "%d minutes ago")
 	case d < 48*time.Hour:
-		return plural(int(d/time.Hour), "hour")
+		return agoIn(lang, int(d/time.Hour), "1 hour ago", "%d hours ago")
 	default:
-		return plural(int(d/(24*time.Hour)), "day")
+		return agoIn(lang, int(d/(24*time.Hour)), "1 day ago", "%d days ago")
 	}
 }
 
-// uptime formats a duration as "3d 14h 26m".
-func uptime(d time.Duration) string {
+// uptime formats a duration as "3d 14h 26m" (the count and unit letters stay verbatim,
+// MON-L10n-6); only the leading word travels.
+func uptime(lang string, d time.Duration) string {
 	if d < 0 {
 		d = 0
 	}
 	days, hours, minutes := int(d/(24*time.Hour)), int(d/time.Hour)%24, int(d/time.Minute)%60
 	switch {
 	case days > 0:
-		return fmt.Sprintf("Uptime %dd %dh %dm", days, hours, minutes)
+		return i18n.Lookup(lang, "Uptime") + fmt.Sprintf(" %dd %dh %dm", days, hours, minutes)
 	case hours > 0:
-		return fmt.Sprintf("Uptime %dh %dm", hours, minutes)
+		return i18n.Lookup(lang, "Uptime") + fmt.Sprintf(" %dh %dm", hours, minutes)
 	default:
-		return fmt.Sprintf("Uptime %dm", minutes)
+		return i18n.Lookup(lang, "Uptime") + fmt.Sprintf(" %dm", minutes)
 	}
 }
 

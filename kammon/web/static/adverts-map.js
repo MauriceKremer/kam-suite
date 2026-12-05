@@ -12,6 +12,9 @@
 (function () {
   "use strict";
 
+  // Wordings come from the #i18n island; English stands in when it is absent.
+  var say = window.i18n || function (key, english) { return english; };
+
   var POSITRON = "https://tiles.openfreemap.org/styles/positron";
   var STORE_KEY = "kammon:adverts:camera";
   var MAX_ZOOM = 18;
@@ -642,7 +645,7 @@
     applyVisibility(map, state);
     state.box.querySelectorAll("[data-draw-base]").forEach(function (button) {
       button.setAttribute("aria-pressed", "false");
-      button.textContent = "Draw Line to Base";
+      button.textContent = say("drawLineToBase", "Draw Line to Base");
     });
   }
 
@@ -679,7 +682,7 @@
     state.box.querySelectorAll('[data-draw-base]').forEach(function (button) {
       if (button.getAttribute("data-draw-base") !== String(number)) return;
       button.setAttribute("aria-pressed", "true");
-      button.textContent = "Hide Line to Base";
+      button.textContent = say("hideLineToBase", "Hide Line to Base");
     });
   }
 

@@ -1,5 +1,5 @@
 // Copy-to-clipboard for the advert plan. It listens on the document so the button keeps working
-// after htmx swaps the live region.
+// after htmx swaps the live region. Wordings come from the #i18n island, English when absent.
 document.addEventListener('click', function (event) {
   var button = event.target.closest('[data-copy-target]');
   if (!button) return;
@@ -11,13 +11,14 @@ document.addEventListener('click', function (event) {
     button.appendChild(label);
   }
   var text = source.textContent;
+  var say = window.i18n || function (key, english) { return english; };
   var done = function (message) {
     var previous = label.textContent;
     label.textContent = message;
     setTimeout(function () { label.textContent = previous; }, 1600);
   };
   if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { done('Copy failed'); });
+    navigator.clipboard.writeText(text).then(function () { done(say('copied', 'Copied')); }, function () { done(say('copyFailed', 'Copy failed')); });
     return;
   }
   // Plain-HTTP LAN pages are not a secure context, so fall back to selecting the text.
@@ -26,5 +27,5 @@ document.addEventListener('click', function (event) {
   var selection = window.getSelection();
   selection.removeAllRanges();
   selection.addRange(range);
-  done('Selected — press Ctrl+C');
+  done(say('selectedPressCtrlC', 'Selected — press Ctrl+C'));
 });

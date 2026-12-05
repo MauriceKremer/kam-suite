@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 )
 
@@ -16,19 +17,21 @@ import (
 type Indicator struct{ Class, Title, Text string }
 
 // Activity picks the indicator state for a last-heard time, computed from KAM's clock (MON-RM-4, 5).
-func Activity(now time.Time, at *time.Time) Indicator {
+// The words travel in the visitor's language (MON-L10n-6 keeps times and numbers outside);
+// an untranslated key falls back to its English text (MON-L10n-4).
+func Activity(lang string, now time.Time, at *time.Time) Indicator {
 	if at == nil {
-		return Indicator{Class: "unknown", Title: "Unknown: no time is recorded.", Text: "Unknown"}
+		return Indicator{Class: "unknown", Title: i18n.Lookup(lang, "Unknown: no time is recorded."), Text: i18n.Lookup(lang, "Unknown")}
 	}
 	switch age := now.Sub(*at); {
 	case age < 5*time.Minute:
-		return Indicator{Class: "fresh", Title: "Heard under 5 minutes ago.", Text: "Fresh"}
+		return Indicator{Class: "fresh", Title: i18n.Lookup(lang, "Heard under 5 minutes ago."), Text: i18n.Lookup(lang, "Fresh")}
 	case age < time.Hour:
-		return Indicator{Class: "recent", Title: "Heard 5 to 60 minutes ago.", Text: "Recent"}
+		return Indicator{Class: "recent", Title: i18n.Lookup(lang, "Heard 5 to 60 minutes ago."), Text: i18n.Lookup(lang, "Recent")}
 	case age <= 24*time.Hour:
-		return Indicator{Class: "older", Title: "Heard 1 to 24 hours ago.", Text: "Older"}
+		return Indicator{Class: "older", Title: i18n.Lookup(lang, "Heard 1 to 24 hours ago."), Text: i18n.Lookup(lang, "Older")}
 	default:
-		return Indicator{Class: "stale", Title: "Stale Node: silent for over 24 hours.", Text: "Stale Node"}
+		return Indicator{Class: "stale", Title: i18n.Lookup(lang, "Stale Node: silent for over 24 hours."), Text: i18n.Lookup(lang, "Stale Node")}
 	}
 }
 
@@ -40,7 +43,7 @@ type ClientRow struct {
 
 // RecentClients are the two most recently active clients, newest first, unknown times last. A viewer
 // gets no rows, because client names and keys are admin-only (MON-RM-12).
-func RecentClients(role config.Role, clients []kam.RoomClient, nowKAM time.Time) []ClientRow {
+func RecentClients(lang string, role config.Role, clients []kam.RoomClient, nowKAM time.Time) []ClientRow {
 	if role != config.RoleAdmin {
 		return nil
 	}
@@ -66,7 +69,7 @@ func RecentClients(role config.Role, clients []kam.RoomClient, nowKAM time.Time)
 		if c.Label != nil && *c.Label != "" {
 			label = *c.Label
 		}
-		rows = append(rows, ClientRow{Label: label, Ind: Activity(nowKAM, c.LastActivityAt)})
+		rows = append(rows, ClientRow{Label: label, Ind: Activity(lang, nowKAM, c.LastActivityAt)})
 	}
 	return rows
 }
@@ -93,10 +96,26 @@ var pages = []Page{
 }
 
 // Pages lists the sidebar entries a role may use (MON-AX-12). The manuals link (D38) is not a page: it lists with every role and has no route.
-func Pages(role config.Role) []Page {
+// Titles travel in the visitor's language; an empty or unknown lang keeps the English title (MON-L10n-4).
+func Pages(role config.Role, lang string) []Page {
+	// The titles are looked up through literals so the key extractor can see them
+	// (MON-L10n-3); a lookup built from p.Title at run time could never be translated.
+	titles := map[string]string{
+		"overview":    i18n.Lookup(lang, "Overview"),
+		"traffic":     i18n.Lookup(lang, "Traffic"),
+		"adverts":     i18n.Lookup(lang, "Adverts"),
+		"channels":    i18n.Lookup(lang, "Channels"),
+		"rooms":       i18n.Lookup(lang, "Rooms"),
+		"web-users":   i18n.Lookup(lang, "Web users"),
+		"audit":       i18n.Lookup(lang, "Audit trail"),
+		"automations": i18n.Lookup(lang, "Automations"),
+	}
 	out := make([]Page, 0, len(pages))
 	for _, p := range pages {
 		if !p.Admin || role == config.RoleAdmin {
+			if title := titles[p.Key]; title != "" {
+				p.Title = title
+			}
 			out = append(out, p)
 		}
 	}
@@ -154,7 +173,8 @@ func CanSeeServerStats(role config.Role) bool {
 // PacketLabel is the source or destination text of a packet event (docs/requirements/Traffic.md §3.1).
 // A channel a viewer may not read is hidden with its sender (VisibleEvent) and never appears in the page.
 // Events carry room ids, not room names; the caller supplies a resolver against the room snapshot.
-func PacketLabel(role config.Role, allow []string, ev kam.Event, roomName func(id string) string) string {
+// The words travel in the visitor's language; names, hashes and "KAM" stay verbatim (MON-L10n-6).
+func PacketLabel(lang string, role config.Role, allow []string, ev kam.Event, roomName func(id string) string) string {
 	ev = VisibleEvent(role, allow, ev)
 	resolve := func(room string) string {
 		if room == "" {
@@ -171,7 +191,7 @@ func PacketLabel(role config.Role, allow []string, ev kam.Event, roomName func(i
 		case "room":
 			return "KAM → " + resolve(ev.Room)
 		case "advert":
-			return "KAM advert"
+			return i18n.Lookup(lang, "KAM advert")
 		default:
 			if ev.Channel != "" {
 				return "KAM → " + ev.Channel
@@ -180,18 +200,18 @@ func PacketLabel(role config.Role, allow []string, ev kam.Event, roomName func(i
 		}
 	case ev.PayloadType == "ADVERT":
 		if ev.Name == "" {
-			return "Unnamed advert"
+			return i18n.Lookup(lang, "Unnamed advert")
 		}
 		return ev.Name
 	case ev.PayloadType == "GRP_TXT" && ev.Channel == "":
-		return "Unknown channel"
+		return i18n.Lookup(lang, "Unknown channel")
 	case ev.PayloadType == "GRP_TXT":
 		if ev.Name != "" {
 			return fmt.Sprintf("%s → %s", ev.Name, ev.Channel)
 		}
-		return "Unknown sender → " + ev.Channel
+		return fmt.Sprintf(i18n.Lookup(lang, "Unknown sender → %s"), ev.Channel)
 	case ev.Room != "":
-		return "→ " + resolve(ev.Room) + " (probable)"
+		return fmt.Sprintf(i18n.Lookup(lang, "→ %s (probable)"), resolve(ev.Room))
 	case ev.DestHash != "":
 		return ev.PayloadType + " → " + ev.DestHash
 	default:

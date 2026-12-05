@@ -86,21 +86,23 @@
     consoleBox.appendChild(line);
   }
 
+  var say = window.i18n || function (key, english) { return english; };
+
   document.body.addEventListener("htmx:responseError", function (evt) {
     var elt = (evt.detail && evt.detail.requestConfig && evt.detail.requestConfig.elt) || null;
     if (!actionOrigin(elt)) return;
     var status = (evt.detail.xhr && evt.detail.xhr.status) || 0;
     if (status === 403) {
-      writeFail(elt, "This page is for the administrator on this computer.");
+      writeFail(elt, say("adminOnThisComputer", "This page is for the administrator on this computer."));
     } else if (status === 401) {
       // The guard redirects to the login; nothing to say that the new page does not say.
     } else {
-      writeFail(elt, "KAMmon could not reach KAM. Nothing was changed. Try again.");
+      writeFail(elt, say("couldNotReachKAM", "KAMmon could not reach KAM. Nothing was changed. Try again."));
     }
   });
   document.body.addEventListener("htmx:sendError", function (evt) {
     var elt = (evt.detail && evt.detail.requestConfig && evt.detail.requestConfig.elt) || null;
     if (!actionOrigin(elt)) return;
-    writeFail(elt, "KAMmon could not reach KAM. Nothing was changed. Try again.");
+    writeFail(elt, say("couldNotReachKAM", "KAMmon could not reach KAM. Nothing was changed. Try again."));
   });
 })();

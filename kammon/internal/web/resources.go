@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/store"
 	"kammon.bytecoder.nl/internal/view"
@@ -48,13 +49,15 @@ type channelsData struct {
 }
 
 func (s *Server) channelsPage(w http.ResponseWriter, r *http.Request) {
+	lang := s.resolveLang(r)
 	data := s.channels(r)
 	data.FirstLoad = data.Selected != ""
-	s.render(w, r, http.StatusOK, "channels", s.pageFor(r, "channels", "Channels", "Decoded conversations and stored messages", data))
+	s.render(w, r, http.StatusOK, "channels", s.pageFor(r, "channels", i18n.Lookup(lang, "Channels"), i18n.Lookup(lang, "Decoded conversations and stored messages"), data))
 }
 
 func (s *Server) channels(r *http.Request) channelsData {
 	data := channelsData{Query: r.URL.Query().Get("q")}
+	lang := s.resolveLang(r)
 	beforeID, _ := strconv.ParseInt(r.URL.Query().Get("before_id"), 10, 64)
 	role := principalOf(r).Role
 	// A channel KAM does not mark viewable is hidden from a viewer completely: it is not listed
@@ -102,9 +105,9 @@ func (s *Server) channels(r *http.Request) channelsData {
 	}
 	data.MetricsURL = "/ui/channel-metrics?channel=" + url.QueryEscape(data.Selected)
 	count, airtime, last, minutes := s.channelMetrics(data.Selected, metricsNow)
-	lastText := "No decoded message in the last hour"
+	lastText := i18n.Lookup(lang, "No decoded message in the last hour")
 	if !last.IsZero() {
-		lastText = "Last decoded message " + ago(metricsNow.Sub(last))
+		lastText = fmt.Sprintf(i18n.Lookup(lang, "Last decoded message %s"), ago(lang, metricsNow.Sub(last)))
 	}
 	active := 0
 	for _, n := range minutes {
@@ -112,16 +115,16 @@ func (s *Server) channels(r *http.Request) channelsData {
 			active++
 		}
 	}
-	alt := fmt.Sprintf("Decoded messages over the last 60 minutes: %d in total, in %d of the 60 minutes. Every square is a minute with at least one message.", count, active)
+	alt := fmt.Sprintf(i18n.Lookup(lang, "Decoded messages over the last 60 minutes: %d in total, in %d of the 60 minutes. Every square is a minute with at least one message."), count, active)
 	if history := s.store.HistoryStart(); !history.IsZero() && history.After(metricsNow.Add(-time.Hour)) {
-		alt += " KAMmon has not kept a full hour of history yet."
+		alt += i18n.Lookup(lang, " KAMmon has not kept a full hour of history yet.")
 	}
 	data.Metrics = []channelMetric{
-		{Label: "Messages · last hour", Value: thousands(count), Caption: "Decoded group texts; repeats excluded", Chart: squareSparkSVG("c-msgs", minutes[:]), ChartAlt: alt, ChartUnit: "60 min"},
-		{Label: "Last decoded message", Value: lastText, Caption: "From observed RX events"},
-		{Label: "Estimated airtime · last hour", Value: fmt.Sprintf("%.1f s", float64(airtime)/1000), Caption: "All attributed RX packets, including repeats"},
+		{Label: i18n.Lookup(lang, "Messages · last hour"), Value: thousands(count), Caption: i18n.Lookup(lang, "Decoded group texts; repeats excluded"), Chart: squareSparkSVG("c-msgs", minutes[:]), ChartAlt: alt, ChartUnit: "60 min"},
+		{Label: i18n.Lookup(lang, "Last decoded message"), Value: lastText, Caption: i18n.Lookup(lang, "From observed RX events")},
+		{Label: i18n.Lookup(lang, "Estimated airtime · last hour"), Value: fmt.Sprintf("%.1f s", float64(airtime)/1000), Caption: i18n.Lookup(lang, "All attributed RX packets, including repeats")},
 	}
-	data.ActivityNote = "Airtime is attributed to decoded RX packets, not total radio occupancy. Messages KAM cannot decrypt are not assigned to a channel here."
+	data.ActivityNote = i18n.Lookup(lang, "Airtime is attributed to decoded RX packets, not total radio occupancy. Messages KAM cannot decrypt are not assigned to a channel here.")
 	data.MessageURL = channelMessagesURL(data.Selected, data.Query, beforeID)
 	page, _, exists, fresh := s.store.RequestText(store.TextRequest{Kind: "channel", Channel: data.Selected, Limit: 50, BeforeID: beforeID, Query: data.Query}, now)
 	if exists {
@@ -131,7 +134,7 @@ func (s *Server) channels(r *http.Request) channelsData {
 			if !view.CanReadMessage(role, message.Viewable) {
 				continue
 			}
-			sender, body := "Unknown sender", ""
+			sender, body := i18n.Lookup(lang, "Unknown sender"), ""
 			if message.Sender != nil {
 				sender = *message.Sender
 			}
@@ -141,14 +144,14 @@ func (s *Server) channels(r *http.Request) channelsData {
 			data.Messages = append(data.Messages, messageRow{Time: message.ReceivedAt.Local().Format("15:04:05"), Sender: sender, Body: body, Hops: message.HopCount, URL: s.messageURL(message.ShareCode)})
 		}
 		if !fresh {
-			data.CacheMessage = "Stored messages may be out of date."
+			data.CacheMessage = i18n.Lookup(lang, "Stored messages may be out of date.")
 		}
 	} else {
 		freshness, _ := s.store.SnapshotFreshness("channels", now)
 		if freshness == store.Down {
-			data.CacheMessage = "Messages are unavailable right now."
+			data.CacheMessage = i18n.Lookup(lang, "Messages are unavailable right now.")
 		} else {
-			data.CacheMessage = "Loading stored messages from KAM."
+			data.CacheMessage = i18n.Lookup(lang, "Loading stored messages from KAM.")
 		}
 	}
 	if data.NextBeforeID != nil {
@@ -170,7 +173,7 @@ func (s *Server) channelMessagesPartial(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Not found.", http.StatusNotFound)
 		return
 	}
-	t := s.pages["channels"]
+	t := s.templateFor(r, "channels")
 	s.execute(w, http.StatusOK, t, "channel-messages", data)
 }
 
@@ -184,7 +187,7 @@ func (s *Server) channelMetricsPartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var buf bytes.Buffer
-	t := s.pages["channels"]
+	t := s.templateFor(r, "channels")
 	for _, part := range []struct {
 		name string
 		data any
@@ -290,11 +293,13 @@ type roomsData struct {
 }
 
 func (s *Server) roomsPage(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "rooms", s.pageFor(r, "rooms", "Rooms", "Activity and retained posts for hosted rooms", s.rooms(r)))
+	lang := s.resolveLang(r)
+	s.render(w, r, http.StatusOK, "rooms", s.pageFor(r, "rooms", i18n.Lookup(lang, "Rooms"), i18n.Lookup(lang, "Activity and retained posts for hosted rooms"), s.rooms(r)))
 }
 
 func (s *Server) rooms(r *http.Request) roomsData {
 	data := roomsData{IsAdmin: principalOf(r).Role == config.RoleAdmin}
+	lang := s.resolveLang(r)
 	rooms, clients := s.store.Rooms()
 	selected := r.URL.Query().Get("room")
 	for _, room := range rooms {
@@ -326,9 +331,9 @@ func (s *Server) rooms(r *http.Request) roomsData {
 				posts++
 			}
 		}
-		activity := "No activity recorded"
+		activity := i18n.Lookup(lang, "No activity recorded")
 		if room.LastActivityAt != nil {
-			activity = "Last heard " + ago(nowKAM.Sub(*room.LastActivityAt))
+			activity = fmt.Sprintf(i18n.Lookup(lang, "Last heard %s"), ago(lang, nowKAM.Sub(*room.LastActivityAt)))
 		}
 		data.Rooms = append(data.Rooms, roomLink{ID: room.ID, Name: room.Name, Activity: activity, Remembered: room.ClientsRemembered, Posts: posts, Selected: room.ID == data.Selected})
 		if room.ID == data.Selected {
@@ -339,13 +344,13 @@ func (s *Server) rooms(r *http.Request) roomsData {
 	if data.Selected == "" {
 		switch {
 		case s.store.NotServed("rooms", s.now()):
-			data.EmptyMessage = "Needs a newer KAM."
+			data.EmptyMessage = i18n.Lookup(lang, "Needs a newer KAM.")
 		case !status.Rooms.Enabled:
-			data.EmptyMessage = "Rooms are not enabled."
+			data.EmptyMessage = i18n.Lookup(lang, "Rooms are not enabled.")
 		case len(data.Rooms) == 0:
-			data.EmptyMessage = "No enabled rooms."
+			data.EmptyMessage = i18n.Lookup(lang, "No enabled rooms.")
 		default:
-			data.EmptyMessage = "Waiting for KAM's room list."
+			data.EmptyMessage = i18n.Lookup(lang, "Waiting for KAM's room list.")
 		}
 		return data
 	}
@@ -377,19 +382,19 @@ func (s *Server) rooms(r *http.Request) roomsData {
 			if client.Label != nil && *client.Label != "" {
 				label = *client.Label
 			}
-			lastHeard := "Unknown"
+			lastHeard := i18n.Lookup(lang, "Unknown")
 			if client.LastActivityAt != nil {
 				lastHeard = client.LastActivityAt.Local().Format("2006-01-02 15:04:05")
 			}
-			data.Clients = append(data.Clients, clientRow{Label: label, Key: client.PublicKey, Role: client.Role, PushState: client.PushState, LastHeard: lastHeard, Indicator: view.Activity(nowKAM, client.LastActivityAt)})
+			data.Clients = append(data.Clients, clientRow{Label: label, Key: client.PublicKey, Role: client.Role, PushState: client.PushState, LastHeard: lastHeard, Indicator: view.Activity(lang, nowKAM, client.LastActivityAt)})
 		}
 		data.FeedURL = "/ui/room-posts?room=" + url.QueryEscape(data.Selected)
 		_, posts, exists, fresh := s.store.RequestText(store.TextRequest{Kind: "room", RoomID: data.Selected, Limit: 20}, s.now())
 		if !exists {
-			data.CacheMessage = "Loading recent posts from KAM."
+			data.CacheMessage = i18n.Lookup(lang, "Loading recent posts from KAM.")
 		} else {
 			if !fresh {
-				data.CacheMessage = "Stored posts may be out of date."
+				data.CacheMessage = i18n.Lookup(lang, "Stored posts may be out of date.")
 			}
 			labels := map[string]string{}
 			for _, client := range clients[data.Selected] {
@@ -422,14 +427,14 @@ func (s *Server) rooms(r *http.Request) roomsData {
 		total += n
 		peak = max(peak, n)
 	}
-	alt := fmt.Sprintf("Accepted posts per hour over the last 24 hours: %d in total, busiest hour %d.", total, peak)
+	alt := fmt.Sprintf(i18n.Lookup(lang, "Accepted posts per hour over the last 24 hours: %d in total, busiest hour %d."), total, peak)
 	if !fullDay {
-		alt += " KAMmon has not kept a full day of history yet."
+		alt += i18n.Lookup(lang, " KAMmon has not kept a full day of history yet.")
 	}
 	data.Metrics = []channelMetric{
-		{Label: "Last activity", Value: data.LastActivity},
-		{Label: "Posts · last hour", Value: thousands(data.PostsLastHour), Chart: sparkSVG("c-posts", hours[:]), ChartAlt: alt, ChartUnit: "24 h"},
-		{Label: "Remembered clients", Value: thousands(data.ClientsRemembered), Caption: fmt.Sprintf("%d heard in the last hour", data.HeardLastHour)},
+		{Label: i18n.Lookup(lang, "Last activity"), Value: data.LastActivity},
+		{Label: i18n.Lookup(lang, "Posts · last hour"), Value: thousands(data.PostsLastHour), Chart: sparkSVG("c-posts", hours[:]), ChartAlt: alt, ChartUnit: "24 h"},
+		{Label: i18n.Lookup(lang, "Remembered clients"), Value: thousands(data.ClientsRemembered), Caption: fmt.Sprintf(i18n.Lookup(lang, "%d heard in the last hour"), data.HeardLastHour)},
 	}
 	return data
 }
@@ -440,7 +445,7 @@ func (s *Server) roomPostsPartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := s.rooms(r)
-	s.execute(w, http.StatusOK, s.pages["rooms"], "room-posts", data)
+	s.execute(w, http.StatusOK, s.templateFor(r, "rooms"), "room-posts", data)
 }
 
 // roomMetricsPartial is what htmx fetches every 2 s from the Rooms page (MON-RM-16): the metric
@@ -448,7 +453,7 @@ func (s *Server) roomPostsPartial(w http.ResponseWriter, r *http.Request) {
 func (s *Server) roomMetricsPartial(w http.ResponseWriter, r *http.Request) {
 	data := s.rooms(r)
 	var buf bytes.Buffer
-	t := s.pages["rooms"]
+	t := s.templateFor(r, "rooms")
 	for _, part := range []struct {
 		name string
 		data any

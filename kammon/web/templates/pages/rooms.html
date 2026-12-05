@@ -1,26 +1,26 @@
 {{define "content"}}
 <div class="resource-layout">
   {{template "room-list-oob" .Content}}
-  <section class="resource-detail" aria-label="Room details">
+  <section class="resource-detail" aria-label="{{tr "Room details"}}">
     {{if .Content.Selected}}
-      <div class="section-head"><div><h2>{{.Content.Name}}</h2><p class="small muted">Serving · {{.Content.ClientsRemembered}} remembered clients</p></div>
-        <button type="button" class="copy-key" data-copy="{{.Content.PublicKey}}" title="Copy full room public key"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg><span class="mono">{{printf "%.12s" .Content.PublicKey}}</span></button>
+      <div class="section-head"><div><h2>{{.Content.Name}}</h2><p class="small muted">{{tr "Serving"}} · {{printf (tr "%d remembered clients") .Content.ClientsRemembered}}</p></div>
+        <button type="button" class="copy-key" data-copy="{{.Content.PublicKey}}" title="{{tr "Copy full room public key"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg><span class="mono">{{printf "%.12s" .Content.PublicKey}}</span></button>
       </div>
       {{template "room-metrics" .Content}}
-      <p class="small muted resource-caption">Last heard is radio activity, not a live connection. Stale Node means a stored client was not heard for over 24 hours; its session has not expired. Unknown means no reliable last-heard time is available.</p>
+      <p class="small muted resource-caption">{{tr "Last heard is radio activity, not a live connection. Stale Node means a stored client was not heard for over 24 hours; its session has not expired. Unknown means no reliable last-heard time is available."}}</p>
       {{if .Content.IsAdmin}}
-        <section class="section room-clients"><div class="section-head"><h3>Client activity</h3><span class="small muted">{{.Content.HeardLastHour}} heard in the last hour</span></div>
-          <div class="activity-legend" aria-label="Activity legend">
-            <span><i class="ind fresh" title="Heard under 5 minutes ago"></i>Fresh</span><span><i class="ind recent" title="Heard 5 to 60 minutes ago"></i>Recent</span><span><i class="ind older" title="Heard 1 to 24 hours ago"></i>Older</span><span><i class="ind stale" title="Stale Node: silent for over 24 hours"></i>Stale Node</span><span><i class="ind unknown" title="Unknown: no time is recorded"></i>Unknown</span>
+        <section class="section room-clients"><div class="section-head"><h3>{{tr "Client activity"}}</h3><span class="small muted">{{printf (tr "%d heard in the last hour") .Content.HeardLastHour}}</span></div>
+          <div class="activity-legend" aria-label="{{tr "Activity legend"}}">
+            <span><i class="ind fresh" title="{{tr "Heard under 5 minutes ago"}}"></i>{{tr "Fresh"}}</span><span><i class="ind recent" title="{{tr "Heard 5 to 60 minutes ago"}}"></i>{{tr "Recent"}}</span><span><i class="ind older" title="{{tr "Heard 1 to 24 hours ago"}}"></i>{{tr "Older"}}</span><span><i class="ind stale" title="{{tr "Stale Node: silent for over 24 hours"}}"></i>{{tr "Stale Node"}}</span><span><i class="ind unknown" title="{{tr "Unknown: no time is recorded"}}"></i>{{tr "Unknown"}}</span>
           </div>
-          <div class="table-scroll"><table><thead><tr><th>Client</th><th>Role</th><th>Last heard</th><th>Push</th></tr></thead><tbody>
-            {{range .Content.Clients}}<tr><td>{{if eq .Label .Key}}<span title="{{.Key}}">{{.Label}}</span> <button type="button" class="icon-button" data-copy="{{.Key}}" title="Copy full public key"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg></button>{{else}}{{.Label}}{{end}}</td><td>{{.Role}}</td><td title="{{.Indicator.Title}}"><i class="ind {{.Indicator.Class}}" aria-hidden="true"></i>{{.Indicator.Text}} · <time class="mono">{{.LastHeard}}</time></td><td>{{.PushState}}</td></tr>{{else}}<tr><td colspan="4" class="muted">No remembered clients.</td></tr>{{end}}
+          <div class="table-scroll"><table><thead><tr><th>{{tr "Client"}}</th><th>{{tr "Role"}}</th><th>{{tr "Last heard"}}</th><th>{{tr "Push"}}</th></tr></thead><tbody>
+            {{range .Content.Clients}}<tr><td>{{if eq .Label .Key}}<span title="{{.Key}}">{{.Label}}</span> <button type="button" class="icon-button" data-copy="{{.Key}}" title="{{tr "Copy full public key"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg></button>{{else}}{{.Label}}{{end}}</td><td>{{.Role}}</td><td title="{{.Indicator.Title}}"><i class="ind {{.Indicator.Class}}" aria-hidden="true"></i>{{.Indicator.Text}} · <time class="mono">{{.LastHeard}}</time></td><td>{{.PushState}}</td></tr>{{else}}<tr><td colspan="4" class="muted">{{tr "No remembered clients."}}</td></tr>{{end}}
           </tbody></table></div>
         </section>
-        <section class="section"><div class="section-head"><h3>Room counters</h3></div><p class="small muted">{{range $i, $line := .Content.Counters}}{{if $i}} · {{end}}{{$line}}{{end}}</p><p class="small muted">{{.Content.DeliveryAcked}} pushes acknowledged · {{.Content.DeliveryTimedOut}} timed out · {{.Content.PausedClients}} clients paused</p></section>
-        <section class="section"><div class="section-head"><h3>Room feed</h3></div>{{template "room-posts" .Content}}</section>
+        <section class="section"><div class="section-head"><h3>{{tr "Room counters"}}</h3></div><p class="small muted">{{range $i, $line := .Content.Counters}}{{if $i}} · {{end}}{{$line}}{{end}}</p><p class="small muted">{{printf (tr "%d pushes acknowledged · %d timed out · %d clients paused") .Content.DeliveryAcked .Content.DeliveryTimedOut .Content.PausedClients}}</p></section>
+        <section class="section"><div class="section-head"><h3>{{tr "Room feed"}}</h3></div>{{template "room-posts" .Content}}</section>
       {{else}}
-        <p class="small muted">Client activity and posts are visible to the administrator.</p>
+        <p class="small muted">{{tr "Client activity and posts are visible to the administrator."}}</p>
       {{end}}
     {{else}}
       <p class="muted">{{.Content.EmptyMessage}}</p>
@@ -32,13 +32,13 @@
 {{define "room-posts"}}
 <div id="room-posts" hx-get="{{.FeedURL}}" hx-trigger="every 10s" hx-swap="outerHTML">
   {{if .CacheMessage}}<p class="small muted">{{.CacheMessage}}</p>{{end}}
-  <div class="room-feed">{{range .Posts}}<article class="room-post"><header><strong>{{.Author}}</strong><time class="mono muted">{{.Time}}</time></header><p>{{.Body}}</p></article>{{else}}<p class="small muted">No retained posts.</p>{{end}}</div>
+  <div class="room-feed">{{range .Posts}}<article class="room-post"><header><strong>{{.Author}}</strong><time class="mono muted">{{.Time}}</time></header><p>{{.Body}}</p></article>{{else}}<p class="small muted">{{tr "No retained posts."}}</p>{{end}}</div>
 </div>
 {{end}}
 
 {{define "room-metrics"}}<div class="resource-metrics" id="room-metrics"{{if .MetricsURL}} hx-get="{{.MetricsURL}}" hx-trigger="every 20s" hx-swap="outerHTML"{{end}}>{{range .Metrics}}<div><span class="metric-label">{{.Label}}</span><strong>{{.Value}}</strong>{{if .Chart}}<span class="posts-trend" role="img" aria-label="{{.ChartAlt}}" title="{{.ChartAlt}}">{{.Chart}}<span class="small mono muted">{{.ChartUnit}}</span></span>{{else if .Caption}}<span class="small muted">{{.Caption}}</span>{{end}}</div>{{end}}</div>{{end}}
 
-{{define "room-list-oob"}}<nav class="resource-list" aria-label="Rooms" id="room-list" hx-swap-oob="true">{{range .Rooms}}<a class="resource-item{{if .Selected}} selected{{end}}" href="/rooms?room={{.ID}}"{{if .Selected}} aria-current="page"{{end}}>
-      <span class="resource-item-top"><strong>{{.Name}}</strong><span class="mono">{{.Posts}} posts/h</span></span>
-      <span class="small muted">{{.Activity}} · {{.Remembered}} remembered</span>
-    </a>{{else}}<p class="muted small">{{if .EmptyMessage}}{{.EmptyMessage}}{{else}}Waiting for KAM's room list.{{end}}</p>{{end}}</nav>{{end}}
+{{define "room-list-oob"}}<nav class="resource-list" aria-label="{{tr "Rooms"}}" id="room-list" hx-swap-oob="true">{{range .Rooms}}<a class="resource-item{{if .Selected}} selected{{end}}" href="/rooms?room={{.ID}}"{{if .Selected}} aria-current="page"{{end}}>
+      <span class="resource-item-top"><strong>{{.Name}}</strong><span class="mono">{{printf (tr "%d posts/h") .Posts}}</span></span>
+      <span class="small muted">{{.Activity}} · {{printf (tr "%d remembered") .Remembered}}</span>
+    </a>{{else}}<p class="muted small">{{if .EmptyMessage}}{{.EmptyMessage}}{{else}}{{tr "Waiting for KAM's room list."}}{{end}}</p>{{end}}</nav>{{end}}

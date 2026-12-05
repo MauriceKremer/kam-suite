@@ -496,7 +496,7 @@ func TestFixtureMessageConvertsSNRToQuarterDB(t *testing.T) {
 		"fx_channel": {"#emmen"}, "fx_sender": {"PA3M"}, "fx_body": {"!ping"},
 		"fx_hops": {"2"}, "fx_snr": {"8.5"}, "fx_rssi": {"-97"}, "fx_drift": {"3"},
 	}
-	message, problem := fixtureMessage(form)
+	message, problem := fixtureMessage("en", form)
 	if problem != "" {
 		t.Fatalf("fixture: %s", problem)
 	}
@@ -505,12 +505,12 @@ func TestFixtureMessageConvertsSNRToQuarterDB(t *testing.T) {
 		t.Fatalf("fixture message = %+v", message)
 	}
 	// An empty field means not set: KAM applies its own defaults.
-	empty, problem := fixtureMessage(url.Values{"fx_channel": {"#public"}})
+	empty, problem := fixtureMessage("en", url.Values{"fx_channel": {"#public"}})
 	if problem != "" || empty.SNRQuarterDB != nil || empty.HasRxMeta || empty.HopCount != 0 {
 		t.Fatalf("empty fixture = %+v (%s)", empty, problem)
 	}
 	// A channel is required.
-	if _, problem := fixtureMessage(url.Values{}); problem == "" {
+	if _, problem := fixtureMessage("en", url.Values{}); problem == "" {
 		t.Fatal("the test needs a channel")
 	}
 }

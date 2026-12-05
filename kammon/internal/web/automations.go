@@ -22,6 +22,7 @@ import (
 
 	"kammon.bytecoder.nl/internal/audit"
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/store"
 	"kammon.bytecoder.nl/internal/view"
@@ -107,54 +108,54 @@ type automationsData struct {
 
 // scriptStateWords is the honest state pair of a script: the word the page shows and the dot
 // class that comes with it (MON-AU-2). Meaning never rides on colour alone.
-func scriptStateWords(script kam.Script) (words, dot string) {
+func scriptStateWords(lang string, script kam.Script) (words, dot string) {
 	switch script.RuntimeStatus {
 	case kam.StatusREADY:
 		if !script.Enabled {
-			return "Disabled", ""
+			return i18n.Lookup(lang, "Disabled"), ""
 		}
-		return "Ready", "fresh"
+		return i18n.Lookup(lang, "Ready"), "fresh"
 	case kam.StatusFROZEN:
-		return "Frozen", "stale"
+		return i18n.Lookup(lang, "Frozen"), "stale"
 	case kam.StatusBROKEN:
-		return "Broken", "down"
+		return i18n.Lookup(lang, "Broken"), "down"
 	default:
 		// An unknown state carries as it is, like every other protocol value.
 		return script.RuntimeStatus, "unknown"
 	}
 }
 
-// replyWord is "1 reply" or "n replies".
-func replyWord(n int) string {
-	if n == 1 {
-		return "1 reply"
+// replyWord is "1 reply" or "n replies" (D75).
+func replyWord(lang string, n int) string {
+	if i18n.PluralForm(lang, n) == "one" {
+		return i18n.Lookup(lang, "1 reply")
 	}
-	return fmt.Sprintf("%d replies", n)
+	return fmt.Sprintf(i18n.Lookup(lang, "%d replies"), n)
 }
 
 // runsWord is the run information of a script (API-AU-2): "12 runs · 1 error" for the state line
 // and "last run 14:59:48 · 2 ms · 1 reply" for the detail, or nothing when this KAM sends no run
 // object (MON-AU-3).
-func runsWord(sc kam.Script) (note, info string) {
+func runsWord(lang string, sc kam.Script) (note, info string) {
 	if sc.Run == nil {
 		return "", ""
 	}
 	if sc.Run.Runs == 0 || sc.Run.LastRunAt == nil {
-		return "No runs recorded.", ""
+		return i18n.Lookup(lang, "No runs recorded."), ""
 	}
-	note = fmt.Sprintf("%s runs", thousands(int(sc.Run.Runs)))
+	note = fmt.Sprintf(i18n.Lookup(lang, "%s runs"), thousands(int(sc.Run.Runs)))
 	if sc.Run.Errors > 0 {
-		note += fmt.Sprintf(" · %s error", thousands(int(sc.Run.Errors)))
+		note += fmt.Sprintf(i18n.Lookup(lang, " · %s error"), thousands(int(sc.Run.Errors)))
 	}
-	info = fmt.Sprintf("last run %s · %d ms · %s", sc.Run.LastRunAt.Local().Format("15:04:05"), sc.Run.LastDurationMS, replyWord(sc.Run.LastReplies))
+	info = fmt.Sprintf(i18n.Lookup(lang, "last run %s · %d ms · %s"), sc.Run.LastRunAt.Local().Format("15:04:05"), sc.Run.LastDurationMS, replyWord(lang, sc.Run.LastReplies))
 	return note, info
 }
 
 // scriptRowFor renders one stored script for the list: the state word, the revision KAM has, and
 // the run information when this KAM sends it (MON-AU-2, 3).
-func (s *Server) scriptRowFor(script kam.Script, selected bool) scriptRow {
-	words, dot := scriptStateWords(script)
-	note, info := runsWord(script)
+func (s *Server) scriptRowFor(lang string, script kam.Script, selected bool) scriptRow {
+	words, dot := scriptStateWords(lang, script)
+	note, info := runsWord(lang, script)
 	return scriptRow{
 		ID: script.ID, Name: script.Name, State: words, Dot: dot,
 		Revision: strconv.FormatInt(script.Revision, 10),
@@ -167,8 +168,8 @@ func (s *Server) scriptRowFor(script kam.Script, selected bool) scriptRow {
 // marks the script the editor is open on, so the master-detail pair keeps matching. An action's
 // answer passes the script KAM just saved, so the list shows the acted script's true state — the
 // store's copy is at most one poll old, and a created script is not in it yet.
-func (s *Server) scriptListData(role config.Role, selectedID string, fresh *kam.Script) automationsData {
-	data := automationsData{CanEdit: view.CanEditScripts(role), EmptyMessage: s.scriptEmptyWords()}
+func (s *Server) scriptListData(lang string, role config.Role, selectedID string, fresh *kam.Script) automationsData {
+	data := automationsData{CanEdit: view.CanEditScripts(role), EmptyMessage: s.scriptEmptyWords(lang)}
 	list, more := s.store.Scripts()
 	if fresh != nil {
 		next := make([]kam.Script, 0, len(list)+1)
@@ -187,36 +188,36 @@ func (s *Server) scriptListData(role config.Role, selectedID string, fresh *kam.
 	}
 	rows := make([]scriptRow, 0, len(list))
 	for _, script := range list {
-		rows = append(rows, s.scriptRowFor(script, data.CanEdit && script.ID == selectedID))
+		rows = append(rows, s.scriptRowFor(lang, script, data.CanEdit && script.ID == selectedID))
 	}
 	data.Scripts = rows
 	if more > 0 {
-		data.TruncatedNote = fmt.Sprintf("%s more scripts are not shown.", thousands(more))
+		data.TruncatedNote = fmt.Sprintf(i18n.Lookup(lang, "%s more scripts are not shown."), thousands(more))
 	}
 	return data
 }
 
 // scriptEmptyWords is what an empty list says: an empty list can wait for a first answer, name a
 // KAM without the script interface, or be a real empty list (MON-AU-5, 20).
-func (s *Server) scriptEmptyWords() string {
+func (s *Server) scriptEmptyWords(lang string) string {
 	now := s.now()
 	if f, _ := s.store.SnapshotFreshness("scripts", now); f == store.Fresh {
-		return "No scripts on this KAM yet."
+		return i18n.Lookup(lang, "No scripts on this KAM yet.")
 	}
 	if st, _ := s.store.Status(); st.Epoch != "" && !st.Automation.Enabled {
-		return "Automation is disabled on KAM."
+		return i18n.Lookup(lang, "Automation is disabled on KAM.")
 	}
 	if s.store.NotServed("scripts", now) {
-		return "Waiting for KAM's script list. Needs a newer KAM."
+		return i18n.Lookup(lang, "Waiting for KAM's script list. Needs a newer KAM.")
 	}
-	return "Waiting for KAM's script list."
+	return i18n.Lookup(lang, "Waiting for KAM's script list.")
 }
 
 // automationsView builds the page: the list for every role, the editor for an administrator only
 // (MON-AU-4). A viewer asking for an editor gets the plain list and, true to the visibility
 // rules, no source is fetched for them.
 func (s *Server) automationsView(r *http.Request, role config.Role, q url.Values) automationsData {
-	data := s.scriptListData(role, q.Get("script"), nil)
+	data := s.scriptListData(s.resolveLang(r), role, q.Get("script"), nil)
 	if !data.CanEdit {
 		return data
 	}
@@ -234,43 +235,45 @@ func (s *Server) automationsView(r *http.Request, role config.Role, q url.Values
 // scriptBar is the page's own stale bar: the script list is judged on its own read alone, the way
 // other pages judge their snapshots (docs/requirements/Automations.md §6, MON-AU-5). It replaces
 // the shared bar on this page and names the cause where KAMmon knows one.
-func (s *Server) scriptBar() staleBar {
+func (s *Server) scriptBar(lang string) staleBar {
 	now := s.now()
 	if st, _ := s.store.Status(); st.Epoch != "" && !st.Automation.Enabled {
-		return staleBar{Show: true, Text: "Automation is disabled on KAM."}
+		return staleBar{Show: true, Text: i18n.Lookup(lang, "Automation is disabled on KAM.")}
 	}
 	if s.store.NotServed("scripts", now) {
-		return staleBar{Show: true, Text: "This KAM offers no script interface. Needs a newer KAM."}
+		return staleBar{Show: true, Text: i18n.Lookup(lang, "This KAM offers no script interface. Needs a newer KAM.")}
 	}
 	f, last := s.store.SnapshotFreshness("scripts", now)
 	switch {
 	case f == store.Fresh:
 		return staleBar{}
 	case last.IsZero():
-		return staleBar{Show: true, Text: "Waiting for KAM's script interface."}
+		return staleBar{Show: true, Text: i18n.Lookup(lang, "Waiting for KAM's script interface.")}
 	case f == store.Down:
-		return staleBar{Show: true, Down: true, Text: fmt.Sprintf("KAM's script interface has not answered for %s. Showing data from %s.", shortAge(now.Sub(last)), last.Local().Format("15:04:05"))}
+		return staleBar{Show: true, Down: true, Text: fmt.Sprintf(i18n.Lookup(lang, "KAM's script interface has not answered for %s. Showing data from %s."), shortAge(now.Sub(last)), last.Local().Format("15:04:05"))}
 	default:
-		return staleBar{Show: true, Text: fmt.Sprintf("The script list is out of date. Showing data from %s.", last.Local().Format("15:04:05"))}
+		return staleBar{Show: true, Text: fmt.Sprintf(i18n.Lookup(lang, "The script list is out of date. Showing data from %s."), last.Local().Format("15:04:05"))}
 	}
 }
 
 // automationsPage is GET /automations. The page-level bar speaks about scripts (MON-AU-5).
 func (s *Server) automationsPage(w http.ResponseWriter, r *http.Request) {
 	role := principalOf(r).Role
+	lang := s.resolveLang(r)
 	data := s.automationsView(r, role, r.URL.Query())
-	pg := s.pageFor(r, "automations", "Automations", "Starlark scripts the node runs on channel messages", data)
-	pg.Stale = s.scriptBar()
+	pg := s.pageFor(r, "automations", i18n.Lookup(lang, "Automations"), i18n.Lookup(lang, "Starlark scripts the node runs on channel messages"), data)
+	pg.Stale = s.scriptBar(lang)
 	s.render(w, r, http.StatusOK, "automations", pg)
 }
 
 // scriptListPartial is what htmx fetches every 10 seconds (MON-AU-1); the stale bar and node
 // block ride along out of band, as on the other pages.
 func (s *Server) scriptListPartial(w http.ResponseWriter, r *http.Request) {
-	data := s.scriptListData(principalOf(r).Role, r.URL.Query().Get("script"), nil)
+	lang := s.resolveLang(r)
+	data := s.scriptListData(lang, principalOf(r).Role, r.URL.Query().Get("script"), nil)
 	var buf bytes.Buffer
-	t := s.pages["automations"]
-	parts := append([]partial{{"script-list", data}, {"stalebar", s.scriptBar()}}, s.sideParts(r)...)
+	t := s.templateFor(r, "automations")
+	parts := append([]partial{{"script-list", data}, {"stalebar", s.scriptBar(lang)}}, s.sideParts(r)...)
 	for _, part := range parts {
 		if err := t.ExecuteTemplate(&buf, part.name, part.data); err != nil {
 			http.Error(w, "Template error.", http.StatusInternalServerError)
@@ -289,7 +292,7 @@ func (s *Server) newEditor(r *http.Request) editorData {
 		Open: true, New: true, Source: starterSource,
 		SourceHash: sourceFingerprint(starterSource),
 		Enabled:    false, TimeoutMS: "500", Revision: "0",
-		StateName: "Not on KAM yet", DryRunSupported: s.probeDryRun(r),
+		StateName: i18n.Lookup(s.resolveLang(r), "Not on KAM yet"), DryRunSupported: s.probeDryRun(r),
 	}
 }
 
@@ -297,6 +300,7 @@ func (s *Server) newEditor(r *http.Request) editorData {
 // D29): the store keeps no source. A KAMmon without a client, or a KAM that will not answer,
 // renders a notice instead of an editor that pretends to hold the script.
 func (s *Server) openEditor(r *http.Request, id string) editorData {
+	lang := s.resolveLang(r)
 	ed := editorData{Open: true, ID: id, DryRunSupported: s.probeDryRun(r)}
 	if s.kam == nil {
 		ed.NotConnected = true
@@ -306,14 +310,14 @@ func (s *Server) openEditor(r *http.Request, id string) editorData {
 	defer cancel()
 	script, err := s.kam.Script(ctx, id)
 	if err != nil {
-		text, isErr := kamErrorWords(err)
+		text, isErr := kamErrorWords(lang, err)
 		if !isErr {
-			text = "KAMmon could not load this script."
+			text = i18n.Lookup(lang, "KAMmon could not load this script.")
 		}
-		ed.LoadError = "KAMmon could not load this script. " + text
+		ed.LoadError = i18n.Lookup(lang, "KAMmon could not load this script. ") + text
 		return ed
 	}
-	words, _ := scriptStateWords(script)
+	words, _ := scriptStateWords(lang, script)
 	ed.Name = script.Name
 	ed.Source = script.Source
 	ed.SourceHash = sourceFingerprint(script.Source)
@@ -324,12 +328,12 @@ func (s *Server) openEditor(r *http.Request, id string) editorData {
 	ed.Frozen = script.RuntimeStatus == kam.StatusFROZEN
 	ed.Broken = script.RuntimeStatus == kam.StatusBROKEN
 	ed.LastError = script.LastError
-	_, ed.RunSummary = runsWord(script)
+	_, ed.RunSummary = runsWord(lang, script)
 	switch {
 	case ed.Frozen:
-		ed.Console = scriptConsole{Lines: []consoleLine{{Text: "KAM paused this script: " + script.LastError, Class: "fail"}}}
+		ed.Console = scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "KAM paused this script: ") + script.LastError, Class: "fail"}}}
 	case ed.Broken:
-		ed.Console = scriptConsole{Lines: []consoleLine{{Text: "KAM could not run this script: " + script.LastError, Class: "fail"}}}
+		ed.Console = scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "KAM could not run this script: ") + script.LastError, Class: "fail"}}}
 	}
 	return ed
 }
@@ -366,7 +370,7 @@ type scriptReply struct {
 // writeScriptReply writes the console and the out-of-band parts. Every answer swaps: a failure
 // is console text, never a missing swap (the console keeps role=status).
 func (s *Server) writeScriptReply(w http.ResponseWriter, r *http.Request, reply scriptReply) {
-	t := s.pages["automations"]
+	t := s.templateFor(r, "automations")
 	var buf bytes.Buffer
 	name := "console"
 	if reply.Fixture {
@@ -383,7 +387,7 @@ func (s *Server) writeScriptReply(w http.ResponseWriter, r *http.Request, reply 
 		}
 	}
 	if reply.List {
-		data := s.scriptListData(principalOf(r).Role, reply.SelectedID, reply.Fresh)
+		data := s.scriptListData(s.resolveLang(r), principalOf(r).Role, reply.SelectedID, reply.Fresh)
 		if err := t.ExecuteTemplate(&buf, "script-list-oob", data); err != nil {
 			http.Error(w, "Template error.", http.StatusInternalServerError)
 			return
@@ -402,7 +406,7 @@ func (s *Server) writeScriptReply(w http.ResponseWriter, r *http.Request, reply 
 
 // kamErrorWords turns a script-call error into console words (MON-AU-7): KAM's own text verbatim
 // where it has one, KAMmon's words when the call got no answer to judge.
-func kamErrorWords(err error) (string, bool) {
+func kamErrorWords(lang string, err error) (string, bool) {
 	var se *kam.StatusError
 	switch {
 	case err == nil:
@@ -410,9 +414,9 @@ func kamErrorWords(err error) (string, bool) {
 	case errors.As(err, &se):
 		return se.Text, true
 	case errors.Is(err, kam.ErrNotFound):
-		return "No script with that id. The list shows what KAM has.", true
+		return i18n.Lookup(lang, "No script with that id. The list shows what KAM has."), true
 	default:
-		return "KAMmon could not reach KAM.", true
+		return i18n.Lookup(lang, "KAMmon could not reach KAM."), true
 	}
 }
 
@@ -421,20 +425,20 @@ func kamErrorWords(err error) (string, bool) {
 func (s *Server) scriptForm(w http.ResponseWriter, r *http.Request) url.Values {
 	r.Body = http.MaxBytesReader(w, r.Body, maxScriptForm)
 	if err := r.ParseForm(); err != nil {
-		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: "The form did not arrive whole. Press again.", Class: "fail"}}}})
+		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(s.resolveLang(r), "The form did not arrive whole. Press again."), Class: "fail"}}}})
 		return nil
 	}
 	return url.Values(r.PostForm)
 }
 
 // notConnectedConsole is the console of a KAMmon without a client for KAM.
-func notConnectedConsole() scriptConsole {
-	return scriptConsole{Lines: []consoleLine{{Text: "KAMmon is not connected to KAM.", Class: "fail"}}}
+func notConnectedConsole(lang string) scriptConsole {
+	return scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "KAMmon is not connected to KAM."), Class: "fail"}}}
 }
 
 // confirmConsole says an error verbatim, or confirms with KAMmon's own words.
-func confirmConsole(ok string, err error) scriptConsole {
-	if text, isErr := kamErrorWords(err); isErr {
+func confirmConsole(lang, ok string, err error) scriptConsole {
+	if text, isErr := kamErrorWords(lang, err); isErr {
 		return scriptConsole{Lines: []consoleLine{{Text: text, Class: "fail"}}}
 	}
 	return scriptConsole{Lines: []consoleLine{{Text: ok}}}
@@ -442,13 +446,13 @@ func confirmConsole(ok string, err error) scriptConsole {
 
 // timeoutField parses a milliseconds field: an empty field keeps the default; a whole number of
 // at least one millisecond is right, anything else is refused in words (MON-AU-13).
-func timeoutField(raw string, def int64) (int64, string) {
+func timeoutField(lang, raw string, def int64) (int64, string) {
 	if strings.TrimSpace(raw) == "" {
 		return def, ""
 	}
 	n, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || n < 1 || strings.Contains(raw, ".") {
-		return 0, "The timeout must be a whole number of milliseconds, one or more."
+		return 0, i18n.Lookup(lang, "The timeout must be a whole number of milliseconds, one or more.")
 	}
 	return n, ""
 }
@@ -465,8 +469,8 @@ func stateOf(form url.Values) scriptState {
 
 // stateFromScript is the truth after KAM answered: the returned script's revision, timeout and
 // enabled state, with the list's state words.
-func stateFromScript(saved kam.Script) *scriptState {
-	words, dot := scriptStateWords(saved)
+func stateFromScript(lang string, saved kam.Script) *scriptState {
+	words, dot := scriptStateWords(lang, saved)
 	return &scriptState{
 		ID: saved.ID, Revision: strconv.FormatInt(saved.Revision, 10),
 		Timeout: strconv.FormatInt(saved.TimeoutMS, 10), Enabled: saved.Enabled,
@@ -476,13 +480,13 @@ func stateFromScript(saved kam.Script) *scriptState {
 
 // stateFromStore restores the loaded script's state after a refused action: the list holds the
 // last known words, at most one poll old. It is nil for a script the list never saw.
-func (s *Server) stateFromStore(id, revision, timeout string, enabled bool) *scriptState {
+func (s *Server) stateFromStore(lang, id, revision, timeout string, enabled bool) *scriptState {
 	list, _ := s.store.Scripts()
 	for _, script := range list {
 		if script.ID != id {
 			continue
 		}
-		state := stateFromScript(script)
+		state := stateFromScript(lang, script)
 		state.Revision, state.Timeout, state.Enabled = revision, timeout, enabled
 		return state
 	}
@@ -492,15 +496,16 @@ func (s *Server) stateFromStore(id, revision, timeout string, enabled bool) *scr
 // scriptValidateSubmit answers the Validate button (MON-AU-7): KAM's message verbatim, because
 // it carries the line and column.
 func (s *Server) scriptValidateSubmit(w http.ResponseWriter, r *http.Request) {
+	lang := s.resolveLang(r)
 	form := s.scriptForm(w, r)
 	if form == nil {
 		return
 	}
 	if s.kam == nil {
-		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(lang)})
 		return
 	}
-	timeout, problem := timeoutField(form.Get("timeout"), 500)
+	timeout, problem := timeoutField(lang, form.Get("timeout"), 500)
 	if problem != "" {
 		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: problem, Class: "fail"}}}})
 		return
@@ -508,7 +513,7 @@ func (s *Server) scriptValidateSubmit(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
 	defer cancel()
 	err := s.kam.ValidateScript(ctx, form.Get("id"), form.Get("source"), timeout)
-	s.writeScriptReply(w, r, scriptReply{Console: confirmConsole("KAM accepts this script.", err)})
+	s.writeScriptReply(w, r, scriptReply{Console: confirmConsole(lang, i18n.Lookup(lang, "KAM accepts this script."), err)})
 }
 
 func timeoutOf(raw string, def int64) int64 {
@@ -522,25 +527,25 @@ func timeoutOf(raw string, def int64) int64 {
 // fixtureMessage reads the made-up message of a dry run (MON-AU-15, §3). An empty field means
 // "not set"; KAM applies its own default. A filled signal field means the message carries
 // receiving data — has_rx_meta then says so.
-func fixtureMessage(form url.Values) (kam.DryRunMessage, string) {
+func fixtureMessage(lang string, form url.Values) (kam.DryRunMessage, string) {
 	message := kam.DryRunMessage{Channel: strings.TrimSpace(form.Get("fx_channel"))}
 	if message.Channel == "" {
-		return message, "The test needs a channel, such as #emmen."
+		return message, i18n.Lookup(lang, "The test needs a channel, such as #emmen.")
 	}
 	message.Sender = form.Get("fx_sender")
 	message.Body = form.Get("fx_body")
-	whole := func(name, what string) (int, string) {
+	whole := func(name, problem string) (int, string) {
 		raw := strings.TrimSpace(form.Get(name))
 		if raw == "" {
 			return 0, ""
 		}
 		n, err := strconv.Atoi(raw)
 		if err != nil {
-			return 0, what + " must be a whole number."
+			return 0, problem
 		}
 		return n, ""
 	}
-	hops, problem := whole("fx_hops", "Hops")
+	hops, problem := whole("fx_hops", i18n.Lookup(lang, "Hops must be a whole number."))
 	if problem == "" {
 		message.HopCount = hops
 	}
@@ -548,7 +553,7 @@ func fixtureMessage(form url.Values) (kam.DryRunMessage, string) {
 	if snr := strings.TrimSpace(form.Get("fx_snr")); problem == "" && snr != "" {
 		f, err := strconv.ParseFloat(snr, 64)
 		if err != nil {
-			return message, "SNR must be a number, such as 8.5."
+			return message, i18n.Lookup(lang, "SNR must be a number, such as 8.5.")
 		}
 		// The wire carries quarter dB (Automations.md §3.1); the form speaks dB.
 		message.SNRQuarterDB = ptrOf(int(math.Round(f * 4)))
@@ -557,13 +562,13 @@ func fixtureMessage(form url.Values) (kam.DryRunMessage, string) {
 	if raw := strings.TrimSpace(form.Get("fx_rssi")); problem == "" && raw != "" {
 		n, err := strconv.Atoi(raw)
 		if err != nil {
-			return message, "RSSI must be a whole number."
+			return message, i18n.Lookup(lang, "RSSI must be a whole number.")
 		}
 		message.RSSIdBm = ptrOf(n)
 		hasMeta = true
 	}
 	message.HasRxMeta = hasMeta
-	if drift, _ := whole("fx_drift", "Clock drift"); problem == "" && form.Get("fx_drift") != "" {
+	if drift, _ := whole("fx_drift", i18n.Lookup(lang, "Clock drift must be a whole number.")); problem == "" && form.Get("fx_drift") != "" {
 		message.TimeDriftSeconds = ptrOf(drift)
 	}
 	return message, problem
@@ -575,18 +580,19 @@ func ptrOf[T any](v T) *T { return &v }
 // scriptDryRunSubmit answers the Dry run button (MON-AU-15, 16, 17): the unsaved editor text, a
 // test timeout of its own, and the fixture. The console always says nothing was sent.
 func (s *Server) scriptDryRunSubmit(w http.ResponseWriter, r *http.Request) {
+	lang := s.resolveLang(r)
 	form := s.scriptForm(w, r)
 	if form == nil {
 		return
 	}
-	sent := consoleLine{Text: "Nothing was sent."}
+	sent := consoleLine{Text: i18n.Lookup(lang, "Nothing was sent.")}
 	if s.kam == nil {
-		console := notConnectedConsole()
+		console := notConnectedConsole(lang)
 		console.Lines = append(console.Lines, sent)
 		s.writeScriptReply(w, r, scriptReply{Console: console, Fixture: true})
 		return
 	}
-	message, problem := fixtureMessage(form)
+	message, problem := fixtureMessage(lang, form)
 	if problem != "" {
 		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: problem, Class: "fail"}, sent}}, Fixture: true})
 		return
@@ -596,7 +602,7 @@ func (s *Server) scriptDryRunSubmit(w http.ResponseWriter, r *http.Request) {
 		n, err := strconv.ParseInt(raw, 10, 64)
 		// KAM answers 422 out of range (§7.6.1); KAMmon refuses the obvious ones first (MON-AU-15).
 		if err != nil || n < 1 || n > 3000 {
-			s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: "The test timeout must be between 1 and 3000 ms.", Class: "fail"}, sent}}, Fixture: true})
+			s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "The test timeout must be between 1 and 3000 ms."), Class: "fail"}, sent}}, Fixture: true})
 			return
 		}
 		test.TimeoutMS = n
@@ -605,21 +611,21 @@ func (s *Server) scriptDryRunSubmit(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	out, err := s.kam.DryRun(ctx, test)
 	if err != nil {
-		console := dryRunErrorConsole(err)
+		console := dryRunErrorConsole(lang, err)
 		console.Lines = append(console.Lines, sent)
 		s.writeScriptReply(w, r, scriptReply{Console: console, Fixture: true})
 		return
 	}
 	var lines []consoleLine
 	if out.Error != "" {
-		lines = []consoleLine{{Text: "The test failed: " + out.Error, Class: "fail"}}
+		lines = []consoleLine{{Text: i18n.Lookup(lang, "The test failed: ") + out.Error, Class: "fail"}}
 	} else {
-		lines = []consoleLine{{Text: fmt.Sprintf("The test ran in %d ms.", out.DurationMS)}}
+		lines = []consoleLine{{Text: fmt.Sprintf(i18n.Lookup(lang, "The test ran in %d ms."), out.DurationMS)}}
 		for _, reply := range out.Replies {
-			lines = append(lines, consoleLine{Text: "Would send to " + reply.Channel + ": " + reply.Text})
+			lines = append(lines, consoleLine{Text: fmt.Sprintf(i18n.Lookup(lang, "Would send to %s: %s"), reply.Channel, reply.Text)})
 		}
 		if len(out.Replies) == 0 {
-			lines = append(lines, consoleLine{Text: "The script stayed silent."})
+			lines = append(lines, consoleLine{Text: i18n.Lookup(lang, "The script stayed silent.")})
 		}
 	}
 	lines = append(lines, sent)
@@ -629,7 +635,7 @@ func (s *Server) scriptDryRunSubmit(w http.ResponseWriter, r *http.Request) {
 // dryRunErrorConsole is the console of a dry run that could not run at all: an older KAM misses
 // the route — 404, or 405 from an older KAM whose /scripts/{id} routes cover the path
 // (MON-AU-20, D30) — and a busy KAM says one test at a time (§7.6.1).
-func dryRunErrorConsole(err error) scriptConsole {
+func dryRunErrorConsole(lang string, err error) scriptConsole {
 	var se *kam.StatusError
 	missing := errors.Is(err, kam.ErrNotFound)
 	if !missing && errors.As(err, &se) {
@@ -637,13 +643,13 @@ func dryRunErrorConsole(err error) scriptConsole {
 	}
 	switch {
 	case missing:
-		return scriptConsole{Lines: []consoleLine{{Text: "Needs a newer KAM. This KAM has no dry-run interface.", Class: "fail"}}}
+		return scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "Needs a newer KAM. This KAM has no dry-run interface."), Class: "fail"}}}
 	case errors.As(err, &se) && (se.Status == http.StatusUnprocessableEntity || se.Status == http.StatusBadRequest):
-		return scriptConsole{Lines: []consoleLine{{Text: "KAM refused the test: " + se.Text, Class: "fail"}}}
+		return scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "KAM refused the test: ") + se.Text, Class: "fail"}}}
 	case errors.As(err, &se) && se.Status == http.StatusConflict:
-		return scriptConsole{Lines: []consoleLine{{Text: "KAM is running another test. Try again in a moment.", Class: "fail"}}}
+		return scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "KAM is running another test. Try again in a moment."), Class: "fail"}}}
 	}
-	text, _ := kamErrorWords(err)
+	text, _ := kamErrorWords(lang, err)
 	return scriptConsole{Lines: []consoleLine{{Text: text, Class: "fail"}}}
 }
 
@@ -651,21 +657,22 @@ func dryRunErrorConsole(err error) scriptConsole {
 // loaded value, never from the checkbox — a toggle goes to KAM's own endpoints. The user's text
 // stays in the editor whatever the answer (MON-AU-9).
 func (s *Server) scriptSaveSubmit(w http.ResponseWriter, r *http.Request) {
+	lang := s.resolveLang(r)
 	form := s.scriptForm(w, r)
 	if form == nil {
 		return
 	}
 	if s.kam == nil {
-		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(lang)})
 		return
 	}
 	loaded := stateOf(form)
 	name := strings.TrimSpace(form.Get("name"))
 	if name == "" {
-		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: "A script needs a name.", Class: "fail"}}}})
+		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "A script needs a name."), Class: "fail"}}}})
 		return
 	}
-	timeout, problem := timeoutField(form.Get("timeout"), 500)
+	timeout, problem := timeoutField(lang, form.Get("timeout"), 500)
 	if problem != "" {
 		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: problem, Class: "fail"}}}})
 		return
@@ -681,21 +688,21 @@ func (s *Server) scriptSaveSubmit(w http.ResponseWriter, r *http.Request) {
 	} else {
 		rev, revErr := strconv.ParseInt(loaded.Revision, 10, 64)
 		if revErr != nil {
-			s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: "Reload the page: the loaded revision is not a whole number.", Class: "fail"}}}})
+			s.writeScriptReply(w, r, scriptReply{Console: revisionConsole(lang)})
 			return
 		}
 		saved, err = s.kam.UpdateScript(ctx, script, rev)
 	}
 	if err != nil {
 		s.recordScriptSave(r, isCreate, form, script, kam.Script{}, err)
-		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(err, isCreate)})
+		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(lang, err, isCreate)})
 		return
 	}
 	warn := s.recordScriptSave(r, isCreate, form, script, saved, nil)
-	state := stateFromScript(saved)
+	state := stateFromScript(lang, saved)
 	state.SourceHash = sourceFingerprint(script.Source)
 	reply := scriptReply{
-		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: "Saved revision " + strconv.FormatInt(saved.Revision, 10) + "."}}, Saved: true}, warn),
+		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: fmt.Sprintf(i18n.Lookup(lang, "Saved revision %s."), strconv.FormatInt(saved.Revision, 10))}}, Saved: true}, warn),
 		State:      state,
 		List:       true,
 		SelectedID: saved.ID,
@@ -712,45 +719,46 @@ func (s *Server) scriptSaveSubmit(w http.ResponseWriter, r *http.Request) {
 // saveErrorConsole is the console of a save that failed (MON-AU-9): an update's 409 is changed
 // elsewhere; a create has no revision to be stale, so its 409 is KAM's own words about a taken
 // id or name (D32). The other statuses carry KAM's text verbatim and leave the editor as it is.
-func saveErrorConsole(err error, isCreate bool) scriptConsole {
+func saveErrorConsole(lang string, err error, isCreate bool) scriptConsole {
 	var se *kam.StatusError
 	switch {
 	case !isCreate && errors.As(err, &se) && se.Status == http.StatusConflict:
-		return scriptConsole{Lines: []consoleLine{{Text: "Changed elsewhere. Reload to see the latest version.", Class: "fail"}}}
+		return scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "Changed elsewhere. Reload to see the latest version."), Class: "fail"}}}
 	}
-	text, _ := kamErrorWords(err)
+	text, _ := kamErrorWords(lang, err)
 	return scriptConsole{Lines: []consoleLine{{Text: text, Class: "fail"}}}
 }
 
 // unsavedConsole is the console of an action on a script that is not on KAM yet.
-func unsavedConsole() scriptConsole {
-	return scriptConsole{Lines: []consoleLine{{Text: "Save the script first.", Class: "fail"}}}
+func unsavedConsole(lang string) scriptConsole {
+	return scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "Save the script first."), Class: "fail"}}}
 }
 
 // revisionConsole is the console of an action whose loaded revision is unusable.
-func revisionConsole() scriptConsole {
-	return scriptConsole{Lines: []consoleLine{{Text: "Reload the page: the loaded revision is not a whole number.", Class: "fail"}}}
+func revisionConsole(lang string) scriptConsole {
+	return scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "Reload the page: the loaded revision is not a whole number."), Class: "fail"}}}
 }
 
 // scriptToggleSubmit answers the enabled control (MON-AU-10): on is enable, off is disable, each
 // through KAM's own endpoints with the loaded revision. A save never toggles it.
 func (s *Server) scriptToggleSubmit(w http.ResponseWriter, r *http.Request) {
+	lang := s.resolveLang(r)
 	form := s.scriptForm(w, r)
 	if form == nil {
 		return
 	}
 	if s.kam == nil {
-		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(lang)})
 		return
 	}
 	loaded := stateOf(form)
 	rev, revErr := strconv.ParseInt(loaded.Revision, 10, 64)
 	if loaded.ID == "" || loaded.Revision == "0" {
-		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole(lang)})
 		return
 	}
 	if revErr != nil || rev < 1 {
-		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole(lang)})
 		return
 	}
 	enable := form.Has("enabled-box")
@@ -765,21 +773,21 @@ func (s *Server) scriptToggleSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		s.recordScriptToggle(r, loaded.ID, form.Get("name"), enable, 0, err)
-		reply := scriptReply{Console: confirmConsole("", err)}
-		if state := s.stateFromStore(loaded.ID, loaded.Revision, loaded.Timeout, loaded.Enabled); state != nil {
+		reply := scriptReply{Console: confirmConsole(lang, "", err)}
+		if state := s.stateFromStore(lang, loaded.ID, loaded.Revision, loaded.Timeout, loaded.Enabled); state != nil {
 			reply.State = state
 		}
 		s.writeScriptReply(w, r, reply)
 		return
 	}
-	action := "Disabled"
+	action := i18n.Lookup(lang, "Disabled")
 	if enable {
-		action = "Enabled"
+		action = i18n.Lookup(lang, "Enabled")
 	}
 	warn := s.recordScriptToggle(r, saved.ID, saved.Name, enable, saved.Revision, nil)
 	s.writeScriptReply(w, r, scriptReply{
-		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: action + ". Revision " + strconv.FormatInt(saved.Revision, 10) + " is current."}}}, warn),
-		State:      stateFromScript(saved),
+		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: fmt.Sprintf(i18n.Lookup(lang, "%s. Revision %s is current."), action, strconv.FormatInt(saved.Revision, 10))}}}, warn),
+		State:      stateFromScript(lang, saved),
 		List:       true,
 		SelectedID: saved.ID,
 		Fresh:      &saved,
@@ -789,22 +797,23 @@ func (s *Server) scriptToggleSubmit(w http.ResponseWriter, r *http.Request) {
 // scriptRecoverSubmit answers the Recover button (MON-AU-11): it runs the script on KAM again,
 // with an optional new timeout, and bumps the revision.
 func (s *Server) scriptRecoverSubmit(w http.ResponseWriter, r *http.Request) {
+	lang := s.resolveLang(r)
 	form := s.scriptForm(w, r)
 	if form == nil {
 		return
 	}
 	if s.kam == nil {
-		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(lang)})
 		return
 	}
 	loaded := stateOf(form)
 	if loaded.ID == "" || loaded.Revision == "0" {
-		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole(lang)})
 		return
 	}
 	rev, revErr := strconv.ParseInt(loaded.Revision, 10, 64)
 	if revErr != nil || rev < 1 {
-		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole(lang)})
 		return
 	}
 	// An empty field keeps the current timeout; the wire carries 0 for that (MON-AU-11).
@@ -812,7 +821,7 @@ func (s *Server) scriptRecoverSubmit(w http.ResponseWriter, r *http.Request) {
 	if raw := strings.TrimSpace(form.Get("recover_timeout")); raw != "" {
 		n, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil || n < 1 {
-			s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: "The new timeout must be a whole number of milliseconds, one or more.", Class: "fail"}}}})
+			s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "The new timeout must be a whole number of milliseconds, one or more."), Class: "fail"}}}})
 			return
 		}
 		newTimeout = n
@@ -822,13 +831,13 @@ func (s *Server) scriptRecoverSubmit(w http.ResponseWriter, r *http.Request) {
 	saved, err := s.kam.RecoverScript(ctx, loaded.ID, newTimeout, rev)
 	if err != nil {
 		s.recordScriptRecover(r, loaded.ID, form.Get("name"), newTimeout, err)
-		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(err, false), List: true, SelectedID: loaded.ID})
+		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(lang, err, false), List: true, SelectedID: loaded.ID})
 		return
 	}
 	warn := s.recordScriptRecover(r, saved.ID, saved.Name, newTimeout, nil)
 	reply := scriptReply{
-		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: "Recovered. KAM runs this script again. Revision " + strconv.FormatInt(saved.Revision, 10) + " is current."}}}, warn),
-		State:      stateFromScript(saved),
+		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: fmt.Sprintf(i18n.Lookup(lang, "Recovered. KAM runs this script again. Revision %s is current."), strconv.FormatInt(saved.Revision, 10))}}}, warn),
+		State:      stateFromScript(lang, saved),
 		List:       true,
 		SelectedID: saved.ID,
 		Fresh:      &saved,
@@ -842,12 +851,12 @@ func (s *Server) deleteForm(w http.ResponseWriter, r *http.Request) url.Values {
 	r.Body = http.MaxBytesReader(w, r.Body, maxScriptForm)
 	raw, err := io.ReadAll(r.Body)
 	if err != nil {
-		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: "The form did not arrive whole. Press again.", Class: "fail"}}}})
+		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(s.resolveLang(r), "The form did not arrive whole. Press again."), Class: "fail"}}}})
 		return nil
 	}
 	values, err := url.ParseQuery(string(raw))
 	if err != nil {
-		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: "The form did not arrive whole. Press again.", Class: "fail"}}}})
+		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(s.resolveLang(r), "The form did not arrive whole. Press again."), Class: "fail"}}}})
 		return nil
 	}
 	return values
@@ -856,36 +865,37 @@ func (s *Server) deleteForm(w http.ResponseWriter, r *http.Request) url.Values {
 // scriptDeleteSubmit answers the Delete button (MON-AU-12): delete needs KAM's own confirmation
 // first, and the page follows with a full reload, which closes the editor.
 func (s *Server) scriptDeleteSubmit(w http.ResponseWriter, r *http.Request) {
+	lang := s.resolveLang(r)
 	form := s.deleteForm(w, r)
 	if form == nil {
 		return
 	}
 	if s.kam == nil {
-		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(lang)})
 		return
 	}
 	loaded := stateOf(form)
 	if loaded.ID == "" || loaded.Revision == "0" {
-		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole(lang)})
 		return
 	}
 	rev, revErr := strconv.ParseInt(loaded.Revision, 10, 64)
 	if revErr != nil || rev < 1 {
-		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole()})
+		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole(lang)})
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
 	defer cancel()
 	if err := s.kam.DeleteScript(ctx, loaded.ID, rev); err != nil {
 		s.recordScriptDelete(r, loaded.ID, form.Get("name"), err)
-		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(err, false), List: true, SelectedID: loaded.ID})
+		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(lang, err, false), List: true, SelectedID: loaded.ID})
 		return
 	}
 	warn := s.recordScriptDelete(r, loaded.ID, form.Get("name"), nil)
 	if warn != "" {
 		// No redirect on a trail failure, so the warning is visible (MON-AT-19).
 		s.writeScriptReply(w, r, scriptReply{
-			Console: scriptConsole{Lines: []consoleLine{{Text: "Deleted."}, {Text: warn, Class: "warn"}}},
+			Console: scriptConsole{Lines: []consoleLine{{Text: i18n.Lookup(lang, "Deleted.")}, {Text: warn, Class: "warn"}}},
 			List:    true,
 		})
 		return

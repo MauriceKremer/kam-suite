@@ -8,6 +8,7 @@ import (
 	"kammon.bytecoder.nl/internal/audit"
 	"kammon.bytecoder.nl/internal/auth"
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/i18n"
 )
 
 type userManager struct {
@@ -108,7 +109,7 @@ func (m *userManager) delete(name string) error {
 }
 
 type webUsersData struct {
-	Users   []config.User
+	Users   []shownUser
 	Form    userForm
 	Editing bool
 	Demo    bool
@@ -122,14 +123,42 @@ type userForm struct {
 	Role string
 }
 
+// shownUsers pairs every stored account with its role word in the page's language.
+func shownUsers(lang string, users []config.User) []shownUser {
+	out := make([]shownUser, 0, len(users))
+	for _, u := range users {
+		out = append(out, shownUser{User: u, RoleText: roleWord(lang, u.Role)})
+	}
+	return out
+}
+
+// roleWord names a role in the page's language. The words are literals, one per role,
+// because a lookup built from the stored role would never reach a catalog (D77).
+func roleWord(lang string, role config.Role) string {
+	switch role {
+	case config.RoleAdmin:
+		return i18n.Lookup(lang, "admin")
+	default:
+		return i18n.Lookup(lang, "viewer")
+	}
+}
+
+// shownUser is one table row: the stored account plus its role word in the page's
+// language, so the badge reads like the form's select (MON-L10n-6 keeps the name verbatim).
+type shownUser struct {
+	config.User
+	RoleText string
+}
+
 func (s *Server) webUsersPage(w http.ResponseWriter, r *http.Request) {
 	editName := r.URL.Query().Get("edit")
 	users := s.userMgr.list()
 
+	lang := s.resolveLang(r)
 	data := webUsersData{
-		Users: users,
-		Demo:  s.demo,
+		Demo: s.demo,
 	}
+	data.Users = shownUsers(lang, users)
 
 	if editName != "" {
 		for _, u := range users {
@@ -141,7 +170,7 @@ func (s *Server) webUsersPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", "Web users", "Manage KAMmon logins", data))
+	s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
 }
 
 func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
@@ -159,15 +188,15 @@ func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
 	err := s.userMgr.save(origName, name, role, password)
 	if err != nil {
 		s.recordUserChange(r, origName, name, role, before, password, err)
-		users := s.userMgr.list()
 		data := webUsersData{
-			Users:   users,
+			Users:   shownUsers(s.resolveLang(r), s.userMgr.list()),
 			Demo:    s.demo,
 			Editing: origName != "",
 			Form:    userForm{Name: name, Role: string(role)},
 			Error:   err.Error(),
 		}
-		s.render(w, r, http.StatusUnprocessableEntity, "web-users", s.pageFor(r, "web-users", "Web users", "Manage KAMmon logins", data))
+		lang := s.resolveLang(r)
+		s.render(w, r, http.StatusUnprocessableEntity, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
 		return
 	}
 	warn := s.recordUserChange(r, origName, name, role, before, password, nil)
@@ -188,8 +217,9 @@ func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
 
 	if warn != "" {
 		// Show the warning in place instead of redirecting, so the admin sees it (MON-AT-19).
-		data := webUsersData{Users: s.userMgr.list(), Demo: s.demo, Warn: warn}
-		s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", "Web users", "Manage KAMmon logins", data))
+		lang := s.resolveLang(r)
+		data := webUsersData{Users: shownUsers(lang, s.userMgr.list()), Demo: s.demo, Warn: warn}
+		s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
 		return
 	}
 
@@ -219,11 +249,11 @@ func (s *Server) webUsersDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := webUsersData{
-		Users: s.userMgr.list(),
+		Users: shownUsers(s.resolveLang(r), s.userMgr.list()),
 		Demo:  s.demo,
 		Warn:  warn,
 	}
-	s.execute(w, http.StatusOK, s.pages["web-users"], "users-table", data)
+	s.execute(w, http.StatusOK, s.templateFor(r, "web-users"), "users-table", data)
 }
 
 // findUser returns a copy of the named user, or nil when there is none (for the audit record's

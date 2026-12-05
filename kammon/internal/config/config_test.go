@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"kammon.bytecoder.nl/internal/i18n"
 )
 
 func write(t *testing.T, body string) string {
@@ -160,6 +162,42 @@ func TestUserLogValueHidesPassword(t *testing.T) {
 	v := User{Name: "a", Password: "secret", Role: RoleAdmin}.LogValue()
 	if strings.Contains(v.String(), "secret") {
 		t.Fatalf("password leaked: %s", v)
+	}
+}
+
+// MON-L10n-1: the language setting takes the shipped codes, and absence or empty
+// means follow the visitor's browser (D73).
+func TestLanguageAcceptsShippedAndEmpty(t *testing.T) {
+	for _, lang := range i18n.Shipped() {
+		cfg, err := Load(write(t, "language: "+lang+"\nusers:\n  - {name: a, password: p, role: viewer}\n"))
+		if err != nil {
+			t.Fatalf("language: %s: %v", lang, err)
+		}
+		if cfg.Language != lang {
+			t.Fatalf("language = %q, want %q", cfg.Language, lang)
+		}
+	}
+	for _, c := range []struct{ name, body string }{
+		{"absent", "users:\n  - {name: a, password: p, role: viewer}\n"},
+		{"empty", "language: ''\nusers:\n  - {name: a, password: p, role: viewer}\n"},
+	} {
+		cfg, err := Load(write(t, c.body))
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if cfg.Language != "" {
+			t.Fatalf("%s: language = %q, want empty", c.name, cfg.Language)
+		}
+	}
+}
+
+// MON-L10n-1: an unknown language is a config error, fail-closed per D76 —
+// tier-2 languages validate only once their catalog ships.
+func TestLanguageRejectsUnknownValue(t *testing.T) {
+	for _, lang := range []string{"it", "pl", "NL", "klingon"} {
+		if _, err := Load(write(t, "language: "+lang+"\nusers:\n  - {name: a, password: p, role: viewer}\n")); err == nil {
+			t.Errorf("language %q: expected an error", lang)
+		}
 	}
 }
 

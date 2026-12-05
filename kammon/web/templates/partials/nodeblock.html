@@ -5,5 +5,5 @@
   {{if .Radio}}<span class="mono">{{.Radio}}</span><br>{{end}}
   {{.Uptime}}
   {{if .Mode}}<span class="proto">{{.Mode}}</span>{{end}}
-  {{if .KamTime}}<br><span class="small muted">KAM time {{.KamTime}}{{if .ClockNote}} · {{.ClockNote}}{{end}}</span>{{end}}
+  {{if .KamTime}}<br><span class="small muted">{{tr "KAM time"}} {{.KamTime}}{{if .ClockNote}} · {{.ClockNote}}{{end}}</span>{{end}}
 </div>{{end}}
