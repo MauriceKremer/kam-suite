@@ -159,7 +159,8 @@ func CanSeeServerStats(role config.Role) bool {
 // PacketLabel is the source or destination text of a packet event (docs/requirements/Traffic.md §3.1).
 // A channel a viewer may not read is hidden with its sender (VisibleEvent) and never appears in the page.
 // Events carry room ids, not room names; the caller supplies a resolver against the room snapshot.
-func PacketLabel(role config.Role, allow []string, ev kam.Event, roomName func(id string) string) string {
+// The words travel in the visitor's language; names, hashes and "KAM" stay verbatim (MON-L10n-6).
+func PacketLabel(lang string, role config.Role, allow []string, ev kam.Event, roomName func(id string) string) string {
 	ev = VisibleEvent(role, allow, ev)
 	resolve := func(room string) string {
 		if room == "" {
@@ -176,7 +177,7 @@ func PacketLabel(role config.Role, allow []string, ev kam.Event, roomName func(i
 		case "room":
 			return "KAM → " + resolve(ev.Room)
 		case "advert":
-			return "KAM advert"
+			return i18n.Lookup(lang, "KAM advert")
 		default:
 			if ev.Channel != "" {
 				return "KAM → " + ev.Channel
@@ -185,18 +186,18 @@ func PacketLabel(role config.Role, allow []string, ev kam.Event, roomName func(i
 		}
 	case ev.PayloadType == "ADVERT":
 		if ev.Name == "" {
-			return "Unnamed advert"
+			return i18n.Lookup(lang, "Unnamed advert")
 		}
 		return ev.Name
 	case ev.PayloadType == "GRP_TXT" && ev.Channel == "":
-		return "Unknown channel"
+		return i18n.Lookup(lang, "Unknown channel")
 	case ev.PayloadType == "GRP_TXT":
 		if ev.Name != "" {
 			return fmt.Sprintf("%s → %s", ev.Name, ev.Channel)
 		}
-		return "Unknown sender → " + ev.Channel
+		return fmt.Sprintf(i18n.Lookup(lang, "Unknown sender → %s"), ev.Channel)
 	case ev.Room != "":
-		return "→ " + resolve(ev.Room) + " (probable)"
+		return fmt.Sprintf(i18n.Lookup(lang, "→ %s (probable)"), resolve(ev.Room))
 	case ev.DestHash != "":
 		return ev.PayloadType + " → " + ev.DestHash
 	default:

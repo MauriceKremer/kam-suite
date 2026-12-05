@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"kammon.bytecoder.nl/internal/audit"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 )
 
@@ -82,7 +83,7 @@ func auditLimit(r *http.Request) int {
 }
 
 // auditView builds the page from the trail's bounded tail only, never the file (MON-AT-16, 20).
-func (s *Server) auditView(ctx context.Context, limit int) auditData {
+func (s *Server) auditView(ctx context.Context, lang string, limit int) auditData {
 	data := auditData{Note: s.auditLog.Note(), Total: s.auditLog.Total()}
 	if limit <= 0 {
 		limit = auditPageSize
@@ -106,7 +107,7 @@ func (s *Server) auditView(ctx context.Context, limit int) auditData {
 	// Ask KAM's journal once per script that has a source fingerprint on this page (MON-AT-26).
 	known := s.knownFingerprints(ctx, sourceScriptIDs(recs))
 	for _, r := range recs {
-		data.Records = append(data.Records, auditRowFor(r, known))
+		data.Records = append(data.Records, auditRowFor(lang, r, known))
 	}
 	return data
 }
@@ -161,7 +162,7 @@ func (s *Server) knownFingerprints(ctx context.Context, ids []string) map[string
 	return known
 }
 
-func auditRowFor(r audit.Record, known map[string]map[string]bool) auditRow {
+func auditRowFor(lang string, r audit.Record, known map[string]map[string]bool) auditRow {
 	scriptID := ""
 	if r.Target != nil && r.Target.Type == "script" {
 		scriptID = r.Target.ID
@@ -178,12 +179,12 @@ func auditRowFor(r audit.Record, known map[string]map[string]bool) auditRow {
 	}
 	slices.Sort(fields)
 	for _, f := range fields {
-		row.Changes = append(row.Changes, changeRowFor(f, r.Changes[f], scriptID, known))
+		row.Changes = append(row.Changes, changeRowFor(lang, f, r.Changes[f], scriptID, known))
 	}
 	return row
 }
 
-func changeRowFor(field string, c audit.Change, scriptID string, known map[string]map[string]bool) auditChangeRow {
+func changeRowFor(lang, field string, c audit.Change, scriptID string, known map[string]map[string]bool) auditChangeRow {
 	from, to := auditValue(c.From), auditValue(c.To)
 	row := auditChangeRow{Field: field}
 	// A source change stores KAM's journal fingerprints; a known one becomes a link to the
@@ -207,7 +208,7 @@ func changeRowFor(field string, c audit.Change, scriptID string, known map[strin
 	case to != "":
 		text = to
 	case from != "":
-		text = from + " → (removed)"
+		text = from + " → " + i18n.Lookup(lang, "(removed)")
 	}
 	row.Parts = []auditPart{{Text: text}}
 	return row
@@ -281,25 +282,27 @@ func targetWords(t *audit.Target) string {
 
 // auditPage shows the trail, newest first, read-only (MON-AT-14, 15).
 func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {
-	data := s.auditView(r.Context(), auditLimit(r))
-	s.render(w, r, http.StatusOK, "audit", s.pageFor(r, "audit", "Audit trail", "Who changed what, and when", data))
+	lang := s.resolveLang(r)
+	data := s.auditView(r.Context(), lang, auditLimit(r))
+	s.render(w, r, http.StatusOK, "audit", s.pageFor(r, "audit", i18n.Lookup(lang, "Audit trail"), i18n.Lookup(lang, "Who changed what, and when"), data))
 }
 
 // auditPartial answers "Show more" with the next page of records (MON-AT-16).
 func (s *Server) auditPartial(w http.ResponseWriter, r *http.Request) {
-	s.execute(w, http.StatusOK, s.templateFor(r, "audit"), "audit-table", s.auditView(r.Context(), auditLimit(r)))
+	s.execute(w, http.StatusOK, s.templateFor(r, "audit"), "audit-table", s.auditView(r.Context(), s.resolveLang(r), auditLimit(r)))
 }
 
 // auditVersionPage opens one superseded revision from KAM's journal, read-only (MON-AT-27, 28).
 func (s *Server) auditVersionPage(w http.ResponseWriter, r *http.Request) {
+	lang := s.resolveLang(r)
 	scriptID := r.URL.Query().Get("script")
 	fingerprint := r.URL.Query().Get("fingerprint")
 	data := auditVersionData{ScriptID: scriptID, Fingerprint: fingerprint}
 	switch {
 	case s.kam == nil:
-		data.Error = "KAMmon is not connected to KAM."
+		data.Error = i18n.Lookup(lang, "KAMmon is not connected to KAM.")
 	case scriptID == "" || fingerprint == "":
-		data.Error = "Open a revision from the audit trail."
+		data.Error = i18n.Lookup(lang, "Open a revision from the audit trail.")
 	default:
 		ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
 		defer cancel()
@@ -315,12 +318,12 @@ func (s *Server) auditVersionPage(w http.ResponseWriter, r *http.Request) {
 			data.TimeoutMS = version.TimeoutMS
 			data.Source = version.Source
 		case errors.Is(err, kam.ErrNotFound):
-			data.Error = "KAM's journal has no revision with this fingerprint. It may be the current revision, or older than the journal."
+			data.Error = i18n.Lookup(lang, "KAM's journal has no revision with this fingerprint. It may be the current revision, or older than the journal.")
 		case errors.As(err, &se) && se.Status == http.StatusServiceUnavailable:
-			data.Error = "Automations are disabled on KAM."
+			data.Error = i18n.Lookup(lang, "Automations are disabled on KAM.")
 		default:
-			data.Error = "KAMmon could not read KAM's journal."
+			data.Error = i18n.Lookup(lang, "KAMmon could not read KAM's journal.")
 		}
 	}
-	s.render(w, r, http.StatusOK, "audit-version", s.pageFor(r, "audit", "Journalled revision", "A superseded version from KAM's journal", data))
+	s.render(w, r, http.StatusOK, "audit-version", s.pageFor(r, "audit", i18n.Lookup(lang, "Journalled revision"), i18n.Lookup(lang, "A superseded version from KAM's journal"), data))
 }

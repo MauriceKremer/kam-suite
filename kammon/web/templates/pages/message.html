@@ -5,7 +5,7 @@
 </div>{{end}}
 
 {{define "message-page"}}
-<section class="resource-detail" aria-label="Message summary">
+<section class="resource-detail" aria-label="{{tr "Message summary"}}">
   {{if .Loading}}
   <p class="muted">{{.Note}}</p>
   {{else if .NotFound}}
@@ -13,56 +13,56 @@
   {{else}}
   <div class="section-head">
     <div>
-      <h2>{{.Sender}} on {{.Channel}}</h2>
-      <p class="small muted">{{.Received}} · {{.Hops}} hop{{if ne .Hops 1}}s{{end}}</p>
+      <h2>{{printf (tr "%s on %s") .Sender .Channel}}</h2>
+      <p class="small muted">{{.Received}} · {{.HopsText}}</p>
     </div>
   </div>
   {{if .ShareLink}}
-  <p class="small">Share link: <a href="{{.ShareLink}}">{{.ShareLink}}</a></p>
+  <p class="small">{{tr "Share link:"}} <a href="{{.ShareLink}}">{{.ShareLink}}</a></p>
   {{else}}
-  <p class="small muted">Set <code>hostaddress</code> in kammon.yml to show a shareable link.</p>
+  <p class="small muted">{{tr "Set"}} <code>hostaddress</code> {{tr "in kammon.yml to show a shareable link."}}</p>
   {{end}}
   {{if .Note}}<p class="small muted">{{.Note}}</p>{{end}}
   <p class="message-body">{{.Body}}</p>
 
   <section class="section">
-    <div class="section-head"><div><h3>Route</h3></div></div>
+    <div class="section-head"><div><h3>{{tr "Route"}}</h3></div></div>
     {{if .HasMap}}
     <div class="advert-map-box">
-      <div class="route-map" id="message-map" role="region" aria-label="Route map: the message's path from the sender through located nodes to your node" data-geojson="{{.GeoJSON}}"></div>
+      <div class="route-map" id="message-map" role="region" aria-label="{{tr "Route map: the message's path from the sender through located nodes to your node"}}" data-geojson="{{.GeoJSON}}"></div>
       <div class="map-attribution">© <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
-      {{if .SenderNoPosition}}<p class="map-route-note small">The sender has no position, so the line starts at the first located node.</p>{{end}}
-      <p class="map-offline small" data-map-offline hidden>Basemap unavailable: OpenFreeMap's tiles could not load. The route is drawn from KAMmon's own store.</p>
+      {{if .SenderNoPosition}}<p class="map-route-note small">{{tr "The sender has no position, so the line starts at the first located node."}}</p>{{end}}
+      <p class="map-offline small" data-map-offline hidden>{{tr "Basemap unavailable: OpenFreeMap's tiles could not load. The route is drawn from KAMmon's own store."}}</p>
     </div>
     {{end}}
     <p class="small muted">{{.MapNote}}</p>
   </section>
 
   <section class="section">
-    <div class="section-head"><div><h3>Nodes</h3><p class="small muted">In travel order, from the sender to your node.</p></div></div>
+    <div class="section-head"><div><h3>{{tr "Nodes"}}</h3><p class="small muted">{{tr "In travel order, from the sender to your node."}}</p></div></div>
     <div class="table-scroll"><table>
-      <thead><tr><th>#</th><th>Node</th><th>Position</th></tr></thead>
+      <thead><tr><th>#</th><th>{{tr "Node"}}</th><th>{{tr "Position"}}</th></tr></thead>
       <tbody>
-        {{range .Nodes}}<tr><td class="mono muted">{{.Number}}</td><td>{{.Name}}{{if .Base}} <span class="small muted">(base)</span>{{end}}</td><td>{{if .Located}}{{.Position}}{{else}}<span class="muted">No position</span>{{end}}</td></tr>{{else}}<tr><td colspan="3" class="muted">No intermediate nodes were recorded for this message.</td></tr>{{end}}
+        {{range .Nodes}}<tr><td class="mono muted">{{.Number}}</td><td>{{.Name}}{{if .Base}} <span class="small muted">({{tr "base"}})</span>{{end}}</td><td>{{if .Located}}{{.Position}}{{else}}<span class="muted">{{tr "No position"}}</span>{{end}}</td></tr>{{else}}<tr><td colspan="3" class="muted">{{tr "No intermediate nodes were recorded for this message."}}</td></tr>{{end}}
       </tbody>
     </table></div>
   </section>
 
   {{if .Legs}}
   <section class="section">
-    <div class="section-head"><div><h3>Direction and distance</h3><p class="small muted">Measured only between consecutive nodes that advertised a position.</p></div></div>
+    <div class="section-head"><div><h3>{{tr "Direction and distance"}}</h3><p class="small muted">{{tr "Measured only between consecutive nodes that advertised a position."}}</p></div></div>
     <div class="table-scroll"><table>
-      <thead><tr><th>From</th><th>To</th><th>Hops</th><th>Distance</th><th>Direction</th></tr></thead>
+      <thead><tr><th>{{tr "From"}}</th><th>{{tr "To"}}</th><th>{{tr "Hops"}}</th><th>{{tr "Distance"}}</th><th>{{tr "Direction"}}</th></tr></thead>
       <tbody>
         {{range .Legs}}<tr><td>{{.From}}</td><td>{{.To}}</td><td class="mono">{{.Hops}}</td><td class="mono">{{.Distance}}</td><td>{{.Direction}}</td></tr>{{end}}
       </tbody>
     </table></div>
   </section>
   {{else}}
-  <p class="small muted">Not enough positioned nodes to measure distance and direction.</p>
+  <p class="small muted">{{tr "Not enough positioned nodes to measure distance and direction."}}</p>
   {{end}}
 
-  <p class="small muted">The path starts at the sender's declared key prefix and follows the packet's hop hashes through nodes that advertised a position. Hashes can collide, so the path is probable, not proven. Nodes without a position are listed but not measured. Positions are what each node advertised, not verified.</p>
+  <p class="small muted">{{tr "The path starts at the sender's declared key prefix and follows the packet's hop hashes through nodes that advertised a position. Hashes can collide, so the path is probable, not proven. Nodes without a position are listed but not measured. Positions are what each node advertised, not verified."}}</p>
   {{end}}
 </section>
 {{end}}

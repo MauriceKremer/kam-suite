@@ -19,6 +19,16 @@ func agoIn(lang string, n int, unit string) string {
 	return fmt.Sprintf(i18n.Lookup(lang, "%d "+unit+"s ago"), n)
 }
 
+// countIn words one count and its unit, for example "1 hop" or "2 hops" (D75). The
+// "one" form carries the literal singular wording, the "other" form is the
+// "%d <unit>s" key with the count substituted after lookup.
+func countIn(lang string, n int, unit string) string {
+	if i18n.PluralForm(lang, n) == "one" {
+		return i18n.Lookup(lang, "1 "+unit)
+	}
+	return fmt.Sprintf(i18n.Lookup(lang, "%d "+unit+"s"), n)
+}
+
 // ago turns an age into words for screens, for example "2 minutes ago".
 func ago(lang string, d time.Duration) string {
 	switch {

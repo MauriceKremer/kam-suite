@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"html/template"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,11 @@ import (
 	"time"
 
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/i18n"
+	"kammon.bytecoder.nl/internal/kam"
+	"kammon.bytecoder.nl/internal/store"
+	"kammon.bytecoder.nl/internal/view"
+	webassets "kammon.bytecoder.nl/web"
 )
 
 // langServer is a server whose node default language is lang. An empty lang
@@ -245,5 +251,125 @@ func TestI18nIslandParsesAsJSON(t *testing.T) {
 	}
 	if got.Copied != "Copied" || got.Pause != "Pause" || got.CouldNotReachKAM == "" {
 		t.Errorf("island fields: %+v", got)
+	}
+}
+
+// probeSet parses the shared templates and one page with a tr func that marks every string it is
+// handed, so a page that skips tr shows bare UI English. It is the render-level check of the page
+// sweep (PLAN-I18n.md slice 3): no catalog is touched.
+func probeSet(t *testing.T, name string) *template.Template {
+	t.Helper()
+	mark := template.FuncMap{"tr": func(english string) string { return "«" + english + "»" }}
+	set, err := template.New("").Funcs(mark).ParseFS(webassets.FS, "templates/layout.html", "templates/partials/*.html", "templates/pages/"+name+".html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return set
+}
+
+// renderProbe executes one page through a template set with the data its handler builds, the way
+// the server renders it, and answers the markup.
+func renderProbe(t *testing.T, set *template.Template, title, subtitle string, content any) string {
+	t.Helper()
+	pg := page{
+		Title: title, Subtitle: subtitle, Lang: "nl", Langs: i18n.Shipped(),
+		Nav: view.Pages(config.RoleViewer, "nl"), I18n: islandFor("nl"), StaticVersion: AssetVersion,
+		Content: content,
+	}
+	var out strings.Builder
+	if err := set.ExecuteTemplate(&out, "layout", pg); err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
+}
+
+// PLAN-I18n.md slice 3: a table page, a form page and the message summary each render their UI
+// words through tr, so a real catalog translates them without touching the templates.
+func TestSweptPagesRenderEveryUIWordThroughTr(t *testing.T) {
+	h := newHarness(t)
+	h.st.SetAdverts([]kam.Advert{
+		{PublicKey: "aabbccdd", Nickname: ptr("Canal relay"), HasLocation: true, Latitude: ptr(52.7800), Longitude: ptr(6.9060)},
+		{PublicKey: "bbccddee", Nickname: ptr("North ridge"), HasLocation: true, Latitude: ptr(52.8000), Longitude: ptr(6.9500)},
+	}, false, t0)
+	code := testShareCode()
+	h.st.CompleteText(store.TextRequest{Kind: "message_code", Code: code},
+		kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{
+			ID: 41, ShareCode: code, ReceivedAt: t0, Sender: ptr("PA3M"), Body: ptr("Signal check"),
+			HopCount: 2, HopStations: []string{"bb"}, SenderHash: "aabbccdd",
+		}}}, nil, t0, nil)
+
+	cases := []struct {
+		shape   string
+		page    string
+		content any
+		want    []string
+		bare    []string
+	}{
+		{
+			shape: "table", page: "traffic",
+			content: h.s.trafficView("nl", config.RoleAdmin, url.Values{}),
+			want:    []string{"«Time»", "«Dir»", "«Export CSV»", "«Hide repeats»", "«Show or hide packet details»"},
+			bare:    []string{">Time<", ">Dir<", ">Export CSV<"},
+		},
+		{
+			shape: "form", page: "web-users",
+			content: webUsersData{Users: h.s.userMgr.list(), Editing: true, Form: userForm{Name: "admin", Role: "admin"}},
+			want:    []string{"«Web users»", "«Add or edit user»", "«Username»", "«Password»", "«Leave password blank to keep the current password.»", "«Save changes»"},
+			bare:    []string{">Username<", ">Password<", ">Save changes<"},
+		},
+		{
+			shape: "message summary", page: "message",
+			content: h.s.messageSummary("nl", code),
+			want:    []string{"«Route»", "«Nodes»", "«Position»", "«Direction and distance»", "«Share link:»"},
+			bare:    []string{">Route<", ">Nodes<", ">Direction and distance<"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.shape, func(t *testing.T) {
+			body := renderProbe(t, probeSet(t, c.page), "Title", "Subtitle", c.content)
+			for _, want := range c.want {
+				if !strings.Contains(body, want) {
+					t.Errorf("the %s page does not render %s through tr", c.page, want)
+				}
+			}
+			for _, bare := range c.bare {
+				if strings.Contains(body, bare) {
+					t.Errorf("the %s page still holds the untranslated UI word %q", c.page, bare)
+				}
+			}
+		})
+	}
+}
+
+// The same table page through the real English set is byte-for-byte English: the tr calls changed
+// no wording (MON-L10n-4).
+func TestSweptPageEnglishStaysUnchanged(t *testing.T) {
+	h := newHarness(t)
+	en, _ := langServer(t, "en")
+	body := renderProbe(t, en.tmpl["en"]["traffic"], "Traffic", "Every packet the radio hears or sends", h.s.trafficView("en", config.RoleAdmin, url.Values{}))
+	for _, want := range []string{">Time<", ">Source / destination<", ">Export CSV<", " Hide repeats<"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("English render changed: %q is missing", want)
+		}
+	}
+}
+
+// MON-L10n-6 in the other direction: the words a handler builds travel through the catalog while
+// the room name and the counts stay verbatim. The rooms page reads ago()'s plural key from the
+// real Dutch catalog, so a page renders Dutch without a new catalog entry.
+func TestPageDataFollowsCatalogLanguage(t *testing.T) {
+	h := newHarness(t)
+	h.s.cfg.Language = "nl"
+	h.st.SetRooms([]kam.Room{{ID: "lobby", Name: "Emmen local", Enabled: true, ClientsRemembered: 9,
+		LastActivityAt: ptr(t0.Add(-5 * time.Minute))}}, nil, t0)
+	status, body, _ := get(t, h.login(t, "admin", "admin"), h.ts.URL+"/rooms?room=lobby")
+	if status != http.StatusOK {
+		t.Fatalf("rooms page: %d", status)
+	}
+	if !strings.Contains(body, "Last heard 5 minuten geleden") {
+		t.Errorf("the rooms page does not speak the configured language")
+	}
+	if !strings.Contains(body, "Emmen local") {
+		t.Error("the room name must stay verbatim")
 	}
 }

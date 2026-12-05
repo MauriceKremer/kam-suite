@@ -31,3 +31,26 @@ func TestAgoWordingSpotCheck(t *testing.T) {
 		}
 	}
 }
+
+// D75: a count with its unit takes the one form for 1 and the other form otherwise, and an
+// untranslated or unknown language answers the English key (MON-L10n-4).
+func TestCountWording(t *testing.T) {
+	cases := []struct {
+		lang string
+		n    int
+		unit string
+		want string
+	}{
+		{"en", 1, "hop", "1 hop"},
+		{"en", 2, "hop", "2 hops"},
+		{"en", 1, "minute", "1 minute"},
+		{"en", 15, "minute", "15 minutes"},
+		{"nl", 3, "hop", "3 hops"}, // untranslated count falls back to English
+		{"zz", 1, "reply", "1 reply"},
+	}
+	for _, c := range cases {
+		if got := countIn(c.lang, c.n, c.unit); got != c.want {
+			t.Errorf("countIn(%q, %d, %q) = %q, want %q", c.lang, c.n, c.unit, got, c.want)
+		}
+	}
+}

@@ -5,16 +5,16 @@
 {{define "adverts-live"}}
 <div id="adverts-live" hx-get="{{.LiveURL}}" hx-trigger="every 60s" hx-swap="outerHTML">
 {{if .Rows}}
-  <div class="section-head"><div><h2>Inventory</h2>{{if .FreshNote}}<p class="small muted">{{.FreshNote}}</p>{{end}}</div>
-    <button type="button" class="button" data-copy-target="advert-plan"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>Copy plan</button>
+  <div class="section-head"><div><h2>{{tr "Inventory"}}</h2>{{if .FreshNote}}<p class="small muted">{{.FreshNote}}</p>{{end}}</div>
+    <button type="button" class="button" data-copy-target="advert-plan"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#copy"></use></svg>{{tr "Copy plan"}}</button>
   </div>
   <div class="resource-metrics advert-metrics">{{range .Metrics}}<div><span class="metric-label">{{.Label}}</span><strong>{{.Value}}</strong>{{if .Caption}}<span class="small muted">{{.Caption}}</span>{{end}}</div>{{end}}</div>
   {{if .TruncationNote}}<p class="small muted">{{.TruncationNote}}</p>{{end}}
 
   <section class="section">
-    <div class="section-head"><div><h3>Map</h3></div></div>
+    <div class="section-head"><div><h3>{{tr "Map"}}</h3></div></div>
     {{if .HasMap}}<div class="advert-map-box">
-    <div class="advert-map" id="advert-map" role="region" aria-label="Advert map: dots at advertised positions"
+    <div class="advert-map" id="advert-map" role="region" aria-label="{{tr "Advert map: dots at advertised positions"}}"
       data-map-anchor="{{.MapAnchor}}"
       data-geojson="{{.GeoJSON}}"
       data-has-center="{{if .HasCenter}}1{{else}}0{{end}}"
@@ -28,44 +28,44 @@
       <div class="card-head"><strong>{{.Name}}</strong></div>
       <div class="card-key mono" title="{{.FullKey}}">{{.ShortKey}}</div>
       <dl class="card-facts">
-        <div><dt>Role</dt><dd>{{.Role}}</dd></div>
-        <div><dt>Hops from base</dt><dd>{{.Hops}}</dd></div>
-        <div><dt>Last heard</dt><dd class="heard {{.Ind.Class}}" title="{{.Ind.Title}}"><i class="ind {{.Ind.Class}}" aria-hidden="true"></i>{{.LastHeard}}</dd></div>
-        <div><dt>Frequency</dt><dd>{{$.Frequency}}</dd></div>
+        <div><dt>{{tr "Role"}}</dt><dd>{{.Role}}</dd></div>
+        <div><dt>{{tr "Hops from base"}}</dt><dd>{{.Hops}}</dd></div>
+        <div><dt>{{tr "Last heard"}}</dt><dd class="heard {{.Ind.Class}}" title="{{.Ind.Title}}"><i class="ind {{.Ind.Class}}" aria-hidden="true"></i>{{.LastHeard}}</dd></div>
+        <div><dt>{{tr "Frequency"}}</dt><dd>{{$.Frequency}}</dd></div>
       </dl>
       <div class="card-full">
-        <div class="small">{{if .Located}}<a href="{{.OSM}}" target="_blank" rel="noopener" title="Open this position on OpenStreetMap">{{.Position}}</a>{{else}}Not advertised{{end}}</div>
-        <div class="small muted">First heard {{.FirstHeard}} · clock {{.Drift}}</div>
+        <div class="small">{{if .Located}}<a href="{{.OSM}}" target="_blank" rel="noopener" title="{{tr "Open this position on OpenStreetMap"}}">{{.Position}}</a>{{else}}{{tr "Not advertised"}}{{end}}</div>
+        <div class="small muted">{{tr "First heard"}} {{.FirstHeard}} · {{tr "clock"}} {{.Drift}}</div>
         <div class="card-actions">
-          <button type="button" class="card-action" data-copy-key="{{.FullKey}}">Copy Public Key</button>
-          <button type="button" class="card-action" data-draw-base="{{.Number}}" aria-pressed="false">Draw Line to Base</button>
+          <button type="button" class="card-action" data-copy-key="{{.FullKey}}">{{tr "Copy Public Key"}}</button>
+          <button type="button" class="card-action" data-draw-base="{{.Number}}" aria-pressed="false">{{tr "Draw Line to Base"}}</button>
         </div>
       </div>
     </aside>{{end}}</div>
-    <div class="map-zoom"><button type="button" data-map-zoom="in" aria-label="Zoom in" title="Zoom in">+</button><button type="button" data-map-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button type="button" data-map-reset class="map-reset" aria-label="{{.ResetLabel}}" title="{{.ResetLabel}}">Reset</button></div>
-    <div class="map-chips" role="group" aria-label="Map layers">
-      <button type="button" class="map-chip" data-map-toggle="advertised" aria-pressed="true"><span class="map-chip-mark" aria-hidden="true"></span>Advertised ({{.MapActive}})</button>
-      <button type="button" class="map-chip" data-map-toggle="silent" aria-pressed="false"><span class="map-chip-mark" aria-hidden="true"></span>Silent ({{.MapSilent}})</button>
-      {{if .HomeNote}}<button type="button" class="map-chip" data-map-toggle="base" aria-pressed="true"><span class="map-chip-mark" aria-hidden="true"></span>Base Node</button>{{end}}
+    <div class="map-zoom"><button type="button" data-map-zoom="in" aria-label="{{tr "Zoom in"}}" title="{{tr "Zoom in"}}">+</button><button type="button" data-map-zoom="out" aria-label="{{tr "Zoom out"}}" title="{{tr "Zoom out"}}">−</button><button type="button" data-map-reset class="map-reset" aria-label="{{.ResetLabel}}" title="{{.ResetLabel}}">{{tr "Reset"}}</button></div>
+    <div class="map-chips" role="group" aria-label="{{tr "Map layers"}}">
+      <button type="button" class="map-chip" data-map-toggle="advertised" aria-pressed="true"><span class="map-chip-mark" aria-hidden="true"></span>{{printf (tr "Advertised (%d)") .MapActive}}</button>
+      <button type="button" class="map-chip" data-map-toggle="silent" aria-pressed="false"><span class="map-chip-mark" aria-hidden="true"></span>{{printf (tr "Silent (%d)") .MapSilent}}</button>
+      {{if .HomeNote}}<button type="button" class="map-chip" data-map-toggle="base" aria-pressed="true"><span class="map-chip-mark" aria-hidden="true"></span>{{tr "Base Node"}}</button>{{end}}
     </div>
     <div class="map-attribution">© <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
-    <p class="map-offline small" data-map-offline hidden>Basemap unavailable: OpenFreeMap's tiles could not load. The dots are drawn from KAMmon's own store.</p>
-    <ul class="map-a11y">{{range .Rows}}{{if .Plotted}}<li><button type="button" data-map-node="{{.Number}}">Advert {{.Number}}: {{.Name}}{{if .Role}} · {{.Role}}{{end}}{{if .Hops}} · {{.Hops}}{{end}}</button></li>{{end}}{{end}}</ul>
+    <p class="map-offline small" data-map-offline hidden>{{tr "Basemap unavailable: OpenFreeMap's tiles could not load. The dots are drawn from KAMmon's own store."}}</p>
+    <ul class="map-a11y">{{range .Rows}}{{if .Plotted}}<li><button type="button" data-map-node="{{.Number}}">{{printf (tr "Advert %d: %s") .Number .Name}}{{if .Role}} · {{.Role}}{{end}}{{if .Hops}} · {{.Hops}}{{end}}</button></li>{{end}}{{end}}</ul>
     </div>{{else}}<p class="muted">{{.MapNote}}</p>{{end}}
-    {{if .HasMap}}<p class="map-hint small muted">Click a dot for details · drag to pan · scroll or pinch to zoom.</p>{{end}}
+    {{if .HasMap}}<p class="map-hint small muted">{{tr "Click a dot for details · drag to pan · scroll or pinch to zoom."}}</p>{{end}}
     {{if .FrameNote}}<p class="small muted">{{.FrameNote}}</p>{{end}}
     {{if .HasMap}}<p class="small muted">{{.MapNote}}</p>{{end}}
     {{if .MapSkipNote}}<p class="small muted">{{.MapSkipNote}}</p>{{end}}
-    {{if .Unplaced}}<details class="unplaced"><summary></summary>Unpositioned nodes ({{len .Unplaced}})</summary>
-      <p class="small muted">These nodes advertised no usable position, so they are not on the map. They stay in the table below.</p>
-      <ul class="unplaced-list">{{range .Unplaced}}<li><span class="mono muted">{{.ShortKey}}</span> · {{.Name}}{{if .Role}} · {{.Role}}{{end}} · {{.Hops}} · last heard {{.LastHeard}}</li>{{end}}</ul>
+    {{if .Unplaced}}<details class="unplaced"><summary></summary>{{printf (tr "Unpositioned nodes (%d)") (len .Unplaced)}}</summary>
+      <p class="small muted">{{tr "These nodes advertised no usable position, so they are not on the map. They stay in the table below."}}</p>
+      <ul class="unplaced-list">{{range .Unplaced}}<li><span class="mono muted">{{.ShortKey}}</span> · {{.Name}}{{if .Role}} · {{.Role}}{{end}} · {{.Hops}} · {{tr "last heard"}} {{.LastHeard}}</li>{{end}}</ul>
     </details>{{end}}
   </section>
 
   <section class="section">
-    <div class="section-head"><h3>Nodes</h3><span class="small muted">Newest heard first; hover or click a dot for the advert</span></div>
+    <div class="section-head"><h3>{{tr "Nodes"}}</h3><span class="small muted">{{tr "Newest heard first; hover or click a dot for the advert"}}</span></div>
     <div class="table-scroll"><table>
-      <thead><tr><th>#</th><th>Name</th><th>Roles</th><th>Public key</th><th>Hops</th><th>Last heard</th><th>First heard</th><th>Clock</th><th>Position</th></tr></thead>
+      <thead><tr><th>#</th><th>{{tr "Name"}}</th><th>{{tr "Roles"}}</th><th>{{tr "Public key"}}</th><th>{{tr "Hops"}}</th><th>{{tr "Last heard"}}</th><th>{{tr "First heard"}}</th><th>{{tr "Clock"}}</th><th>{{tr "Position"}}</th></tr></thead>
       <tbody>{{range .Rows}}<tr>
         <td class="mono muted">{{.Number}}</td>
         <td>{{.Name}}</td>
@@ -75,17 +75,17 @@
         <td title="{{.Ind.Title}}"><i class="ind {{.Ind.Class}}" aria-hidden="true"></i>{{.Ind.Text}} · <time class="mono">{{.LastHeard}}</time></td>
         <td class="mono muted">{{.FirstHeard}}</td>
         <td class="mono">{{.Drift}}</td>
-        <td>{{if .Located}}<a href="{{.OSM}}" target="_blank" rel="noopener" title="Open this position on OpenStreetMap">{{.Position}}</a>{{else}}<span class="muted">Not advertised</span>{{end}}</td>
+        <td>{{if .Located}}<a href="{{.OSM}}" target="_blank" rel="noopener" title="{{tr "Open this position on OpenStreetMap"}}">{{.Position}}</a>{{else}}<span class="muted">{{tr "Not advertised"}}</span>{{end}}</td>
       </tr>{{end}}</tbody>
     </table></div>
   </section>
 
   <section class="section">
-    <div class="section-head"><div><h3>Plan text</h3><p class="small muted">A description of what the adverts say, not advice.</p></div></div>
-    <details class="plan-text"><summary>Show the plan text</summary><pre id="advert-plan">{{.Plan}}</pre></details>
+    <div class="section-head"><div><h3>{{tr "Plan text"}}</h3><p class="small muted">{{tr "A description of what the adverts say, not advice."}}</p></div></div>
+    <details class="plan-text"><summary>{{tr "Show the plan text"}}</summary><pre id="advert-plan">{{.Plan}}</pre></details>
   </section>
 
-  <p class="small muted">Names, roles and positions are what each node advertised; they are not verified identity or proof. Hop count is the path length of the packet that delivered the newest advert, so 0 means KAM heard it directly. KAM keeps the newest advert per public key for 30 days by default.</p>
+  <p class="small muted">{{tr "Names, roles and positions are what each node advertised; they are not verified identity or proof. Hop count is the path length of the packet that delivered the newest advert, so 0 means KAM heard it directly. KAM keeps the newest advert per public key for 30 days by default."}}</p>
 {{else}}
   <p class="muted">{{.EmptyMessage}}</p>
 {{end}}

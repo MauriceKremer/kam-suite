@@ -636,8 +636,9 @@ func absDuration(d time.Duration) time.Duration {
 }
 
 func (s *Server) overviewPage(w http.ResponseWriter, r *http.Request) {
-	data := s.overview(principalOf(r).Role, s.resolveLang(r), r.URL.Query().Get("range"))
-	s.render(w, r, http.StatusOK, "overview", s.pageFor(r, "overview", "Network overview", "Observed packets, airtime and rooms for this node", data))
+	lang := s.resolveLang(r)
+	data := s.overview(principalOf(r).Role, lang, r.URL.Query().Get("range"))
+	s.render(w, r, http.StatusOK, "overview", s.pageFor(r, "overview", i18n.Lookup(lang, "Network overview"), i18n.Lookup(lang, "Observed packets, airtime and rooms for this node"), data))
 }
 
 // partial is one named template in an htmx answer, with its data.
@@ -685,7 +686,7 @@ func (s *Server) serverStats(role config.Role, lang string) *statsBlock {
 	if sys.Memory != nil {
 		sb.Rows = append(sb.Rows, statRow{
 			Label: "MEM",
-			Value: gaugeSVG(sys.Memory.UsedPercent),
+			Value: gaugeSVG(lang, sys.Memory.UsedPercent),
 			Detail: fmt.Sprintf(i18n.Lookup(lang, "%s of %s used (%.1f%%) · %s available"),
 				sizeBytes(sys.Memory.UsedBytes), sizeBytes(sys.Memory.TotalBytes), sys.Memory.UsedPercent, sizeBytes(sys.Memory.AvailableBytes)),
 		})
@@ -693,7 +694,7 @@ func (s *Server) serverStats(role config.Role, lang string) *statsBlock {
 	if sys.Disk != nil {
 		sb.Rows = append(sb.Rows, statRow{
 			Label: "DISC",
-			Value: gaugeSVG(sys.Disk.UsedPercent),
+			Value: gaugeSVG(lang, sys.Disk.UsedPercent),
 			Detail: fmt.Sprintf(i18n.Lookup(lang, "%s of %s used (%.1f%%) on %s · %s available"),
 				sizeBytes(sys.Disk.UsedBytes), sizeBytes(sys.Disk.TotalBytes), sys.Disk.UsedPercent, sys.Disk.Path, sizeBytes(sys.Disk.AvailableBytes)),
 		})

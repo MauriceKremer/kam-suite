@@ -2,10 +2,12 @@ package web
 
 import (
 	"fmt"
+	"html"
 	"html/template"
 	"strings"
 	"time"
 
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/store"
 )
 
@@ -125,13 +127,15 @@ func sparkSVG(class string, values []int) chartMarkup {
 }
 
 // gaugeSVG draws the used/free bar of the server block: the used share as a red segment, the rest
-// in the signal colour. Like the other charts the markup is built from numbers only, so this stays
-// inside the template.HTML exception (a test enforces that); the aria-label is the text
-// alternative. preserveAspectRatio="none" lets one drawn bar fit the block's every width.
-func gaugeSVG(usedPercent float64) chartMarkup {
+// in the signal colour. Like the other charts the markup is built from numbers and KAMmon's own
+// catalog words only, so this stays inside the template.HTML exception (a test enforces that); the
+// aria-label is the text alternative, escaped because it carries a catalog word. Nothing from KAM
+// reaches it. preserveAspectRatio="none" lets one drawn bar fit the block's every width.
+func gaugeSVG(lang string, usedPercent float64) chartMarkup {
 	pct := min(max(usedPercent, 0), 100)
+	label := html.EscapeString(fmt.Sprintf(i18n.Lookup(lang, "%.1f%% used"), pct))
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg class="chart-gauge" viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-label="%.1f%% used">`, pct)
+	fmt.Fprintf(&b, `<svg class="chart-gauge" viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-label="%s">`, label)
 	if pct > 0 {
 		fmt.Fprintf(&b, `<rect class="gauge-used" x="0" y="0" width="%.2f" height="8"/>`, pct)
 	}

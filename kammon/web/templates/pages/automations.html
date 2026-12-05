@@ -2,29 +2,29 @@
 <div class="script-layout">
   <div class="script-master">
     {{template "script-list" .Content}}
-    {{if .Content.CanEdit}}<form class="script-new" method="get" action="/automations"><button type="submit" name="new" value="1">Add new script</button></form>{{end}}
+    {{if .Content.CanEdit}}<form class="script-new" method="get" action="/automations"><button type="submit" name="new" value="1">{{tr "Add new script"}}</button></form>{{end}}
   </div>
-  <section class="script-detail" aria-label="Script editor">
+  <section class="script-detail" aria-label="{{tr "Script editor"}}">
     {{if .Content.Editor.Open}}
       {{if .Content.Editor.LoadError}}
         <p class="notice">{{.Content.Editor.LoadError}}</p>
       {{else if .Content.Editor.NotConnected}}
-        <p class="notice">KAMmon is not connected to KAM.</p>
+        <p class="notice">{{tr "KAMmon is not connected to KAM."}}</p>
       {{else}}
         {{template "script-editor" .Content.Editor}}
       {{end}}
     {{else if .Content.Editor.LoadError}}
       <p class="notice">{{.Content.Editor.LoadError}}</p>
     {{else}}
-      <p class="muted">Select a script{{if .Content.CanEdit}}, or start a new one,{{end}} to see it here.</p>
+      <p class="muted">{{tr "Select a script"}}{{if .Content.CanEdit}}{{tr ", or start a new one,"}}{{end}} {{tr "to see it here."}}</p>
     {{end}}
   </section>
 </div>
 {{end}}
 
-{{define "script-list"}}<nav class="resource-list" aria-label="Scripts" id="script-list" hx-get="/ui/script-list" hx-trigger="every 10s" hx-swap="outerHTML">
+{{define "script-list"}}<nav class="resource-list" aria-label="{{tr "Scripts"}}" id="script-list" hx-get="/ui/script-list" hx-trigger="every 10s" hx-swap="outerHTML">
   {{range .Scripts}}<a class="resource-item{{if .Selected}} selected{{end}}" href="/automations?script={{urlquery .ID}}"{{if .Selected}} aria-current="page"{{end}}>
-      <span class="resource-item-top"><strong>{{.Name}}</strong><span class="mono">rev {{.Revision}}</span></span>
+      <span class="resource-item-top"><strong>{{.Name}}</strong><span class="mono">{{tr "rev"}} {{.Revision}}</span></span>
       <span class="small muted">{{if .Dot}}<i class="dot {{.Dot}}" aria-hidden="true"></i> {{end}}{{.State}}{{if .RunsNote}} · {{.RunsNote}}{{end}}</span>
       {{if .RunInfo}}<span class="small muted mono">{{.RunInfo}}</span>{{end}}
       {{if .Error}}<span class="small warn">{{.Error}}</span>{{end}}
@@ -32,9 +32,9 @@
   {{if .TruncatedNote}}<p class="small muted">{{.TruncatedNote}}</p>{{end}}
 </nav>{{end}}
 
-{{define "script-list-oob"}}<nav class="resource-list" aria-label="Scripts" id="script-list" hx-swap-oob="true" hx-get="/ui/script-list" hx-trigger="every 10s">
+{{define "script-list-oob"}}<nav class="resource-list" aria-label="{{tr "Scripts"}}" id="script-list" hx-swap-oob="true" hx-get="/ui/script-list" hx-trigger="every 10s">
   {{range .Scripts}}<a class="resource-item{{if .Selected}} selected{{end}}" href="/automations?script={{urlquery .ID}}"{{if .Selected}} aria-current="page"{{end}}>
-      <span class="resource-item-top"><strong>{{.Name}}</strong><span class="mono">rev {{.Revision}}</span></span>
+      <span class="resource-item-top"><strong>{{.Name}}</strong><span class="mono">{{tr "rev"}} {{.Revision}}</span></span>
       <span class="small muted">{{if .Dot}}<i class="dot {{.Dot}}" aria-hidden="true"></i> {{end}}{{.State}}{{if .RunsNote}} · {{.RunsNote}}{{end}}</span>
       {{if .RunInfo}}<span class="small muted mono">{{.RunInfo}}</span>{{end}}
       {{if .Error}}<span class="small warn">{{.Error}}</span>{{end}}
@@ -52,62 +52,62 @@
   <input type="hidden" name="orig_source_hash" id="script-orig-source-hash" value="{{.SourceHash}}">
   <div class="section-head">
     <div>
-      <h2 id="script-title">{{if .New}}New script{{else}}{{.Name}}{{end}}</h2>
-      <p class="small muted mono" id="script-rev-label">{{if .New}}Not on KAM yet · revision 0{{else}}Revision {{.Revision}} · {{.StateName}}{{end}}</p>
+      <h2 id="script-title">{{if .New}}{{tr "New script"}}{{else}}{{.Name}}{{end}}</h2>
+      <p class="small muted mono" id="script-rev-label">{{if .New}}{{tr "Not on KAM yet · revision 0"}}{{else}}{{tr "Revision"}} {{.Revision}} · {{.StateName}}{{end}}</p>
     </div>
   </div>
   {{if .RunSummary}}<p class="small muted mono" id="script-run">{{.RunSummary}}</p>{{end}}
-  <div class="editor"><textarea id="script-source" name="source" spellcheck="false" aria-label="Script source">{{.Source}}</textarea></div>
+  <div class="editor"><textarea id="script-source" name="source" spellcheck="false" aria-label="{{tr "Script source"}}">{{.Source}}</textarea></div>
   <div class="script-validate">
-    <button type="button" hx-post="/ui/script-validate" hx-target="#console" hx-swap="outerHTML">Validate</button>
+    <button type="button" hx-post="/ui/script-validate" hx-target="#console" hx-swap="outerHTML">{{tr "Validate"}}</button>
   </div>
   <div class="script-settings">
-    <label for="script-name">Name <input type="text" id="script-name" name="name" value="{{.Name}}" spellcheck="false" autocomplete="off" placeholder="pinger.star"></label>
-    <label class="check" for="script-enabled-box"><input type="checkbox" id="script-enabled-box" name="enabled-box"{{if .Enabled}} checked{{end}} hx-post="/ui/script-toggle" hx-target="#console" hx-swap="outerHTML"> Enabled</label>
-    <label for="script-timeout">Timeout <input type="number" id="script-timeout" name="timeout" value="{{.TimeoutMS}}" min="1" step="1" size="6"> ms</label>
-    <span class="small muted" id="timeout-note" hidden>A script this slow blocks the other scripts: KAM runs one at a time.</span>
+    <label for="script-name">{{tr "Name"}} <input type="text" id="script-name" name="name" value="{{.Name}}" spellcheck="false" autocomplete="off" placeholder="pinger.star"></label>
+    <label class="check" for="script-enabled-box"><input type="checkbox" id="script-enabled-box" name="enabled-box"{{if .Enabled}} checked{{end}} hx-post="/ui/script-toggle" hx-target="#console" hx-swap="outerHTML"> {{tr "Enabled"}}</label>
+    <label for="script-timeout">{{tr "Timeout"}} <input type="number" id="script-timeout" name="timeout" value="{{.TimeoutMS}}" min="1" step="1" size="6"> ms</label>
+    <span class="small muted" id="timeout-note" hidden>{{tr "A script this slow blocks the other scripts: KAM runs one at a time."}}</span>
   </div>
   {{template "console" .Console}}
   {{if .Frozen}}
   <div class="script-recover">
-    <p class="small warn">KAM paused this script: {{.LastError}}</p>
-    <label for="recover-timeout">New timeout <input type="number" id="recover-timeout" name="recover_timeout" value="{{.TimeoutMS}}" min="1" step="1" size="6"> ms</label>
-    <button type="button" hx-post="/ui/script-recover" hx-target="#console" hx-swap="outerHTML">Recover</button>
-    <p class="small muted">Recover lets KAM run a paused script again. Leave the field as it is to keep this timeout.</p>
+    <p class="small warn">{{tr "KAM paused this script:"}} {{.LastError}}</p>
+    <label for="recover-timeout">{{tr "New timeout"}} <input type="number" id="recover-timeout" name="recover_timeout" value="{{.TimeoutMS}}" min="1" step="1" size="6"> ms</label>
+    <button type="button" hx-post="/ui/script-recover" hx-target="#console" hx-swap="outerHTML">{{tr "Recover"}}</button>
+    <p class="small muted">{{tr "Recover lets KAM run a paused script again. Leave the field as it is to keep this timeout."}}</p>
   </div>
   {{end}}
-  <p class="small muted script-caption">Replies are real radio transmissions and count against the duty cycle.</p>
+  <p class="small muted script-caption">{{tr "Replies are real radio transmissions and count against the duty cycle."}}</p>
 </form>
 <div class="script-side">
   {{template "script-fixture" .}}
   {{template "script-reference"}}
 </div>
 <div class="script-actions" id="script-actions">
-  <button type="button" hx-post="/ui/script-save" hx-include="#script-editor" hx-target="#console" hx-swap="outerHTML">Save</button>
-  <span id="unsaved-note" class="small warn" hidden>Unsaved changes</span>
-  {{if not .New}}<button type="button" class="danger-button" hx-delete="/ui/script" hx-include="#script-editor" hx-confirm="Delete {{.Name}}? This cannot be undone." hx-target="#console" hx-swap="outerHTML">Delete</button>
-  <span class="small muted">Removes the script from KAM. The list refreshes and this editor closes.</span>{{end}}
+  <button type="button" hx-post="/ui/script-save" hx-include="#script-editor" hx-target="#console" hx-swap="outerHTML">{{tr "Save"}}</button>
+  <span id="unsaved-note" class="small warn" hidden>{{tr "Unsaved changes"}}</span>
+  {{if not .New}}<button type="button" class="danger-button" hx-delete="/ui/script" hx-include="#script-editor" hx-confirm="{{printf (tr "Delete %s? This cannot be undone.") .Name}}" hx-target="#console" hx-swap="outerHTML">{{tr "Delete"}}</button>
+  <span class="small muted">{{tr "Removes the script from KAM. The list refreshes and this editor closes."}}</span>{{end}}
 </div>
 {{end}}
 
 {{define "script-fixture"}}
 <form class="script-fixture" id="fixture-form">
-  <div class="section-head"><h3>Test message</h3><button type="reset" class="text-button">Reset</button></div>
-  <p class="small muted">A dry run runs the editor's text against this made-up message and shows the replies.</p>
+  <div class="section-head"><h3>{{tr "Test message"}}</h3><button type="reset" class="text-button">{{tr "Reset"}}</button></div>
+  <p class="small muted">{{tr "A dry run runs the editor's text against this made-up message and shows the replies."}}</p>
   <div class="fixture-grid">
-    <label for="fx-channel">Channel <input id="fx-channel" name="fx_channel" value="#emmen"></label>
-    <label for="fx-sender">Sender <input id="fx-sender" name="fx_sender" value="PA3M"></label>
-    <label for="fx-body">Text <input id="fx-body" name="fx_body" value="!ping"></label>
-    <label for="fx-hops">Hops <input type="number" id="fx-hops" name="fx_hops" value="2" min="0" max="255" size="4"></label>
-    <label for="fx-snr">SNR (dB) <input id="fx-snr" name="fx_snr" value="8.5" size="6"></label>
-    <label for="fx-rssi">RSSI (dBm) <input type="number" id="fx-rssi" name="fx_rssi" value="-97" size="6"></label>
-    <label for="fx-drift">Clock drift (s) <input type="number" id="fx-drift" name="fx_drift" value="0" size="4"></label>
-    <label for="fx-timeout">Test timeout (ms) <input type="number" id="fx-timeout" name="fx_timeout" value="500" min="1" max="3000" size="6"></label>
+    <label for="fx-channel">{{tr "Channel"}} <input id="fx-channel" name="fx_channel" value="#emmen"></label>
+    <label for="fx-sender">{{tr "Sender"}} <input id="fx-sender" name="fx_sender" value="PA3M"></label>
+    <label for="fx-body">{{tr "Text"}} <input id="fx-body" name="fx_body" value="!ping"></label>
+    <label for="fx-hops">{{tr "Hops"}} <input type="number" id="fx-hops" name="fx_hops" value="2" min="0" max="255" size="4"></label>
+    <label for="fx-snr">{{tr "SNR (dB)"}} <input id="fx-snr" name="fx_snr" value="8.5" size="6"></label>
+    <label for="fx-rssi">{{tr "RSSI (dBm)"}} <input type="number" id="fx-rssi" name="fx_rssi" value="-97" size="6"></label>
+    <label for="fx-drift">{{tr "Clock drift (s)"}} <input type="number" id="fx-drift" name="fx_drift" value="0" size="4"></label>
+    <label for="fx-timeout">{{tr "Test timeout (ms)"}} <input type="number" id="fx-timeout" name="fx_timeout" value="500" min="1" max="3000" size="6"></label>
   </div>
-  <p class="small muted">A filled SNR or RSSI tells the script the message heard the sender: the fixture says so.</p>
+  <p class="small muted">{{tr "A filled SNR or RSSI tells the script the message heard the sender: the fixture says so."}}</p>
   <div class="fixture-actions">
-    {{if .DryRunSupported}}<button type="button" hx-post="/ui/script-dry-run" hx-target="#dry-run-result" hx-swap="outerHTML" hx-include="#script-source">Dry run</button>
-    {{else}}<span class="small muted">Needs a newer KAM.</span>{{end}}
+    {{if .DryRunSupported}}<button type="button" hx-post="/ui/script-dry-run" hx-target="#dry-run-result" hx-swap="outerHTML" hx-include="#script-source">{{tr "Dry run"}}</button>
+    {{else}}<span class="small muted">{{tr "Needs a newer KAM."}}</span>{{end}}
   </div>
   {{if .DryRunSupported}}{{template "fixture-console" .DryRunResult}}{{end}}
 </form>
@@ -115,7 +115,7 @@
 
 {{define "script-reference"}}
 <details class="script-reference">
-  <summary>What a script can do</summary>
+  <summary>{{tr "What a script can do"}}</summary>
   <p>A script defines <code>on_group_text(message)</code>. KAM runs it for every text it hears on the channels the script reacts to. It may instead, or also, run on a timer (see below).</p>
   <div class="table-scroll"><table><thead><tr><th>Field of <code>message</code></th><th>Meaning</th></tr></thead><tbody>
     <tr><td><code>channel</code></td><td>Normalised name such as <code>#emmen</code></td></tr>
@@ -142,9 +142,9 @@
 </details>
 {{end}}
 
-{{define "fixture-console"}}<div id="dry-run-result" class="script-console" role="status" aria-live="polite">{{range .Lines}}<p{{if ne .Class ""}} class="{{.Class}}"{{end}}>{{.Text}}</p>{{else}}<p class="muted">A dry run writes its replies here.</p>{{end}}</div>{{end}}
+{{define "fixture-console"}}<div id="dry-run-result" class="script-console" role="status" aria-live="polite">{{range .Lines}}<p{{if ne .Class ""}} class="{{.Class}}"{{end}}>{{.Text}}</p>{{else}}<p class="muted">{{tr "A dry run writes its replies here."}}</p>{{end}}</div>{{end}}
 
-{{define "console"}}<div id="console" class="script-console" role="status" aria-live="polite"{{if .Saved}} data-saved="true"{{end}}>{{range .Lines}}<p{{if ne .Class ""}} class="{{.Class}}"{{end}}>{{.Text}}</p>{{else}}<p class="muted">Validate and save write their result here.</p>{{end}}</div>{{end}}
+{{define "console"}}<div id="console" class="script-console" role="status" aria-live="polite"{{if .Saved}} data-saved="true"{{end}}>{{range .Lines}}<p{{if ne .Class ""}} class="{{.Class}}"{{end}}>{{.Text}}</p>{{else}}<p class="muted">{{tr "Validate and save write their result here."}}</p>{{end}}</div>{{end}}
 
 {{define "script-state-oob"}}
 <input type="hidden" name="id" value="{{.ID}}" id="script-id" hx-swap-oob="true">
@@ -154,7 +154,7 @@
 <input type="hidden" name="orig_timeout" value="{{.Timeout}}" id="script-orig-timeout" hx-swap-oob="true">
 {{if .SourceHash}}<input type="hidden" name="orig_source_hash" value="{{.SourceHash}}" id="script-orig-source-hash" hx-swap-oob="true">{{end}}
 <h2 id="script-title" hx-swap-oob="true">{{.Title}}</h2>
-<p class="small muted mono" id="script-rev-label" hx-swap-oob="true">Revision {{.Revision}} · {{.Words}}</p>
+<p class="small muted mono" id="script-rev-label" hx-swap-oob="true">{{tr "Revision"}} {{.Revision}} · {{.Words}}</p>
 <input type="checkbox" id="script-enabled-box" name="enabled-box"{{if .Enabled}} checked{{end}} hx-post="/ui/script-toggle" hx-target="#console" hx-swap="outerHTML" hx-swap-oob="true">
-<input type="number" id="script-timeout" name="timeout" value="{{.Timeout}}" min="1" step="1" size="6" aria-label="Timeout in milliseconds" hx-swap-oob="true">
+<input type="number" id="script-timeout" name="timeout" value="{{.Timeout}}" min="1" step="1" size="6" aria-label="{{tr "Timeout in milliseconds"}}" hx-swap-oob="true">
 {{end}}

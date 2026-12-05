@@ -8,6 +8,7 @@ import (
 	"kammon.bytecoder.nl/internal/audit"
 	"kammon.bytecoder.nl/internal/auth"
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/i18n"
 )
 
 type userManager struct {
@@ -141,7 +142,8 @@ func (s *Server) webUsersPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", "Web users", "Manage KAMmon logins", data))
+	lang := s.resolveLang(r)
+	s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
 }
 
 func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
@@ -167,7 +169,8 @@ func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
 			Form:    userForm{Name: name, Role: string(role)},
 			Error:   err.Error(),
 		}
-		s.render(w, r, http.StatusUnprocessableEntity, "web-users", s.pageFor(r, "web-users", "Web users", "Manage KAMmon logins", data))
+		lang := s.resolveLang(r)
+		s.render(w, r, http.StatusUnprocessableEntity, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
 		return
 	}
 	warn := s.recordUserChange(r, origName, name, role, before, password, nil)
@@ -188,8 +191,9 @@ func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
 
 	if warn != "" {
 		// Show the warning in place instead of redirecting, so the admin sees it (MON-AT-19).
+		lang := s.resolveLang(r)
 		data := webUsersData{Users: s.userMgr.list(), Demo: s.demo, Warn: warn}
-		s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", "Web users", "Manage KAMmon logins", data))
+		s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
 		return
 	}
 

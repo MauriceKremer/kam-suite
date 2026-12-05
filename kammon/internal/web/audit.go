@@ -6,6 +6,7 @@ import (
 
 	"kammon.bytecoder.nl/internal/audit"
 	"kammon.bytecoder.nl/internal/auth"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 )
 
@@ -13,7 +14,7 @@ import (
 // returns a warning to show the user when the record could not be written (MON-AT-19), or "".
 func (s *Server) auditChange(r *http.Request, action string, target *audit.Target, changes map[string]audit.Change, outcome, detail string) string {
 	p := principalOf(r)
-	return s.auditAppend(audit.Record{
+	return s.auditAppend(s.resolveLang(r), audit.Record{
 		At: s.now(), Actor: p.User.Name, Role: string(p.Role),
 		Action: action, Target: target, Changes: changes,
 		Outcome: outcome, Detail: detail, Remote: auth.RemoteHost(r),
@@ -23,24 +24,25 @@ func (s *Server) auditChange(r *http.Request, action string, target *audit.Targe
 // auditSignIn records a sign-in or sign-out (MON-AT-21..25). A failed sign-in has no session,
 // so the caller passes the actor and role it knows.
 func (s *Server) auditSignIn(r *http.Request, action, actor, role, outcome, detail string) {
-	s.auditAppend(audit.Record{
+	s.auditAppend(s.resolveLang(r), audit.Record{
 		At: s.now(), Actor: actor, Role: role, Action: action,
 		Outcome: outcome, Detail: detail, Remote: auth.RemoteHost(r),
 	})
 }
 
 // auditAppend writes one record and words a failure for the user (MON-AT-19).
-func (s *Server) auditAppend(rec audit.Record) string {
+func (s *Server) auditAppend(lang string, rec audit.Record) string {
 	if err := s.auditLog.Append(rec); err != nil {
 		slog.Error("audit trail: could not record event", "action", rec.Action, "actor", rec.Actor, "error", err)
-		return "The change happened, but the audit trail could not be written."
+		return i18n.Lookup(lang, "The change happened, but the audit trail could not be written.")
 	}
 	return ""
 }
 
-// scriptErrorText words a script-call error for a failed audit record.
+// scriptErrorText words a script-call error for a failed audit record. The trail is a stored
+// record, so its text stays English (MON-L10n-6).
 func scriptErrorText(err error) string {
-	text, _ := kamErrorWords(err)
+	text, _ := kamErrorWords("en", err)
 	return text
 }
 
