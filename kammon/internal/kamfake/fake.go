@@ -216,7 +216,21 @@ func (f *Fake) Handler() http.Handler {
 // handlers, so the message summary page shows a message the list also shows. Each
 // channel carries its own messages and share codes, so a summary link resolves to
 // the channel it was copied from (a public-channel link stays readable by a guest).
+// Every message carries its channel's viewable setting, as KAM does (API-CH-5).
 func (f *Fake) channelTexts(name string) ([]kam.ChannelMessage, bool) {
+	texts, ok := f.channelHistory(name)
+	viewable := fakeViewable[name]
+	for i := range texts {
+		texts[i].Viewable = viewable
+	}
+	return texts, ok
+}
+
+// fakeViewable is the demo's viewable flag per channel (the opposite of admin_only in kam.yml):
+// #emmen is a derived channel the operator made admin-only, #field has an explicit key.
+var fakeViewable = map[string]bool{"#emmen": false, "#public": true, "#field": false}
+
+func (f *Fake) channelHistory(name string) ([]kam.ChannelMessage, bool) {
 	now := f.now().UTC()
 	switch name {
 	case "#emmen":
@@ -425,9 +439,9 @@ func (f *Fake) system() *kam.SystemStats {
 func (f *Fake) channels(w http.ResponseWriter, r *http.Request) {
 	now := f.now().UTC().Truncate(time.Second)
 	writeJSON(w, map[string]any{"channels": []kam.Channel{
-		{Name: "#emmen", KeyStrategy: "derived", Enabled: true, StoredMessages: 3120, LastMessageAt: ptr(now.Add(-2 * time.Second))},
-		{Name: "#public", KeyStrategy: "public", Enabled: true, StoredMessages: 2410, LastMessageAt: ptr(now.Add(-14 * time.Second))},
-		{Name: "#field", KeyStrategy: "explicit", Enabled: false},
+		{Name: "#emmen", KeyStrategy: "derived", Enabled: true, Viewable: fakeViewable["#emmen"], StoredMessages: 3120, LastMessageAt: ptr(now.Add(-2 * time.Second))},
+		{Name: "#public", KeyStrategy: "public", Enabled: true, Viewable: fakeViewable["#public"], StoredMessages: 2410, LastMessageAt: ptr(now.Add(-14 * time.Second))},
+		{Name: "#field", KeyStrategy: "explicit", Enabled: false, Viewable: fakeViewable["#field"]},
 	}})
 }
 

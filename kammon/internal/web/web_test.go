@@ -46,7 +46,7 @@ func newHarness(t *testing.T) *harness {
 	status.Rooms.Enabled, status.Rooms.Count = true, 1
 	status.Automation.Enabled, status.Automation.ScriptsEnabled, status.Automation.QueueDepth = true, 2, 1
 	st.SetStatus(status, t0)
-	st.SetChannels([]kam.Channel{{Name: "#emmen", KeyStrategy: "derived", Enabled: true}, {Name: "#public", KeyStrategy: "public", Enabled: true}}, t0)
+	st.SetChannels([]kam.Channel{{Name: "#emmen", KeyStrategy: "derived", Enabled: true}, {Name: "#public", KeyStrategy: "public", Enabled: true, Viewable: true}}, t0)
 	st.SetRooms([]kam.Room{{ID: "lobby", Name: "Emmen local", Enabled: true, ClientsRemembered: 9, LastActivityAt: ptr(t0.Add(-12 * time.Second))}}, nil, t0)
 
 	srv, err := New(Deps{Config: config.Demo(), Store: st, Now: func() time.Time { return now }})
@@ -400,10 +400,10 @@ func TestViewerNeverReceivesHiddenSenderNames(t *testing.T) {
 	viewer, admin := h.login(t, "viewer", "viewer"), h.login(t, "admin", "admin")
 	for _, target := range []string{"/", "/ui/overview"} {
 		_, body, _ := get(t, viewer, h.ts.URL+target)
-		if strings.Contains(body, "SecretSender") {
-			t.Fatalf("%s leaked a sender on a channel that is not allow-listed", target)
+		if strings.Contains(body, "SecretSender") || strings.Contains(body, "#emmen") {
+			t.Fatalf("%s leaked a sender or the name of a channel that is not viewable", target)
 		}
-		for _, want := range []string{"OpenSender", "Canal relay", "Sender hidden"} {
+		for _, want := range []string{"OpenSender", "Canal relay", "Unknown channel"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s: viewer page should contain %q", target, want)
 			}
@@ -428,12 +428,18 @@ func TestChannelAndRoomPagesRespectViewerVisibility(t *testing.T) {
 	h.st.CompleteText(store.TextRequest{Kind: "channel", Channel: "#emmen", Limit: 50}, kam.ChannelMessages{Channel: "#emmen", Messages: []kam.ChannelMessage{{ID: 2, Sender: channelSender, Body: channelText}}}, nil, t0, nil)
 	roomBody := []kam.RoomPost{{ID: 1, Body: "secret room post", AuthorKey: clients[0].PublicKey, CreatedAt: t0}}
 	h.st.CompleteText(store.TextRequest{Kind: "room", RoomID: "lobby", Limit: 20}, kam.ChannelMessages{}, roomBody, t0, nil)
-	for _, target := range []string{"/channels?channel=%23emmen", "/ui/channel-messages?channel=%23emmen"} {
-		_, body, _ := get(t, viewerClient, h.ts.URL+target)
-		if strings.Contains(body, "private channel message") || strings.Contains(body, "PrivateSender") || (strings.HasPrefix(target, "/channels") && !strings.Contains(body, "Text hidden")) {
-			t.Errorf("viewer channel view leaked text or omitted hidden state: %s", target)
+	// A channel that is not viewable is hidden from a viewer completely (MON-AX-13): the page
+	// falls back to a viewable channel and the partials answer 404.
+	if _, body, _ := get(t, viewerClient, h.ts.URL+"/channels?channel=%23emmen"); strings.Contains(body, "#emmen") || strings.Contains(body, "private channel message") || strings.Contains(body, "PrivateSender") || !strings.Contains(body, "<h2>#public</h2>") {
+		t.Errorf("viewer channels page shows the hidden channel: %s", body)
+	}
+	for _, target := range []string{"/ui/channel-messages?channel=%23emmen", "/ui/channel-metrics?channel=%23emmen"} {
+		if status, body, _ := get(t, viewerClient, h.ts.URL+target); status != http.StatusNotFound || strings.Contains(body, "#emmen") {
+			t.Errorf("%s for a viewer: %d", target, status)
 		}
-		_, body, _ = get(t, adminClient, h.ts.URL+target)
+	}
+	for _, target := range []string{"/channels?channel=%23emmen", "/ui/channel-messages?channel=%23emmen"} {
+		_, body, _ := get(t, adminClient, h.ts.URL+target)
 		if !strings.Contains(body, "private channel message") || !strings.Contains(body, "PrivateSender") {
 			t.Errorf("admin channel view omitted stored message: %s", target)
 		}
@@ -1019,7 +1025,7 @@ func TestTrafficPageBasics(t *testing.T) {
 	for _, want := range []string{
 		`id="traffic-live"`, `hx-trigger="every 2s"`, `hx-get="/ui/traffic?"`,
 		`data-apply-on-blur`, // a filter applies when its field loses focus
-		"OpenSender", "Sender hidden → #emmen", "KAM → Emmen local",
+		"OpenSender", "Unknown channel", "KAM → Emmen local",
 		"Export CSV", `href="/traffic.csv?"`,
 		"History starts at " + t0.Add(-50*time.Second).Local().Format("15:04") + ".",
 		"Observed packets only. Unattributed or undecryptable payloads keep their visible packet type.",
@@ -1036,15 +1042,19 @@ func TestTrafficFilters(t *testing.T) {
 	h := newHarness(t)
 	c := h.login(t, "viewer", "viewer")
 	_, body, _ := get(t, c, h.ts.URL+"/traffic?type=GRP_TXT&dir=rx")
-	if !strings.Contains(body, "Sender hidden → #emmen") || !strings.Contains(body, "OpenSender → #public") {
-		t.Error("both group-text rows match type and direction (MON-TR-5)")
+	if !strings.Contains(body, "Unknown channel") || !strings.Contains(body, "OpenSender → #public") || strings.Contains(body, "#emmen") {
+		t.Error("both group-text rows match type and direction (MON-TR-5), the hidden one without its channel")
 	}
 	if strings.Contains(body, "Canal relay") || strings.Contains(body, "KAM → Emmen local") {
 		t.Error("the other packet types stayed out")
 	}
 	_, body, _ = get(t, c, h.ts.URL+"/traffic?text=public&dir=rx")
-	if !strings.Contains(body, "OpenSender → #public") || strings.Contains(body, "Sender hidden") {
+	if !strings.Contains(body, "OpenSender → #public") || strings.Contains(body, "Unknown channel") {
 		t.Error("text and direction select together")
+	}
+	// The text filter cannot find a hidden channel by its name (MON-AX-13).
+	if _, body, _ = get(t, c, h.ts.URL+"/traffic?text=%23emmen"); strings.Contains(body, "Unknown channel") || !strings.Contains(body, "No packets match this filter.") {
+		t.Error("a viewer found a hidden channel through the text filter")
 	}
 	_, body, _ = get(t, c, h.ts.URL+"/traffic?text=public&dir=tx")
 	if !strings.Contains(body, "No packets match this filter.") {
@@ -1158,8 +1168,7 @@ func TestTrafficRowDetails(t *testing.T) {
 	for _, want := range []string{
 		`class="row-toggle" aria-expanded="false" aria-controls="detail-6"`,
 		`<tr class="traffic-detail" id="detail-6" hidden>`,
-		`<dt>Source / destination</dt><dd>Sender hidden → #emmen</dd>`,
-		`<dt>Channel</dt><dd>#emmen</dd>`,
+		`<dt>Source / destination</dt><dd>Unknown channel</dd>`,
 		`<dt>Packet length</dt><dd>87 bytes</dd>`,
 		`<dt>Route</dt><dd>flood · 2 hops</dd>`,
 		`<dt>Est. airtime</dt><dd>312 ms</dd>`,
@@ -1172,8 +1181,8 @@ func TestTrafficRowDetails(t *testing.T) {
 			t.Errorf("the row details are missing %q", want)
 		}
 	}
-	if strings.Contains(body, "SecretSender") {
-		t.Error("the viewer reads a hidden sender from the row details")
+	if strings.Contains(body, "SecretSender") || strings.Contains(body, "#emmen") {
+		t.Error("the viewer reads a hidden sender or channel from the row details")
 	}
 	if strings.Contains(body, "<dt>Sender</dt>") {
 		t.Error("the row details add a sender line the row label does not show")
@@ -1378,5 +1387,27 @@ func TestServerStatsWaitForKAM(t *testing.T) {
 	_, body, _ = get(t, h.login(t, "admin", "admin"), h.ts.URL+"/")
 	if !strings.Contains(body, "Needs a newer KAM.") {
 		t.Error("a KAM without the system section must say so")
+	}
+}
+
+// The channel snapshot decides whether a viewer gets the message list, but each message's own
+// viewable flag decides its row: the snapshot can lag a kam.yml change (MON-AX-13, API-CH-5).
+func TestViewerChannelRowsFollowEachMessageViewableFlag(t *testing.T) {
+	h := newHarness(t)
+	h.st.CompleteText(store.TextRequest{Kind: "channel", Channel: "#public", Limit: 50}, kam.ChannelMessages{Channel: "#public", Messages: []kam.ChannelMessage{
+		{ID: 3, Sender: ptr("OpenSender"), Body: ptr("shared text"), Viewable: true},
+		{ID: 2, Sender: ptr("NewlyPrivate"), Body: ptr("now private text"), Viewable: false},
+	}}, nil, t0, nil)
+	viewer := h.login(t, "viewer", "viewer")
+	_, body, _ := get(t, viewer, h.ts.URL+"/ui/channel-messages?channel=%23public")
+	if !strings.Contains(body, "shared text") || !strings.Contains(body, "OpenSender") {
+		t.Errorf("viewer misses the viewable message: %s", body)
+	}
+	if strings.Contains(body, "now private text") || strings.Contains(body, "NewlyPrivate") || strings.Contains(body, "Text hidden") {
+		t.Errorf("viewer was sent a message KAM does not mark viewable: %s", body)
+	}
+	_, body, _ = get(t, h.login(t, "admin", "admin"), h.ts.URL+"/ui/channel-messages?channel=%23public")
+	if !strings.Contains(body, "now private text") {
+		t.Errorf("admin misses a message that is not viewable: %s", body)
 	}
 }

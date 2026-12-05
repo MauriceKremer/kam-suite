@@ -139,7 +139,7 @@ Recorded 2026-10-11 from the planning questions.
 | D4 | Where the endpoints live | **A separate monitoring listener** on KAM, default `127.0.0.1:8766`. The script routes stay on 8765. *(Superseded by [FeatureUnifiedApi.md](FeatureUnifiedApi.md) D1: one listener serves both.)* |
 | D5 | Modem changes | **Apply, then save to `kam.yml`.** One source of truth; the reset probe reuses the saved values. |
 | D6 | Room client management | **List and remove clients.** Existing password-granted radio roles are shown read-only; no add-by-key or role-editing API. Revised during clarification. |
-| D7 | What web viewers see | **Per-channel allow list** in KAMmon. KAM always returns full data; KAMmon filters. |
+| D7 | What web viewers see | **Per-channel `admin_only` setting in `kam.yml`.** KAM always returns full data and marks each channel and message `viewable` (the opposite of `admin_only`); a client decides what it shows to whom. *(Revised 2026-12-02: was an allow list kept in KAMmon. The channel's owner sets it once, next to the key, and every client reads the same answer.)* |
 | D8 | Chart history | **Event ring of 8192 events**; the 24 h range fills while KAMmon runs. |
 | D9 | KAMmon UI | **Go templates and htmx.** KAM is not affected. |
 | D10 | Starlark build tools | **Dry run plus in-memory run information.** |
@@ -305,8 +305,8 @@ planned (the §7.6 additions).
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /v1/channels` | Configured channels: `name`, `key_strategy` (`public`, `derived`, `explicit`), `enabled`, `stored_messages`, `last_message_at`. Never a key. |
-| `GET /v1/channels/{name}/messages?limit=&before_id=&q=` | Stored group texts, newest first: `id`, `received_at`, `sender`, `body`, `hop_count`, `hop_stations`, `share_code`, `sender_hash`, and `snr_db` / `rssi_dbm` when stored. `limit` defaults to 50, maximum 200. `q` is a plain substring match on sender and body. |
+| `GET /v1/channels` | Configured channels: `name`, `key_strategy` (`public`, `derived`, `explicit`), `enabled`, `viewable`, `stored_messages`, `last_message_at`. Never a key. |
+| `GET /v1/channels/{name}/messages?limit=&before_id=&q=` | Stored group texts, newest first: `id`, `received_at`, `sender`, `body`, `hop_count`, `hop_stations`, `share_code`, `sender_hash`, `viewable`, and `snr_db` / `rssi_dbm` when stored. `limit` defaults to 50, maximum 200. `q` is a plain substring match on sender and body. |
 | `GET /v1/channels/{name}/messages/{id}` | One stored group text by channel and id, same fields as the list. `404` when the channel or message is unknown. |
 | `GET /v1/messages/{code}` | One stored group text by its `share_code` (API-MS-1). Returns `channel` and `message`; the newest match wins. `404` when no message has that code. |
 
@@ -315,14 +315,16 @@ Message counts and airtime per hour come from `rx` events, not from SQLite.
 Response examples:
 
 ```json
-{"channels":[{"name":"#emmen","key_strategy":"derived","enabled":true,"stored_messages":3120,"last_message_at":"2026-10-11T14:59:58.000Z"}]}
+{"channels":[{"name":"#emmen","key_strategy":"derived","enabled":true,"viewable":true,"stored_messages":3120,"last_message_at":"2026-10-11T14:59:58.000Z"}]}
 ```
 
 ```json
-{"channel":"#emmen","messages":[{"id":410,"received_at":"2026-10-11T14:59:58.000Z","sender":"PA3M","body":"Signal check","hop_count":2,"hop_stations":["a1","b2"],"share_code":"HvnqsrDEfrE","sender_hash":"aabbccdd","snr_db":8.5,"rssi_dbm":-97}],"next_before_id":410}
+{"channel":"#emmen","messages":[{"id":410,"received_at":"2026-10-11T14:59:58.000Z","sender":"PA3M","body":"Signal check","hop_count":2,"hop_stations":["a1","b2"],"share_code":"HvnqsrDEfrE","sender_hash":"aabbccdd","snr_db":8.5,"rssi_dbm":-97,"viewable":true}],"next_before_id":410}
 ```
 
 `hop_stations` is the packet's per-hop path hashes in path order (hex, `[]` when the packet carried none). A hop hash is a short node hash and may collide, so it names a *probable* relay, not a proven one. `share_code` is a short token derived from the message content and path, computed at parse time; rows written before KAM stored it carry `""`. `sender_hash` is the 4-byte public-key prefix the payload declared for its sender (hex, `""` when the payload carried none, so a client can distinguish an unmarked message from an unmarked sender): identified group texts carry it, plain broadcasts do not. Like a hop hash it names a *probable* sender, not a proven one.
+
+`viewable` says whether the channel's message text may be shown to people other than the operator (API-CH-5). It is the opposite of the channel's optional `admin_only` setting in `kam.yml`; when that is left out, `explicit` channels are admin-only and `#public` and `derived` channels are viewable, because anyone can compute their key. A message carries its channel's current setting, so changing it in `kam.yml` applies to stored history too, without a restart. A message whose channel is no longer configured is `viewable: false`. The flag is advice to clients: KAM still returns the full text.
 
 Message pages are ordered by descending stored `id`, and `before_id` is exclusive. Default `limit` is 50, maximum 200; invalid values return `400`. `q` is at most 200 UTF-8 bytes, uses case-insensitive substring matching, and is bound as a SQL parameter with wildcard characters escaped. Fetch one extra row to detect more results: `next_before_id` is the last returned id when more rows exist, otherwise `null`. An empty page returns `messages: []` and `next_before_id: null`. Missing stored signal metadata is returned as `null`. Counts and histories describe retained records, not a complete record of everything on air.
 
@@ -567,6 +569,7 @@ IDs are stable. "From" lists the KAMmon feature document that needs the item (`t
 | API-CH-2 | `GET /v1/channels/{name}/messages` with paging by `before_id`, a bounded `limit` and a plain substring `q` (wildcards escaped). | MUST | Channels |
 | API-CH-3 | Add nullable `snr_quarter_db` and `rssi_dbm` columns to `group_texts` and store them from `RxMeta`. | SHOULD | Channels |
 | API-CH-4 | A disabled channel is listed with `enabled: false`; its stored history stays readable. | MUST | Channels |
+| API-CH-5 | Each channel and each channel message carries `viewable` (§7.2): the opposite of the channel's `admin_only` setting in `kam.yml`; `admin_only` defaults to `true` for `explicit` and `false` for `public` and `derived`. A config reload updates it without a restart; a message of an unconfigured channel is `false`. | MUST | Channels |
 
 ### 8.4 Rooms
 

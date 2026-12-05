@@ -37,9 +37,9 @@ KAMmon is written for the enthusiast. It imposes no hosting or transport restric
 |---|---|---|
 | Overview numbers, channel utilization chart, packet mix | Yes | Yes |
 | Traffic table: type, route, hops, airtime | Yes | Yes |
-| Traffic table: names (senders, advert names) | Advert names and names on allow-listed channels | Yes |
-| Channel list, counts, last activity | Yes | Yes |
-| Channel message **text** | Only channels in `viewer_text_channels` | Yes |
+| Traffic table: names (senders, advert names, channel names) | Advert names; senders and channel names only on viewable channels | Yes |
+| Channel list, counts, last activity | Viewable channels only | Yes |
+| Channel message **text** | Only messages KAM marks `viewable` | Yes |
 | Overview rooms block (names, activity, posts last hour, remembered count) | Yes | Yes |
 | Rooms page (list, public key, room detail) | No: the route answers `403` (D34) | Yes |
 | Room client list (keys, roles, activity, labels) | No | Yes |
@@ -86,7 +86,7 @@ MON-AX-9 and MON-AX-10 (admin power on loopback requests only, and a view-only n
 
 | ID | Requirement | Level |
 |---|---|---|
-| MON-AX-13 | `viewer_text_channels` is a list of channel names. Text of other channels is shown to admins only; a viewer sees the row with time, route and hops and the words "Text hidden". | MUST |
+| MON-AX-13 | KAM marks each channel and message `viewable` (API-CH-5), the opposite of the channel's `admin_only` setting in `kam.yml`. A channel that is not viewable is hidden from a viewer completely: it is not in the channel list, cannot be selected (its partials answer `404`), and its packets on Traffic and Overview read "Unknown channel" with no channel name or sender, like a group text KAM could not decode. A viewer's message list leaves out any message not marked viewable. A KAM without the field counts as not viewable. Admins see everything. (Replaces the `viewer_text_channels` allow list, D70.) | MUST |
 | MON-AX-14 | One function builds every view model and applies the visibility table in §3. Templates never decide visibility. | MUST |
 | MON-AX-15 | Names that come from the radio (advert names, senders, message text, labels) are escaped when rendered, and never marked as safe HTML. | MUST |
 | MON-AX-16 | KAMmon never shows or logs channel keys, room passwords or its own passwords. KAM does not send the first two, and the config loader redacts the third. | MUST |
@@ -118,7 +118,6 @@ Nothing for authentication. KAM must keep its listener loopback-only and unauthe
 listen: ":8080"
 session_idle_hours: 8
 guest_access: false          # true adds the login page's Guest button (a viewer session)
-viewer_text_channels: ["#public"]
 users:
   - { name: maurice, password: "change-me", role: admin }
   - { name: observer, password: "change-me-too", role: viewer }

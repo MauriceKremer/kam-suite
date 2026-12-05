@@ -296,7 +296,7 @@ func (r *testChannelReader) MessageByCode(_ context.Context, code string) (strin
 
 func TestChannelEndpointsAndValidation(t *testing.T) {
 	reader := &testChannelReader{
-		channels:     []Channel{{Name: "#emmen", KeyStrategy: "derived", Enabled: true, StoredMessages: 1}},
+		channels:     []Channel{{Name: "#emmen", KeyStrategy: "derived", Enabled: true, Viewable: true, StoredMessages: 1}},
 		page:         ChannelPage{Messages: []ChannelMessage{}, NextBeforeID: nil},
 		message:      ChannelMessage{ID: 41, HopCount: 2, HopStations: []string{"a1", "b2c3"}},
 		messageFound: true,
@@ -311,7 +311,7 @@ func TestChannelEndpointsAndValidation(t *testing.T) {
 		}
 		return response.Body.String()
 	}
-	if body := request("/v1/channels", 200); !strings.Contains(body, `"channels":[{"name":"#emmen"`) || strings.Contains(body, "key_hex") {
+	if body := request("/v1/channels", 200); !strings.Contains(body, `"channels":[{"name":"#emmen"`) || !strings.Contains(body, `"viewable":true`) || strings.Contains(body, "key_hex") {
 		t.Fatalf("channel response leaked/omitted fields: %s", body)
 	}
 	if body := request("/v1/channels/%23emmen/messages?limit=12&before_id=9&q=%25_%C3%A9", 200); !strings.Contains(body, `"channel":"#emmen"`) || !strings.Contains(body, `"messages":[]`) || !strings.Contains(body, `"next_before_id":null`) {
@@ -331,8 +331,8 @@ func TestChannelEndpointsAndValidation(t *testing.T) {
 	request("/v1/channels/%23missing/messages/41", 404)
 	request("/v1/channels/%23missing/messages", 404)
 	reader.codeChannel = "#emmen"
-	reader.message = ChannelMessage{ID: 41, HopCount: 2, HopStations: []string{"a1"}, ShareCode: "abc123"}
-	if body := request("/v1/messages/abc123", 200); !strings.Contains(body, `"channel":"#emmen"`) || !strings.Contains(body, `"share_code":"abc123"`) || reader.got.code != "abc123" {
+	reader.message = ChannelMessage{ID: 41, HopCount: 2, HopStations: []string{"a1"}, ShareCode: "abc123", Viewable: false}
+	if body := request("/v1/messages/abc123", 200); !strings.Contains(body, `"channel":"#emmen"`) || !strings.Contains(body, `"share_code":"abc123"`) || !strings.Contains(body, `"viewable":false`) || reader.got.code != "abc123" {
 		t.Fatalf("by-code response: %s", body)
 	}
 	reader.messageFound = false

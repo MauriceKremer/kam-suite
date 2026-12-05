@@ -123,7 +123,7 @@
                 <p>Users are written in the settings file, each with a role. <strong>Viewer</strong> means the pages answer as read-only views: counts, airtime, packet types, activity times, keys and radio state. <strong>Admin</strong> means every page plus everything a viewer sees — channel message text, room posts, client labels and every control.</p>
                 <ul>
                     <li>A role belongs to the user, and admin power needs nothing more. KAMmon adds no transport rules of its own: an administrator signs in from any address and keeps that power.</li>
-                    <li>Channel <strong>text</strong> reaches a viewer only for channels named in <code>viewer_text_channels</code>, an allow list in the settings file. Everyone else sees metadata — that a message happened — without its content.</li>
+                    <li>A viewer sees only channels KAM marks <em>viewable</em>; other channels are hidden completely, and their packets show as <q>Unknown channel</q>, just like messages KAM cannot decode. You choose this per channel in KAM's <code>kam.yml</code> with <code>admin_only: true</code> or <code>false</code>; left out, channels with a secret key are admin-only and <code>#public</code> and name-derived channels are not. Administrators see every channel.</li>
                     <li>The server decides. Every route knows its required role, and a viewer request to an administrator page is refused with an "administrator only" answer, not a hidden control.</li>
                     <li>Room protocol roles are read-only. Removing a room client deletes its session; that client is gone only after KAM confirms. A removed client can log in again under the room's own rules, because its credentials were never deleted.</li>
                     <li>Repeated failed logins from one address are slowed down; sessions expire after an idle time and live only in memory, so a restart signs everyone out.</li>
@@ -143,8 +143,7 @@
                         <tr><td><code>users</code></td><td>The web accounts. Choose real passwords; the example's <code>change-me</code> is not a password anyone should keep. Passwords are plain text in the file, like KAM's channel keys in <code>kam.yml</code>.</td></tr>
                         <tr><td><code>listen</code></td><td>The address KAMmon serves, <code>:8080</code> by default. A leading colon means every network interface — tighten it to <code>127.0.0.1:8080</code> if only this computer should reach the site.</td></tr>
                         <tr><td><code>kam_monitor_url</code></td><td>Where KAM's API listens, <code>http://127.0.0.1:8766</code> by default. KAM and KAMmon usually share one machine, so the loopback address is right.</td></tr>
-                        <tr><td><code>viewer_text_channels</code></td><td>The channels whose message text a web viewer may read; the default is <code>#public</code>.</td></tr>
-                        <tr><td><code>poll</code></td><td>How often KAMmon asks KAM for each kind of data, each read's timeout, and how long to wait after a 404 answer before asking again. Leave a line out to keep its default.</td></tr>
+                                                <tr><td><code>poll</code></td><td>How often KAMmon asks KAM for each kind of data, each read's timeout, and how long to wait after a 404 answer before asking again. Leave a line out to keep its default.</td></tr>
                         <tr><td><code>freshness</code></td><td>When a reading stops counting as fresh: <code>stale_after</code> adds a "slow to answer" note, <code>down_after</code> marks KAM as down.</td></tr>
                         <tr><td><code>session_idle_hours</code></td><td>How long a signed-in browser stays signed in without activity.</td></tr>
                     </tbody>
@@ -190,7 +189,7 @@
                 <h3>Sign-in fails</h3>
                 <p>Confirm the user and password against the settings file KAMmon was started with, and that the role line is intact. Repeated failures from one address are deliberately slowed; wait a moment and try again. A restart of KAMmon signs everyone out, because sessions live only in memory.</p>
                 <h3>Channel text is missing on the Traffic page</h3>
-                <p>Text is shown to viewers only for channels in <code>viewer_text_channels</code>, and to administrators everywhere. If the channel is absent from the list, check that the running KAM actually decrypts it — KAMmon cannot show text KAM could not decode.</p>
+                <p>A viewer sees a channel, its messages and its sender names only when KAM marks it viewable; administrators see every channel. If a channel is missing for a viewer, check the channel's <code>admin_only</code> setting in <code>kam.yml</code>, and that the running KAM actually decrypts the channel — KAMmon cannot show text KAM could not decode. An older KAM that does not send the setting shows viewers no channels at all. The old <code>viewer_text_channels</code> line in <code>kammon.yml</code> is ignored; KAMmon logs a warning when it finds it.</p>
                 <h3>A control does nothing</h3>
                 <p>Controls that change something answer in place, and a failure keeps your input visible. A "Changed elsewhere" answer means another save happened first: reload the page to see the current version, then apply your change again. A control about modem radio first shows the exact commands in a preview; check that dialog before applying.</p>
                 <h3>The demo will not start</h3>
@@ -207,7 +206,7 @@
                         <tr><td>Store</td><td>KAMmon's memory: the event ring, minute buckets and latest snapshots. Nothing here is on disk.</td></tr>
                         <tr><td>Fresh / stale / down</td><td>The three ages of a snapshot: answered recently; answered slowly, so pages say "slow to answer"; not answering, so pages say KAM appears down.</td></tr>
                         <tr><td>Viewer / Admin</td><td>The two web roles. A viewer reads metadata and allow-listed channel text; an admin sees everything and may change things.</td></tr>
-                        <tr><td>Allow list</td><td><code>viewer_text_channels</code> in the settings file: the channels whose text a web viewer may read.</td></tr>
+                        <tr><td>Viewable</td><td>A per-channel setting in KAM's <code>kam.yml</code>: whether a web viewer may see that channel at all.</td></tr>
                         <tr><td>Command preview</td><td>The dialog that lists the exact modem commands before they are sent, with Cancel and Apply.</td></tr>
                         <tr><td>Demo mode</td><td>The <code>-demo</code> start that fakes a KAM with generated traffic for trying the screens.</td></tr>
                         <tr><td>Remembered client</td><td>A room client KAM still keeps a session for, whether or not it was heard recently.</td></tr>

@@ -26,10 +26,6 @@ type channelMetric struct {
 	Chart                 chartMarkup // numbers-only SVG, drawn in chart.go
 	ChartAlt, ChartUnit   string
 }
-type eventRow struct {
-	Time, Route string
-	Hops        int
-}
 type messageRow struct {
 	Time, Sender, Body string
 	Hops               int
@@ -41,11 +37,9 @@ type channelsData struct {
 	Selected, KeyType, State string
 	Query                    string
 	Metrics                  []channelMetric
-	CanRead, Hidden          bool
 	// FirstLoad asks the browser for the message list once on the rendered page. The
 	// partial never sets it, so a swapped-in list polls only (MON-CH-13).
 	FirstLoad                        bool
-	Events                           []eventRow
 	Messages                         []messageRow
 	MessageURL, MetricsURL, OlderURL string
 	NextBeforeID                     *int64
@@ -55,14 +49,22 @@ type channelsData struct {
 
 func (s *Server) channelsPage(w http.ResponseWriter, r *http.Request) {
 	data := s.channels(r)
-	data.FirstLoad = data.CanRead
+	data.FirstLoad = data.Selected != ""
 	s.render(w, r, http.StatusOK, "channels", s.pageFor(r, "channels", "Channels", "Decoded conversations and stored messages", data))
 }
 
 func (s *Server) channels(r *http.Request) channelsData {
 	data := channelsData{Query: r.URL.Query().Get("q")}
 	beforeID, _ := strconv.ParseInt(r.URL.Query().Get("before_id"), 10, 64)
-	channels := s.store.Channels()
+	role := principalOf(r).Role
+	// A channel KAM does not mark viewable is hidden from a viewer completely: it is not listed
+	// and cannot be selected (MON-AX-13, API-CH-5).
+	var channels []kam.Channel
+	for _, channel := range s.store.Channels() {
+		if view.CanReadMessage(role, channel.Viewable) {
+			channels = append(channels, channel)
+		}
+	}
 	selected := r.URL.Query().Get("channel")
 	for _, channel := range channels {
 		if channel.Name == selected {
@@ -98,7 +100,6 @@ func (s *Server) channels(r *http.Request) channelsData {
 	if data.Selected == "" {
 		return data
 	}
-	data.CanRead = view.CanReadChannelText(principalOf(r).Role, s.cfg.ViewerTextChannels, data.Selected)
 	data.MetricsURL = "/ui/channel-metrics?channel=" + url.QueryEscape(data.Selected)
 	count, airtime, last, minutes := s.channelMetrics(data.Selected, metricsNow)
 	lastText := "No decoded message in the last hour"
@@ -121,53 +122,51 @@ func (s *Server) channels(r *http.Request) channelsData {
 		{Label: "Estimated airtime · last hour", Value: fmt.Sprintf("%.1f s", float64(airtime)/1000), Caption: "All attributed RX packets, including repeats"},
 	}
 	data.ActivityNote = "Airtime is attributed to decoded RX packets, not total radio occupancy. Messages KAM cannot decrypt are not assigned to a channel here."
-	if data.CanRead {
-		data.MessageURL = channelMessagesURL(data.Selected, data.Query, beforeID)
-		page, _, exists, fresh := s.store.RequestText(store.TextRequest{Kind: "channel", Channel: data.Selected, Limit: 50, BeforeID: beforeID, Query: data.Query}, now)
-		if exists {
-			data.NextBeforeID = page.NextBeforeID
-			for _, message := range page.Messages {
-				sender, body := "Unknown sender", ""
-				if message.Sender != nil {
-					sender = *message.Sender
-				}
-				if message.Body != nil {
-					body = *message.Body
-				}
-				data.Messages = append(data.Messages, messageRow{Time: message.ReceivedAt.Local().Format("15:04:05"), Sender: sender, Body: body, Hops: message.HopCount, URL: s.messageURL(message.ShareCode)})
-			}
-			if !fresh {
-				data.CacheMessage = "Stored messages may be out of date."
-			}
-		} else {
-			freshness, _ := s.store.SnapshotFreshness("channels", now)
-			if freshness == store.Down {
-				data.CacheMessage = "Messages are unavailable right now."
-			} else {
-				data.CacheMessage = "Loading stored messages from KAM."
-			}
-		}
-		if data.NextBeforeID != nil {
-			data.OlderURL = channelMessagesURL(data.Selected, data.Query, *data.NextBeforeID)
-		}
-	} else {
-		data.Hidden = true
-		for _, event := range s.store.Recent(store.EventRingSize) {
-			if event.Kind != kam.KindRX || event.PayloadType != "GRP_TXT" || event.Channel != data.Selected || event.At.Before(metricsNow.Add(-time.Hour)) {
+	data.MessageURL = channelMessagesURL(data.Selected, data.Query, beforeID)
+	page, _, exists, fresh := s.store.RequestText(store.TextRequest{Kind: "channel", Channel: data.Selected, Limit: 50, BeforeID: beforeID, Query: data.Query}, now)
+	if exists {
+		data.NextBeforeID = page.NextBeforeID
+		for _, message := range page.Messages {
+			// The channel snapshot can lag a kam.yml change; the message's own flag is current.
+			if !view.CanReadMessage(role, message.Viewable) {
 				continue
 			}
-			data.Events = append(data.Events, eventRow{Time: event.At.Local().Format("15:04:05"), Route: event.Route, Hops: event.Hops})
-			if len(data.Events) == 50 {
-				break
+			sender, body := "Unknown sender", ""
+			if message.Sender != nil {
+				sender = *message.Sender
 			}
+			if message.Body != nil {
+				body = *message.Body
+			}
+			data.Messages = append(data.Messages, messageRow{Time: message.ReceivedAt.Local().Format("15:04:05"), Sender: sender, Body: body, Hops: message.HopCount, URL: s.messageURL(message.ShareCode)})
 		}
+		if !fresh {
+			data.CacheMessage = "Stored messages may be out of date."
+		}
+	} else {
+		freshness, _ := s.store.SnapshotFreshness("channels", now)
+		if freshness == store.Down {
+			data.CacheMessage = "Messages are unavailable right now."
+		} else {
+			data.CacheMessage = "Loading stored messages from KAM."
+		}
+	}
+	if data.NextBeforeID != nil {
+		data.OlderURL = channelMessagesURL(data.Selected, data.Query, *data.NextBeforeID)
 	}
 	return data
 }
 
+// visibleChannelRequested reports whether a partial asked for the channel it was given. A channel
+// that is hidden from the user or unknown falls back to another one, so the partial answers 404
+// rather than serving that other channel under the requested name (MON-AX-13).
+func visibleChannelRequested(r *http.Request, data channelsData) bool {
+	return data.Selected != "" && r.URL.Query().Get("channel") == data.Selected
+}
+
 func (s *Server) channelMessagesPartial(w http.ResponseWriter, r *http.Request) {
 	data := s.channels(r)
-	if !data.CanRead {
+	if !visibleChannelRequested(r, data) {
 		http.Error(w, "Not found.", http.StatusNotFound)
 		return
 	}
@@ -180,6 +179,10 @@ func (s *Server) channelMessagesPartial(w http.ResponseWriter, r *http.Request) 
 // out of band.
 func (s *Server) channelMetricsPartial(w http.ResponseWriter, r *http.Request) {
 	data := s.channels(r)
+	if !visibleChannelRequested(r, data) {
+		http.Error(w, "Not found.", http.StatusNotFound)
+		return
+	}
 	var buf bytes.Buffer
 	t := s.pages["channels"]
 	for _, part := range []struct {
@@ -194,6 +197,18 @@ func (s *Server) channelMetricsPartial(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = buf.WriteTo(w)
+}
+
+// viewableChannels names the channels KAM marks viewable (API-CH-5), from the channel snapshot.
+// Before the first snapshot, or from a KAM without the field, it is empty: viewers see no text.
+func (s *Server) viewableChannels() []string {
+	var names []string
+	for _, channel := range s.store.Channels() {
+		if channel.Viewable {
+			names = append(names, channel.Name)
+		}
+	}
+	return names
 }
 
 // messageURL is the link to a message's summary page: absolute when hostaddress
