@@ -92,7 +92,7 @@ A **validate** and a **dry run** run KAM code but change nothing on KAM or in KA
 | `script.recover` | Automations, Recover | `{type:"script", id, name}` | `timeout` (from/to) when a new timeout was given |
 | `script.delete` | Automations, Delete | `{type:"script", id, name}` | none (the action says it) |
 
-Actions that are still on the plan reuse the same envelope when their slices land:
+Actions that are not built yet reuse the same envelope when they land:
 
 | Action | Slice | Notes |
 |---|---|---|

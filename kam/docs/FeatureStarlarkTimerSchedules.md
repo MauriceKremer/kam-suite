@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented: the `timer_schedule` declaration, parser, compile-time rules, timer loop integration, the read-only API field, and kammon awareness. |
+| Status | Implemented. |
 | Scope | Timer declaration syntax, compile contract, the automation timer loop, the scripts API script object, docs, example and monitor. |
 | Related | [FeatureStarlarkPeriodicPosts.md](FeatureStarlarkPeriodicPosts.md) (the interval timer this extends), [FeatureStarlark.md](FeatureStarlark.md) (runtime and scripts API), [FeatureUnifiedApi.md](FeatureUnifiedApi.md) (transport rules). |
 
@@ -101,28 +101,3 @@ and automations page mention both forms; its fixtures pin one of each.
 | Dependency | Why |
 |---|---|
 | `github.com/robfig/cron/v3` | The cron parser alone (`cron.NewParser` + `Schedule.Next`). Hand-rolling five fields, ranges, steps, lists and DST-correct "next fire" is exactly where a dependency pays off; it is dependency-free itself and used only for parsing and slot computation. |
-
-## Decisions
-
-| # | Decision | Rationale |
-|---|---|---|
-| D1 | Add a sibling declaration instead of replacing `timer_interval_minutes`. | Existing timer scripts keep working without migration and keep their tested behavior; the cost is a both-lines rejection rule, not a dual grammar forever — the runtime maps both onto one `timerPeriod` seam. |
-| D2 | Cron parsing via `robfig/cron/v3`, `@`-descriptors excluded. | The library handles the "next slot ≥ 1 s" computation correctly across DST; excluding `@every` keeps the floor structural (cron's smallest unit is a second) instead of adding a duration check to police. |
-| D3 | No seconds-less revalidation floor; one second is the floor. | The existing 1-minute floor applied to the interval literal; cron granularity is coarser than the guard, so the guard would be unreachable — and seconds are what tests and chatty operators legitimately want. |
-| D4 | Schedule text lives in source; the API reports it read-only (`timer_schedule`). | Same reasoning as the interval (D1 there): source is the single definition, storage needs no column, and dashboards should not parse Starlark. |
-| D5 | Missed cron slots are skipped, matching the interval's no-catch-up rule. | The fire loop computes "next after now"; a worker restart cannot produce a burst of stale fires on an airtime-capped radio. |
-
-## Verification
-
-1. `go test ./...` green in `kam` and `kammon`, including the new
-   `internal/automation/cron_test.go`: fires on slots, no immediate fire,
-   disabled stops firing, a schedule change replacing the pending fire,
-   `TimerSchedules` reporting, the compile matrix
-   (literal rules, invalid expressions, both/all/neither rules).
-2. Interval tests stay untouched and green — the two declarations coexist.
-3. API tests: `timer_schedule` serializes on list/get and a write's value is
-   ignored (`internal/api`, `internal/node`); kammon fixture decodes with one
-   interval script and one cron script.
-4. `POST /scripts/validate` and `save` reject malformed `timer_schedule`
-   sources with the compile error; `dry-run` is unaffected (timer-only
-   scripts never had a dry-run entry).

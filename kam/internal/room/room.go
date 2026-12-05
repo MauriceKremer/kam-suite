@@ -266,7 +266,7 @@ func equalSecret(a, b string) bool {
 }
 
 // authorize maps a login password to a role (MyMesh::onAnonDataRecv with the
-// open-room rule of docs/FeatureRoomServer.md D10). Every comparison runs
+// open-room rule of docs/DECISIONS.md RS-D10). Every comparison runs
 // before the result is used so timing does not reveal which one matched.
 func (r *roomState) authorize(password string) (role uint8, ok bool) {
 	isAdmin := equalSecret(password, r.cfg.AdminPassword)
@@ -594,7 +594,7 @@ func (r *roomState) onPath(c *client, plain []byte, now time.Time) {
 }
 
 // onText handles a TXT_MSG from a client: a post, or a CLI command that is not
-// supported (docs/FeatureRoomServer.md D5).
+// supported (docs/DECISIONS.md RS-D5).
 func (r *roomState) onText(c *client, pkt mesh.Packet, plain []byte, now time.Time) {
 	s := r.svc
 	if len(plain) <= 5 {

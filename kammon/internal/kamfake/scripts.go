@@ -1,4 +1,4 @@
-// The script surface of the fake KAM (docs/kam-api/FeatureKamApi.md §7.6, its
+// The script surface of the fake KAM (docs/kam-api/FeatureKamApi.md §4.6, its
 // FeatureUnifiedApi.md): list, get, create, update, delete, validate, enable,
 // disable, recover with revision checks, plus the two phase-5 additions: the
 // run object and a bounded dry run. The fake "compiles" with one simple check

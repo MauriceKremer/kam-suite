@@ -103,7 +103,7 @@ type RoomConfig struct {
 	Location *LocationConfig `yaml:"location,omitempty"`
 
 	// AdminPassword grants the ADMIN role. Like channel keys, passwords are
-	// plain text in kam.yml (docs/FeatureRoomServer.md D11).
+	// plain text in kam.yml (docs/DECISIONS.md RS-D11).
 	AdminPassword string `yaml:"admin_password"`
 	// GuestPassword grants READ_WRITE. It may only be empty together with
 	// OpenRoom.

@@ -309,7 +309,7 @@ func TestI18nIslandParsesAsJSON(t *testing.T) {
 
 // probeSet parses the shared templates and one page with a tr func that marks every string it is
 // handed, so a page that skips tr shows bare UI English. It is the render-level check of the page
-// sweep (PLAN-I18n.md slice 3): no catalog is touched.
+// sweep (requirements/I18n.md, MON-L10n-3): no catalog is touched.
 func probeSet(t *testing.T, name string) *template.Template {
 	t.Helper()
 	mark := template.FuncMap{"tr": func(english string) string { return "«" + english + "»" }}
@@ -336,7 +336,7 @@ func renderProbe(t *testing.T, set *template.Template, title, subtitle string, c
 	return out.String()
 }
 
-// PLAN-I18n.md slice 3: a table page, a form page and the message summary each render their UI
+// requirements/I18n.md, MON-L10n-1: a table page, a form page and the message summary each render their UI
 // words through tr, so a real catalog translates them without touching the templates.
 func TestSweptPagesRenderEveryUIWordThroughTr(t *testing.T) {
 	h := newHarness(t)

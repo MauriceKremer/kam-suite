@@ -1,19 +1,16 @@
 # Feature: Starlark Automations
 
-**Written from:** KAM's own code and the MeshCore Starlark standard library, not MeshCore firmware sources. Plan-format note: earlier rounds of this plan predate the AGENTS.md sources/corrections table convention, so both tables were added late; the sources below are the files this plan's claims come from.
+KAM runs operator-managed Starlark scripts that react to decoded group-text
+events and to timers. Scripts are stored in SQLite, compiled and validated into
+memory at load, and run outside the KISS route loop by a bounded worker. Each
+script has a configurable timeout, 500 ms by default; a script that exceeds it is
+frozen until an operator recovers it, and one that fails to compile is marked
+broken and never run. The native ECHO service is itself a script.
 
-| Key | File | Used for |
-|---|---|---|
-| `RT` | [internal/automation/runtime.go](../internal/automation/runtime.go) | Runtime, worker, host functions, sentinels, `timeout_ms` defaulting, `Validate`, `MonitorStats` |
-| `DB` | [internal/db/automation.go](../internal/db/automation.go) | `automation_scripts` and `automation_script_journal` schemas, `AutomationRepository`, revision compare-and-set, version journal |
-| `ADAPT` | [internal/node/scripts.go](../internal/node/scripts.go) | The seam adapter the API's script routes call |
-| `ECHO` | [docs/examples/echo.star](examples/echo.star) | The example script that replaced the native ECHO service |
-| `UA` | [FeatureUnifiedApi.md](FeatureUnifiedApi.md) | The unified listener the script routes now serve |
-
-**Status:** v1 implemented (storage, runtime, KAM API, ECHO as an example script, tests, operator docs). The post-v1 capability arrived as the generic [periodic posts](FeatureStarlarkPeriodicPosts.md) extension: timers, `rest_get`, `room_post`, and a weather example; no provider-specific weather adapter exists or is planned.
-**Scope:** Store operator-managed Starlark scripts in SQLite, manage them through an on-device KAM API, and replace the native ECHO service with a Starlark script.
-
-**API naming:** FeatureKamApi.md D19 (2026-10-23) named the on-device API the **KAM API** (earlier plans said "Local Management API"); the name here follows that rename. The later authenticated interface is called the **Remote API**. “Open API” can imply an unauthenticated/public API, while “OpenAPI” commonly refers to the API-description standard.
+**Related:** [FeatureUnifiedApi.md](FeatureUnifiedApi.md) (the listener the script
+routes serve), [FeatureStarlarkPeriodicPosts.md](FeatureStarlarkPeriodicPosts.md)
+(timers, `rest_get`, `room_post`), [FeatureKamApi.md](FeatureKamApi.md) (the script
+routes on the wire), [examples/echo.star](examples/echo.star).
 
 ## Summary
 
@@ -35,35 +32,6 @@ YAML remains the source for node, radio, and channel configuration. SQLite becom
 - A timeout freezes the script in memory immediately; if persisting `FROZEN` fails the error is logged and the script stays frozen until restart.
 - Host functions are registered in one table (`hostFunctions` in `internal/automation/runtime.go`); compilation only accepts those names as predeclared, and each call receives the invocation context so it shares the script deadline. Adding a capability means adding an entry there, as done for `rest_get` and `room_post`.
 - Status changes (`BROKEN`, `FROZEN`) and API mutations (save, enable/disable, delete) are logged to the console, together with queue drops and script errors.
-
-## Current State
-
-- ECHO is the example script `docs/examples/echo.star`; `internal/node` wires only the Starlark runtime.
-- `internal/kiss.Manager.SubscribeGroupText` is the consumer integration point. Its handler is called inline from dispatch and must enqueue quickly without blocking the route loop.
-- `internal/kiss/send.Sender` enqueues outbound group-text frames on the manager TX queue.
-- `internal/db.Persistence` owns the SQLite handle and the advert/group-text schemas. `internal/db.AutomationRepository` owns the automation schema on its own single connection.
-- `kam.yml` has no ECHO settings; an old `echo:` block is ignored.
-
-## Goals
-
-- Store source, identity, enabled state, and revision of each automation in SQLite.
-- Provide an on-device KAM API to list, create, validate, enable, update, disable, recover, and delete scripts.
-- Apply valid script changes without restarting the node.
-- Keep script execution and host capabilities isolated from packet routing and direct hardware access.
-- Preserve event order for each script and bound memory, execution time, and outbound effects.
-- Replace the native ECHO behavior with a script that keeps its reply format and mention semantics.
-
-## Non-Goals for the First Release
-
-- General-purpose Go plugins or arbitrary Go evaluation.
-- Arbitrary outbound HTTP, filesystem access, process execution, dynamic package loading, or goroutine creation from scripts.
-- Persistent per-script mutable globals or a general key/value store.
-- Multiple event types beyond group text. *(Superseded: see [FeatureStarlarkPeriodicPosts.md](FeatureStarlarkPeriodicPosts.md) — a timer trigger was added. Nothing else was: there is still no file event, no advert trigger and no other callback name.)*
-- Parallel execution of a single script.
-- Weather-provider integration in the first release; it is explicitly post-v1.
-- Per-user script ownership, multi-tenant permissions, or ownership transfer. The initial deployment has a small operator population; the KAM API has a single system-administrator model.
-- The future Remote API. It is a separate project and must define authentication and authorization before exposure beyond the local device.
-- Automatically hot-reloading radio, database path, node identity, or channel configuration through the automation API.
 
 ## Proposed Runtime Contract
 
@@ -120,6 +88,7 @@ Host functions are explicit capabilities, not implicit language features:
 - `reply(channel, text)`: enqueue a send through `send.Sender`. It must not write to the serial port directly; the existing packet builder enforces the radio frame format.
 - `gps_coordinates(text)`: post-v1 helper to parse supported coordinate forms and validate latitude/longitude ranges. It performs no I/O.
 - `weather_forecast(latitude, longitude)`: post-v1 capability. KAM selects a configured provider, enforces a strict request timeout and rate limit, validates coordinates, and returns a small normalized result. Scripts cannot choose arbitrary URLs or headers.
+- `message["share_url"]`: the shareable message-summary link for the message the script is handling, built from `public_url` in `kam.yml` and the message's content-derived share code (`API-AU-6`). Empty when `public_url` is unset. It performs no I/O.
 
 Host functions that perform I/O receive the invocation context and enforce their own deadlines. Starlark execution-step limits do not bound time spent inside Go host functions.
 
@@ -260,96 +229,3 @@ The former native ECHO service is gone. Its behavior lives in the example script
 - Removed: `internal/echo`, `models.EchoConfig` and the `echo:` section of `kam.yml`, and the one-time `legacy_echo_v1` migration with its `app_migrations` table. The migration window was closed explicitly, so nothing reads legacy `echo:` YAML any more: a leftover block is ignored, and a fresh install has no ECHO until the example is installed.
 - Databases that already ran the migration keep their `builtin.echo` row. It is an ordinary script: editable, deletable, and never recreated.
 - Downgrade: an older binary still reads YAML `echo.enabled`. Restore the `echo:` block only if you intend to run that native service, and disable `builtin.echo` first to avoid duplicate replies.
-
-## Implementation Plan
-
-### Phase 0: Interface and compatibility decisions
-
-- [x] Implement the KAM API over loopback HTTP only; do not listen on LAN interfaces.
-- [x] Confirm stable script ID/name rules, the explicit recover operation, and the downgrade policy. `builtin.echo` is editable and deletable.
-- [x] Choose the Starlark module version and verify interpreter interruption, thread/cancellation semantics, and license.
-- [x] Fix and document the first-release message fields, handler signature, host built-ins, queue/drop/shutdown policy, and persisted status transitions.
-- [x] Require a positive per-script timeout, default it to 500 ms, and allow the system administrator to tune it without an application-imposed maximum. Verify the runtime can enforce the configured timeout.
-- [x] Keep weather-provider integration out of the first release; implement the generic restricted host-capability interface so weather can be added later.
-
-### Phase 1: SQLite repository and migration
-
-- [x] Add `EnsureAutomationScriptsSchema` in `internal/db` (the migration-marker table was added for the ECHO conversion and removed with it).
-- [x] Implement an automation repository with list/get/insert/update/disable/delete operations and revision checks.
-- [x] Make script writes transactional and validate enabled state, uniqueness, positive timeout, and revision behavior.
-- [x] Implement `legacy_echo_v1` conversion as a one-transaction, idempotent data migration (since removed; see Phase 4).
-- [x] Test fresh and legacy-shaped databases, status and `last_error` persistence, revision and uniqueness rules, and concurrent writers (`internal/db/automation_test.go`). The migration-specific cases (retry, preservation, repeated runs) were retired with the migration.
-
-### Phase 2: Starlark runtime and capability host
-
-- [x] Add and pin `go.starlark.net`; implement a private automation package with small interfaces for repository and sender.
-- [x] Implement source compilation on load and update, required handler validation, predeclared capability registration, timeout enforcement, and typed message conversion.
-- [x] Implement the bounded queue and single sequential worker; ensure handler enqueue is non-blocking and metrics/drop behavior is testable.
-- [x] Add packet-format validation through the existing sender, context-aware send, per-script error isolation, console error logging, and the READY/BROKEN/FROZEN transitions.
-- [x] On timeout, stop future dispatch to the script, persist `FROZEN`, and expose a local-admin recovery action; ensure persistence failures are observable.
-- [x] Test valid/invalid code, missing handler, BROKEN with last_error on load, forbidden globals, timeout interruption/freezing with last_error, recovery to READY clearing last_error, host errors/timeouts, ordering, queue saturation, update activation, and shutdown.
-
-### Phase 3: API and live script management
-
-- [x] Add KAM API endpoints for list/get/create/validate/update/enable/disable/recover/delete.
-- [x] Keep the API local-only by default and use the single system-administrator model; do not add per-user ownership or ACL columns.
-- [x] Require revisions for updates and return compile diagnostics without activating invalid source.
-- [x] Persist source, timeout, status, last_error, and revision first, then atomically update the active runtime snapshot.
-- [x] Expose enabled/revision/timeout/status and latest error detail for BROKEN/FROZEN scripts; ensure entering READY clears last_error and no error history is stored.
-- [x] Test local transport binding, optimistic concurrency conflicts, transaction errors, status transitions, and live updates while events are arriving.
-
-### Phase 4: ECHO parity and cutover
-
-- [x] Port mention matching, self-message filtering, channel selection, reply format, and timeout semantics to the built-in Starlark ECHO script/host.
-- [x] Run parity cases against the existing `internal/echo` implementation, including mention suffix boundaries, missing sender, RxMeta absent/present, and queue full. The cases now live in `TestEchoExampleScript`; queue-full behavior is covered by `TestHandleNeverBlocksWhenQueueIsFull`.
-- [x] Add migration integration tests proving legacy ECHO becomes exactly one active DB script and is not overwritten on later starts (retired with the migration).
-- [x] Switch node wiring to the automation runtime; ensure native ECHO is never active alongside a script ECHO.
-- [x] Remove `EchoConfig` only after the compatibility/migration window is explicitly closed; update `kam.yml` examples and docs. The window was closed explicitly; `kam.yml`, the README, and the design docs no longer mention ECHO settings.
-- [x] Remove `internal/echo` after the new runtime passes full and race tests.
-
-### Phase 5: Weather capability (post-v1, explicitly out of first release)
-
-Superseded by [FeatureStarlarkPeriodicPosts.md](FeatureStarlarkPeriodicPosts.md). A provider adapter with its own credential handling, caching and rate limits turned out to be more machinery than the goal needed: one plain `rest_get` call plus `json`/`time` lets an operator write the provider script themselves, key and all, and `room_post` puts the answer in a room on a timer. `docs/examples/periodic.star` is the working result, so the items below are not built and need not be.
-
-- [ ] Select a weather provider, licensing/attribution requirements, credential source, and supported forecast fields. *(Not done: `rest_get` leaves the choice, key and attribution to the script.)*
-- [ ] Implement a Go provider adapter with coordinate validation, TLS, strict deadlines, response-size limits, caching, and provider-level rate limits. *(Not done: TLS, the script deadline and the 1 MiB cap come from `rest_get`; caching and rate limits are the script's own interval.)*
-- [ ] Expose only normalized forecast fields to Starlark; never expose arbitrary URLs or raw credentials. *(Not done: `rest_get` exposes arbitrary URLs by design, and the key lives in the script source like channel keys in `kam.yml`.)*
-
-### Phase 6: Operational hardening and documentation
-
-- [x] Log queue drops, script runtime errors, timeouts, and status changes to the console; defer metrics and persistent error history.
-- [x] Verify shutdown behavior under a full queue and a script blocked in a bounded host call.
-- [x] Run `go test ./...`, `go test -race ./...`, `go vet ./...`, and migration tests against copies of real legacy databases (`TestMigrateRealKamDbOnce` skips when no `kam.db` is at the repo root; legacy-shaped databases are covered by `internal/db/automation_test.go`).
-- [x] Update `README.md`, `docs/APP_STRUCTURE.md`, and `docs/SYSTEM_DESIGN.md` to distinguish implemented behavior from planned automation/API behavior.
-- [x] Document backup/restore expectations: SQLite backups now contain user script source and must be included in operational backups.
-
-## Acceptance Criteria
-
-- A script can be created, validated, enabled, updated, disabled, recovered, and deleted through the on-device KAM API without restarting KAM.
-- Script definitions survive process restart and SQLite backup/restore.
-- Every script is loaded into memory and compiled/validated on startup. Invalid scripts are marked `BROKEN`, remain inactive, and do not prevent radio ingestion.
-- Each script stores a timeout defaulting to 500 ms. Exceeding it marks the script `FROZEN` and persists `last_error`; later invocations stop until operator recovery. Switching status to `READY` clears `last_error` in the same transaction.
-- Invalid source never replaces the last known-good active program; successful explicit recovery is required after BROKEN or FROZEN.
-- Inbound route processing is never blocked by script execution, host operations, or outbound sends.
-- The configured per-script timeout is enforced and causes `FROZEN`; the internal bounded event queue prevents route-loop blocking and queue drops are logged.
-- No product-level v1 caps are imposed on script count, source length, reply rate, or administrator-configured timeout.
-- ECHO runs only as a script (`docs/examples/echo.star`); no native ECHO implementation exists, and restarts never overwrite script edits made through the API.
-- The example ECHO script's replies are pinned by tests.
-- Scripts cannot access arbitrary filesystem, network, process, database, or radio operations.
-
-## Settled v1 Decisions
-
-- KAM API uses loopback HTTP only.
-- The per-script timeout is the only operator-configurable execution limit. It defaults to 500 ms, must be positive, and has no application-imposed maximum; the system administrator accepts responsibility for tuning it.
-- There are no product-level v1 caps on script count, source length, or reply rate. The event queue remains internally bounded to protect packet routing.
-- Default `runtime_status` to `READY`. Persist current status and `last_error` for `BROKEN`/`FROZEN`; clear `last_error` when status changes to `READY`. Also log errors to the console; do not persist error history.
-- Keep a version journal (`automation_script_journal`) of superseded script revisions, written when a revision is replaced or deleted. It is separate from `last_error`: successful invocations and status-only changes still write no history.
-- If automation schema setup fails, continue core radio ingestion/persistence with automation disabled.
-- Weather is post-v1. The Remote API and its authentication/authorization model must be designed separately before remote exposure.
-
-## Corrections
-
-| Earlier claim | What is true |
-|---|---|
-| The script routes live on a dedicated loopback listener on port `8765`. | They are served by the unified local API on `monitor.listen` (default `127.0.0.1:8766`); port 8765 is gone ([FeatureUnifiedApi.md](FeatureUnifiedApi.md) D1). |
-| The plan calls the on-device API the "Local Management API". | Renamed the **KAM API** by [FeatureKamApi.md](FeatureKamApi.md) D19 (2026-10-23). |

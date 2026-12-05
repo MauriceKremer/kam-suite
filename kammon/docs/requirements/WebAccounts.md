@@ -1,6 +1,6 @@
 # KAMmon Requirements: Web Users
 
-**Status:** Requirements defined. Slices 0-3 planned in [../PLAN-WebAccounts.md](../PLAN-WebAccounts.md).
+**Status:** Implemented.
 **Scope:** Managing KAMmon web login users in `kammon.yml` from the browser. Web users log in to KAMmon and are completely separate from MeshCore room clients ([RoomAccounts.md](RoomAccounts.md)). Authentication rules and session mechanics belong to [Access.md](Access.md).
 
 ## 1. Summary
@@ -11,21 +11,29 @@ To preserve enthusiast-level simplicity without external dependencies, passwords
 
 In demo mode (`-demo`), changes are kept in memory for the duration of the process.
 
-## 2. Goals and non-goals
+## 2. How a change is applied
 
-**Goals**
+The page edits only the `users` list. Read, validate and write are serialized, so
+concurrent admin submissions cannot overwrite each other; every unrelated
+setting in the file survives the rewrite.
 
-- GL-1. Administrators can manage web logins from the browser without editing YAML by hand.
-- GL-2. Password changes use built-in PBKDF2 hashing so plain-text passwords are not saved.
-- GL-3. Legacy configurations with plain-text `password:` keep working without migration friction.
-- GL-4. Changing or deleting an account revokes active sessions for that account immediately; the acting administrator remains signed in.
-- GL-5. At least one administrator account must always remain configured.
+The new file is written to a temporary file beside the original and replaces it
+only after the complete write succeeds. A failure leaves both the file and the
+running users unchanged, and the page reports the failure instead of claiming
+success. The in-memory user list is updated only after the file is saved, so a
+new login works immediately and no restart is needed.
 
-**Non-goals**
+Hashes are stored as `$pbkdf2-sha256$i=100000$salt$hash`. A legacy plain-text
+`password:` keeps working on read and becomes a hash the next time that account
+is saved.
 
-- Managing radio/room protocol roles or room passwords (those live in KAM's `kam.yml` and [RoomAccounts.md](RoomAccounts.md)).
-- Complex enterprise identity: SSO, email verification, password reset tokens, multi-factor authentication, or external user databases.
-- Hot-reloading non-user config fields (polling intervals, ports, channels).
+## 2.1 Boundaries
+
+Managing radio and room protocol roles or room passwords is out of scope: those
+live in KAM's `kam.yml` and in [RoomAccounts.md](RoomAccounts.md). So is
+enterprise identity (SSO, email verification, reset tokens, multi-factor) and
+hot-reloading non-user config fields such as polling intervals, ports and
+channels.
 
 ## 3. What the page shows
 

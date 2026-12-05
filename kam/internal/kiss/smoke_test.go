@@ -1,5 +1,5 @@
 // Hardware smoke test for the KISS modem command layer
-// (docs/FeatureKissModem.md §11 and Phase 0). Skipped unless KAM_TEST_PORT
+// (docs/FeatureKissModem.md, hardware findings). Skipped unless KAM_TEST_PORT
 // is set:
 //
 //	KAM_TEST_PORT=/dev/cu.usbserial-0001 go test ./internal/kiss -run TestHardwareSmoke -v

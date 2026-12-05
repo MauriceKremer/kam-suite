@@ -39,8 +39,8 @@ Component plans and decisions stay inside their module:
 | Component | Read before changing code |
 |---|---|
 | KAM | [kam/AGENTS.md](kam/AGENTS.md) pointer, [kam/docs/](kam/docs/) |
-| KAMmon | [kammon/AGENTS.md](kammon/AGENTS.md) pointer, [kammon/docs/PLAN.md](kammon/docs/PLAN.md), [kammon/docs/DESIGN.md](kammon/docs/DESIGN.md) |
-| kamstack | [kamstack/AGENTS.md](kamstack/AGENTS.md) pointer, [kamstack/docs/PLAN.md](kamstack/docs/PLAN.md) |
+| KAMmon | [kammon/AGENTS.md](kammon/AGENTS.md) pointer, [kammon/docs/DESIGN.md](kammon/docs/DESIGN.md), [kammon/docs/requirements/](kammon/docs/requirements/) |
+| kamstack | [kamstack/AGENTS.md](kamstack/AGENTS.md) pointer, [kamstack/docs/DESIGN.md](kamstack/docs/DESIGN.md) |
 
 ## Build and test
 
@@ -98,9 +98,10 @@ settings.
 - KAM's code and docs never mention KAMmon.
 
 Read [kam/docs/APP_STRUCTURE.md](kam/docs/APP_STRUCTURE.md),
-[kam/docs/SYSTEM_DESIGN.md](kam/docs/SYSTEM_DESIGN.md) and
-[kam/docs/APIdetails.md](kam/docs/APIdetails.md) before changing KAM's runtime
-or API. The API contract source of truth is
+[kam/docs/SYSTEM_DESIGN.md](kam/docs/SYSTEM_DESIGN.md),
+[kam/docs/APIdetails.md](kam/docs/APIdetails.md) and
+[kam/docs/DECISIONS.md](kam/docs/DECISIONS.md) before changing KAM's runtime or
+API. The API contract source of truth is
 [kam/docs/FeatureKamApi.md](kam/docs/FeatureKamApi.md).
 
 ## KAMmon rules
@@ -140,7 +141,7 @@ UI work follows [skills/kammon-ui-style.md](skills/kammon-ui-style.md).
 - **By-id serial paths only.** Write `/dev/serial/by-id/...` into `kam.yml`.
 - **Checksums only, no signing.** No auto-update timer until it is asked for.
 
-Read [kamstack/docs/PLAN.md](kamstack/docs/PLAN.md) and
+Read [kamstack/docs/DESIGN.md](kamstack/docs/DESIGN.md) and
 [kamstack/docs/DECISIONS.md](kamstack/docs/DECISIONS.md). Operational procedures
 are in [skills/](skills/).
 

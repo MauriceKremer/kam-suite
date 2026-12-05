@@ -1,6 +1,6 @@
 // Script resource and script actions. The shapes follow KAM's own script
 // routes (its internal/api/scripts.go, untouched by the contract, API-AU-1)
-// and the phase-5 additions in docs/kam-api/FeatureKamApi.md §7.6 (D28: the
+// and the phase-5 additions in docs/kam-api/FeatureKamApi.md §4.6 (D28: the
 // script routes share the monitor listener, so one base URL serves all).
 package kam
 

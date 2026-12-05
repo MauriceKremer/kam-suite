@@ -174,4 +174,4 @@ go vet ./... && gofmt -l .
 ```
 
 The distribution plan and requirement ids (`DST-n`) live in
-[docs/PLAN.md](docs/PLAN.md); decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
+[docs/DESIGN.md](docs/DESIGN.md) (layout, units, update path); decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).

@@ -101,7 +101,7 @@ internal/config    internal/kiss             internal/db   internal/automation
                   internal/models  (KamConfig, RadioConfig, ChannelConfig)
 ```
 
-Room-server additions (plan phases 1-3):
+Room-server additions:
 
 ```
 internal/node --starts--> internal/kiss.TxScheduler  (every outbound packet)
@@ -567,7 +567,7 @@ scripts and their enabled state.
 hex file at `<database directory>/rooms/<id>.key`. The public key
 is the room's address: losing the file means clients no longer recognise the
 room, so back the `rooms` directory up with the database. Passwords are in
-`kam.yml` in plain text, like channel keys (decision D11 in
+`kam.yml` in plain text, like channel keys (decision RS-D11 in
 [FeatureRoomServer.md](FeatureRoomServer.md)).
 
 ---
@@ -644,7 +644,7 @@ architecture is shaped to allow**, not commitments:
    `Metrics()`.
 2. **Room administration and history surfaces** — the room server is
    implemented; local REST API endpoints for clients, roles, posts and
-   forced adverts (plan phase 4) and a `group_texts` history/live-tail surface
+   forced adverts, and a `group_texts` history/live-tail surface
    are not.
 3. **New payload-type parsers** — `internal/kiss/parsers/<type>.go` per type.
    The router is a pure dispatcher; emergency/weather payloads plug in here.
@@ -666,8 +666,8 @@ architecture is shaped to allow**, not commitments:
 
 ## 10. MeshCore room-server protocol (reference)
 
-> **Status.** KAM implements this behaviour for plan phases 1-3 (login, roles,
-> posts, push sync, keep-alive, adverts, session persistence); see
+> **Status.** KAM implements this behaviour (login, roles, posts, push sync,
+> keep-alive, adverts, session persistence); see
 > [FeatureRoomServer.md](FeatureRoomServer.md) for requirements, decisions and
 > every deviation. Statements below that were checked against the pinned
 > firmware source and found wrong are marked *(corrected)*.
@@ -865,7 +865,7 @@ Client                                 Server (ADV_TYPE_ROOM, region-scoped)
 
 ### 10.10 KAM implementation
 
-How each piece of the reference behaviour maps onto KAM (plan phases 1-3):
+How each piece of the reference behaviour maps onto KAM:
 
 1. **ANON_REQ handling + ECDH session** — the router parses every packet with
    `mesh.Parse` and delivers `ANON_REQ`, `REQ`, `TXT_MSG`, `ACK`, `PATH` and
@@ -875,7 +875,7 @@ How each piece of the reference behaviour maps onto KAM (plan phases 1-3):
 2. **Crypto stays in KAM** — the modem's `EncryptData`/`DecryptData` take a
    caller-supplied key, so offloading them gains nothing *(corrected: this was
    suggested earlier)*, and the modem cannot be given a chosen identity. Identity,
-   signing and key exchange run in `internal/mesh` (decision D1).
+   signing and key exchange run in `internal/mesh` (decision RS-D1).
 3. **Post store + push state machine** — `room_posts` in SQLite plus an in-memory
    cache of the newest posts; per-client `sync_since`, pending ACK and failure
    count; the round-robin push engine runs on the room worker (§3.7).

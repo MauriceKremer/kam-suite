@@ -1,7 +1,7 @@
 // The adapter that serves the API's Scripts seam from the automation runtime.
 // It maps the capability's stored rows into api.Script and wraps its domain
 // sentinels into the transport's error classes; unclassified errors pass
-// through and map to 422 (D6, D8). See docs/FeatureUnifiedApi.md.
+// through and map to 422 (UA-D6, UA-D8). See docs/FeatureUnifiedApi.md.
 package node
 
 import (

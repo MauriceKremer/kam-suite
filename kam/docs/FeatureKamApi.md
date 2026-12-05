@@ -1,83 +1,28 @@
 # Feature: KAM API
 
-**Status:** Phases 1-4 implemented (2026-10-12 phases 1-2; phase 3, modem snapshot/query/radio apply with save, landed with the unified listener — hardware verification remains pending; phase 4, room-client removal, landed 2026-11-15 together with post deletion and a forced advert, which the room plan also wanted). Phase 5 (script run info and dry runs) remains planned. The read-only advert inventory (`GET /v1/adverts`) landed 2026-11-22 on the existing `adverts` table. Real-radio capture and hardware timing verification remain pending.
-**Scope:** The REST interface KAM offers on the local device — the **KAM API** — for any local program. KAMmon, a separate web monitor running on the same computer, is the initial consumer: it reads live radio, channel, room and script data, manages room clients, and changes the KISS modem radio settings.
-**Written from:** KAMmon's point of view. The feature needs are in `tmp/KAMmon_Req_*.md`; the UI is shown in `tmp/kammon-prototype.html`. KAMmon is a separate Go project and never opens KAM's SQLite file.
+KAM's local REST API: one loopback listener for any program on the machine. KAMmon
+is the first consumer, but the API is named after KAM because it is not tied to
+one client. This file is the wire contract; the transport rules — one listener,
+one middleware stack, a transport-only `internal/api` — are in
+[FeatureUnifiedApi.md](FeatureUnifiedApi.md), and the live service is described in
+[APIdetails.md](APIdetails.md).
 
 ## 1. Summary
 
-### Phase 1 Delivery
+The API serves four kinds of thing:
 
-Only `GET /v1/status` and `GET /v1/events` are available on the listener.
-RX observations include duplicate and unhandled packets with nullable RxMeta;
-TX observations capture submission settings/time and completion or abandonment.
-Existing room address hashes provide probable attribution; collisions remain null.
-Room TX records retain their producer/id through the scheduler. Legacy group-text
-callers without producer metadata use `origin: "other"`, not a guessed automation identity.
-Status reports existing runtime counters and cached startup identity. Optional
-identity and disabled automation measurements may be null. Room-post/script-event
-streams and the remaining resource endpoints are not part of this delivery.
+1. **An event ring.** A fixed-size, in-memory list of recent events (packets heard,
+   packets sent, room activity, script runs), each with a sequence number. Nothing
+   is written to SQLite; the ring is not a packet archive.
+2. **Reads** of status, events, channels, rooms, adverts and the modem.
+3. **Writes** for room clients and the modem radio, plus the script routes: CRUD,
+   validate, enable/disable/recover, and a synchronous dry run with in-memory run
+   information.
+4. **The advert inventory** over the `adverts` table KAM already stores.
 
-Tests are in `internal/api/api_test.go`, `internal/kiss/monitor_test.go`,
-`internal/models/monitor_test.go` and `internal/node/api_test.go`. No new
-dependency, client registry, event database or event-processing worker is added.
+KAMmon polls `GET /v1/events?after=N` every one to two seconds, keeps its own in-memory history, and serves its own web pages. KAM never pushes and never authenticates anyone: it stays unauthenticated and loopback by default (API-D20). KAMmon adds the web login.
 
-### Phase 2 Delivery
-
-The loopback listener now serves configured channel summaries and bounded,
-searchable message history, plus room summaries, remembered clients and retained
-posts. Channel rows never include keys; signal data is stored only when RxMeta
-was present. Room snapshots are copied by the room worker, with per-room
-counters; last-heard timestamps are persisted through the existing batched
-client writes. Room activity events feed the same bounded event ring. The API
-remains read-only for these resources; client removal stays in phase 4.
-
-### Phase 4 Delivery
-
-`DELETE /v1/rooms/{id}/clients/{key}` forgets one remembered client (API-RM-5,
-API-RM-7). The handler checks the room and the 64-hex key, then passes the
-removal through the API's room seam, renamed from `RoomReader` to `RoomSource`
-now that it carries a write, to the room worker. The worker deletes the stored
-record first. Only when that succeeds does the client leave the room's table,
-which also cancels any push still queued for it and records a `client_removed`
-room event. A failed delete returns `500` and leaves the session exactly as it
-was. Batch writes only save clients that are still in the table, so a delayed
-or retried write cannot bring a removed client back. Removal is not a ban
-(§7.4): the client can log in again under the room's usual rules. A blank
-password no longer resumes the old session; it is checked like any new login,
-so it only gets in with `open_room` or `allow_read_only`. Protocol roles stay
-read-only.
-
-Tests are in `internal/room/remove_test.go`, `internal/api/api_test.go` and
-`internal/node/room_test.go`; the existing room-login tests pass unchanged.
-
-### Adverts delivery
-
-`GET /v1/adverts` lists KAM's stored adverts, one per public key, newest heard
-first (API-AD-1). It is backed by the existing `adverts` table, which already
-keeps nickname, role flags, coordinates, hop count, relay path hashes and
-first/last reception times, and is bounded by `adverts.keep_days` and
-`adverts.max_kept`. It adds no ingestion work and no schema change. The response
-omits signatures, raw payloads and any secret, and reports `truncated` when more
-rows exist than the requested `limit`.
-
-Tests are in `internal/api/adverts_test.go` and
-`internal/db/monitor_read_adverts_test.go`.
-
-KAM has a Local Management API on `127.0.0.1:8765` that manages Starlark scripts. Phases 1-2 add status, recent RX/TX/room events and read-only channel/room resources on port 8766. Later phases provide modem control and client removal. Existing adverts and group texts remain in SQLite, and room client activity follows the existing room-service rules; the event ring is not a persistent packet archive.
-
-> **Superseded by [FeatureUnifiedApi.md](FeatureUnifiedApi.md) D1:** one listener on `monitor.listen` (default 8766) serves monitoring and script management; port 8765 is closed.
-
-*(Historical: at the time this plan was written it added a small `internal/monitor` package with three parts. [FeatureUnifiedApi.md](FeatureUnifiedApi.md) §4 later dissolved it — the routes live in `internal/api`, the ring in `internal/events` — and the same cutover implemented phase 3, the modem routes.)*
-
-1. **An event ring.** A fixed-size, in-memory list of recent events (packets heard, packets sent, room activity, script runs). Each event has a sequence number. Nothing is written to SQLite.
-2. **A second loopback listener** (default `127.0.0.1:8766`) with read endpoints for status, events, channels, rooms, adverts and the modem, and write endpoints for room clients and the modem radio.
-3. **Small additions to the script routes (now on the unified listener):** a dry run and in-memory run information.
-4. **A read-only advert inventory** over the adverts table KAM already stores.
-
-KAMmon polls `GET /v1/events?after=N` every one to two seconds, keeps its own in-memory history, and serves its own web pages. KAM never pushes and never authenticates anyone: it stays unauthenticated and loopback by default (D20). KAMmon adds the web login.
-
-**KAM is an open system.** Its purpose is to run the radio, the channels, the rooms and the scripts, unhindered, whether or not anything is watching. KAMmon is one client of this API. It supplies the screens and the authentication, and KAM does not know it exists. Any other program (a shell script with `curl`, a different dashboard) can use the same API in the same way. The rules in §5.3 follow from this.
+**KAM is an open system.** Its purpose is to run the radio, the channels, the rooms and the scripts, unhindered, whether or not anything is watching. KAMmon is one client of this API. It supplies the screens and the authentication, and KAM does not know it exists. Any other program (a shell script with `curl`, a different dashboard) can use the same API in the same way. The transport rules in §2 follow from this.
 
 Plain words for the terms used below:
 
@@ -85,89 +30,9 @@ Plain words for the terms used below:
 - **Event ring** means a list with a fixed size where the oldest entry is dropped when a new one arrives.
 - **Epoch** means a random id KAM creates each time it starts, so a client can tell that KAM restarted.
 
-## 2. Goals and non-goals
+## 2. Conventions
 
-**Goals**
-
-- GL-1. KAMmon can draw airtime, packet types, channel and room activity without reading SQLite.
-- GL-2. KAMmon recovers by itself after a restart of either program.
-- GL-3. Every write goes through the part of KAM that already owns that data (room worker, radio client, config writer, script runtime).
-- GL-4. The API never returns a secret: channel keys, room passwords and room identity seeds stay in KAM.
-- GL-5. Event recording adds only short, bounded work to packet ingestion; no HTTP or storage operation runs under the event-ring lock.
-- GL-6. KAM behaves exactly as it does today when no client is connected, when a client is slow, and when a client disappears without saying goodbye.
-- GL-7. The API describes KAM's own things (channels, rooms, the modem, scripts), not KAMmon's pages. No field exists only to suit one client.
-
-**Non-goals**
-
-- Authentication, TLS, CORS, WebSocket or Server-Sent Events on the KAM side. KAMmon owns the web side.
-- Any knowledge of KAMmon inside KAM: no KAMmon address in `kam.yml`, no registration, no list of clients or sessions, no health check of the client, no per-client state.
-- Replacing the existing ways to run KAM. Editing `kam.yml` by hand, `kam channel upsert` and `kam room show` keep working exactly as before; the API is an extra way, never the only one.
-- Storing events in SQLite, or any long-term history in KAM. Long charts live in KAMmon memory.
-- Editing channels or their keys, creating rooms, forcing a room advert, `Reboot`, modem crypto commands, or adding room clients by public key before they log in.
-- Anything reachable from Starlark. Scripts cannot call this API or touch the radio client.
-- A block list. Removing a client does not stop it logging in again with a valid password (§7.4).
-
-## 3. Sources and method
-
-Everything here is based on the KAM source in this repository, read 2026-10-11. The MeshCore firmware is the authority for radio behaviour and is documented in [FeatureKissModem.md](FeatureKissModem.md) and [FeatureRoomServer.md](FeatureRoomServer.md).
-
-| Key | File | Used for |
-|---|---|---|
-| `API` | `internal/automation/api.go` (pre-unification path; removed by [FeatureUnifiedApi.md](FeatureUnifiedApi.md) §4.4) | Listener guards, route style, error format at the time; they live in `internal/api` today |
-| `ROUTE` | [internal/kiss/kiss_router.go](../internal/kiss/kiss_router.go) | Where inbound packets are parsed, deduplicated and dispatched |
-| `MGR` | [internal/kiss/kiss_manager.go](../internal/kiss/kiss_manager.go) | Packet tap, group-text tap, modem events |
-| `SCHED` | [internal/kiss/scheduler.go](../internal/kiss/scheduler.go) | Transmit counters and duty-cycle accounting |
-| `AIR` | [internal/kiss/airtime.go](../internal/kiss/airtime.go) | `LoRaAirtime` estimate |
-| `RADIO` | [internal/kiss/cmd_radio.go](../internal/kiss/cmd_radio.go), [cmd_diagnostics.go](../internal/kiss/cmd_diagnostics.go) | Typed modem commands and the request gate |
-| `GT` | [internal/db/groupTexts_store.go](../internal/db/groupTexts_store.go) | Stored channel messages and nullable RxMeta signal columns |
-| `ADV` | [internal/db/adverts_store.go](../internal/db/adverts_store.go) | `nickname` per `public_key` |
-| `RDB` | [internal/db/rooms.go](../internal/db/rooms.go) | Room, post and client tables |
-| `ROOM` | [internal/room/room.go](../internal/room/room.go), [service.go](../internal/room/service.go) | Roles, login, activity, counters |
-| `RT` | [internal/automation/runtime.go](../internal/automation/runtime.go) | Script runtime and the `reply` host function |
-| `CFG` | [internal/models/models.go](../internal/models/models.go) | `RadioConfig`, `SaveKamConfig` |
-| `RES` | `tmp/kammon-research.md` | Room activity semantics (read 2026-10-11) |
-
-## 4. Decisions
-
-Recorded 2026-10-11 from the planning questions.
-
-| ID | Decision | Outcome |
-|---|---|---|
-| D1 | How KAMmon receives live data | **Cursor pull over REST.** `GET /v1/events?after=N`, polled every 1-2 s. No streaming. |
-| D2 | What survives a KAMmon restart | **Nothing on disk.** KAMmon backfills from the KAM event ring and labels its history start. |
-| D3 | Local admin versus web viewer | **One listener, roles by user**, in KAMmon. Admin actions are accepted only from loopback. Not a KAM concern. |
-| D4 | Where the endpoints live | **A separate monitoring listener** on KAM, default `127.0.0.1:8766`. The script routes stay on 8765. *(Superseded by [FeatureUnifiedApi.md](FeatureUnifiedApi.md) D1: one listener serves both.)* |
-| D5 | Modem changes | **Apply, then save to `kam.yml`.** One source of truth; the reset probe reuses the saved values. |
-| D6 | Room client management | **List and remove clients.** Existing password-granted radio roles are shown read-only; no add-by-key or role-editing API. Revised during clarification. |
-| D7 | What web viewers see | **Per-channel `admin_only` setting in `kam.yml`.** KAM always returns full data and marks each channel and message `viewable` (the opposite of `admin_only`); a client decides what it shows to whom. *(Revised 2026-12-02: was an allow list kept in KAMmon. The channel's owner sets it once, next to the key, and every client reads the same answer.)* |
-| D8 | Chart history | **Event ring of 8192 events**; the 24 h range fills while KAMmon runs. |
-| D9 | KAMmon UI | **Go templates and htmx.** KAM is not affected. |
-| D10 | Starlark build tools | **Dry run plus in-memory run information.** |
-| D11 | Web roles versus MeshCore room roles | **Preserve existing MeshCore room behavior.** KAMmon owns web authentication and web-user roles. KAM keeps room passwords and radio sessions; the previously proposed pinned roles are withdrawn. |
-| D12 | Default state of the monitoring listener | **On by default**, reads and changes both, loopback only (the recommendation was off by default). `monitor.enabled: false` removes it completely. *(The bind location is superseded by D20: the operator may move it off loopback.)* |
-| D13 | List responses | **Named envelopes**, such as `{"channels":[]}`. Empty lists are arrays, never `null`. |
-| D14 | Event pagination | **Keep `last_seq` and add `next_after`.** The first describes KAM's ring, the second tells a client where to continue. |
-| D15 | Failed modem changes | **Restore on failure**, including save failure. If restoration fails, report uncertainty and pause TX while RX continues. |
-| D16 | Signal reporting | **Always enabled**, as today. Read-only status; no new YAML field or editable switch. |
-| D17 | Recording cost | **Short lock, bounded copy.** Encode JSON and write responses after releasing it; test contention rather than promise zero waiting. |
-| D18 | Dry runs | **Synchronous and bounded:** 500 ms default, 3000 ms maximum, one at a time, at most 16 replies and 4096 UTF-8 bytes in captured channel names and text. |
-| D19 | Naming | **KAM API.** The API is not limited to KAMmon: any local program may use it, so it is named after KAM, not after its first client. Earlier text and file names said "Monitor API for KAMmon"; renamed 2026-10-23. |
-| D20 | Where the listener binds | **Loopback by default; the operator may move it.** `monitor.listen` can name any IP address of KAM's interface, or an empty host for all interfaces; hostnames are rejected, and the `Host` guard refuses domain names while accepting address headers. Serving the unauthenticated listener beyond loopback is the operator's choice, not KAM's to prevent. |
-
-**Consequences of the decisions that go beyond the recommendation or change existing text**
-
-- **D4 versus [FeatureRoomServer.md](FeatureRoomServer.md) RS-OPS-2.** RS-OPS-2 expected room endpoints on the Local Management API. They are on the monitoring listener instead. KAMmon therefore held two base URLs: scripts on 8765, everything else on 8766. The two listeners shared no code path other than the guards in §5. *(Superseded by [FeatureUnifiedApi.md](FeatureUnifiedApi.md) D1: one base URL on `monitor.listen`.)*
-
-  *(Superseded by [FeatureUnifiedApi.md](FeatureUnifiedApi.md) D1: one base URL on `monitor.listen`; room endpoints and scripts share the listener.)*
-- **D5 versus [FeatureKissModem.md](FeatureKissModem.md) D8 and the hot-reload non-goal.** Both said "no HTTP surface" and "radio settings stay startup-only". This plan replaces them. `APP_STRUCTURE.md` must be updated when it ships.
-- **D5 and comments.** `models.SaveKamConfig` rewrites `kam.yml` and drops comments. Channel upserts already do this. The manual must say so.
-- **D11 preserves RS-AUTH-10.** The earlier pinned-role proposal is superseded. Room roles still come from existing radio login rules, not from a KAMmon web role.
-- **D12, on by default.** Every KAM carries the event ring and an unauthenticated listener that can change the radio and remove room sessions. Both are loopback by default (D20 lets the operator move the bind), the same posture as port 8765, and a node that wants neither sets `monitor.enabled: false`. The cost is accepted; it is not a reason to add tokens.
-- **Open to local programs.** Because KAM is an open system, any program on the device can call the listener — and on another LAN device once the operator opens the bind (D20). That matches the project's stance for a hobby node.
-
-## 5. Conventions
-
-### 5.1 Listener and configuration
+### 2.1 Listener and configuration
 
 ```yaml
 monitor:
@@ -176,12 +41,12 @@ monitor:
   event_ring: 8192           # 256-65536 events
 ```
 
-- The listener binds the address in `monitor.listen` — `127.0.0.1:8766` by default. An operator who wants the API from another device names an address of KAM's own interface, or an empty host for all interfaces; a hostname is rejected (D20).
+- The listener binds the address in `monitor.listen` — `127.0.0.1:8766` by default. An operator who wants the API from another device names an address of KAM's own interface, or an empty host for all interfaces; a hostname is rejected (API-D20).
 - Requests need a `Host` header that is `localhost` or an IP address; a domain name gets `403` (this stops DNS-rebinding pages). `POST`, `PUT` and `DELETE` with a body need `Content-Type: application/json`. Unknown JSON fields are rejected.
 - If the listener cannot start, KAM logs the error and keeps ingesting, as it does for automation and rooms.
 - Request bodies are limited to 1 MiB.
 
-### 5.2 Format
+### 2.2 Format
 
 | Item | Rule |
 |---|---|
@@ -194,7 +59,7 @@ monitor:
 | Failure details | Errors may add `field` and operation-specific details. A timed-out modem operation uses `504`. Never discard partial apply or recovery outcomes behind a plain success/failure flag. |
 | Untrusted text | Names, senders and message bodies come from the radio. KAMmon must escape them. |
 
-### 5.3 Open-system rules
+### 2.3 Open-system rules
 
 These rules keep KAM independent of any client.
 
@@ -208,9 +73,9 @@ These rules keep KAM independent of any client.
 | **Generic and documented** | Names follow KAM's own concepts. The API is described in the README next to the script API and works with `curl`. |
 | **Web authentication is the client's job** | KAM has no REST users or tokens. KAMmon authenticates web users. Existing MeshCore room password checks and radio client roles remain KAM's responsibility. |
 
-## 6. Event model
+## 3. Event model
 
-### 6.1 Ring and cursor
+### 3.1 Ring and cursor
 
 - Each event has `seq` (a number that starts at 1 for each epoch and only grows) and `at` (when KAM recorded it).
 - The ring holds `event_ring` events and drops the oldest. Record size must be measured in Go rather than assumed; memory is bounded by capacity and bounded text fields. Copy a requested page under the lock, then release it before JSON encoding or network writes.
@@ -240,7 +105,7 @@ These rules keep KAM independent of any client.
 - When caught up, return `events: []` and `next_after: after`. An empty ring returns `first_seq: 0`, `last_seq: 0`, `next_after: 0`, and `events: []`; an epoch change is still reported by `reset`.
 - Reject malformed, negative or overflowing `after`, a non-positive or over-2000 `limit`, and an `after` beyond `last_seq` in the current epoch with `400`. Missing `after` means 0; missing `limit` means 1000. A nonzero `after` requires an epoch. No long polling or server-side client cursors.
 
-### 6.2 Event kinds
+### 3.2 Event kinds
 
 All kinds carry `seq`, `at` and `kind`. No event carries payload bytes or a message body.
 
@@ -267,15 +132,14 @@ Field notes:
 - TX metadata is captured when the writer submits the frame, not reconstructed from `TxDone` alone. Retain the active settings and submission time until completion; `at` is the submission time. Abandoned or failed TX has uncertain RF airtime and returns `airtime_ms: null` rather than counting a guaranteed transmission.
 - Optional measurements and attribution are explicitly `null` when unknown. For a matching room-address collision, set `room: null` rather than selecting an arbitrary room. Names are at most 64 UTF-8 bytes and error summaries at most 256 bytes; truncate at a character boundary. Error summaries must not include message bodies or secrets.
 
-## 7. Endpoints
+## 4. Endpoints
 
 Implemented endpoints from this section are documented with parameters and
 responses in [APIdetails.md](APIdetails.md), and each listener serves a
 self-describing index at `GET /`. Update APIdetails.md and the index lists when
-an endpoint ships; this section keeps the whole plan, including parts still
-planned (the §7.6 additions).
+an endpoint ships.
 
-### 7.1 Status
+### 4.1 Status
 
 `GET /v1/status` returns everything KAMmon shows in its header and on the Overview page.
 
@@ -301,7 +165,7 @@ planned (the §7.6 additions).
 
 `radio.source` is always `modem_echo`: the values come from the modem's stored copy, not from the radio chip.
 
-### 7.2 Channels
+### 4.2 Channels
 
 | Endpoint | Purpose |
 |---|---|
@@ -328,7 +192,7 @@ Response examples:
 
 Message pages are ordered by descending stored `id`, and `before_id` is exclusive. Default `limit` is 50, maximum 200; invalid values return `400`. `q` is at most 200 UTF-8 bytes, uses case-insensitive substring matching, and is bound as a SQL parameter with wildcard characters escaped. Fetch one extra row to detect more results: `next_before_id` is the last returned id when more rows exist, otherwise `null`. An empty page returns `messages: []` and `next_before_id: null`. Missing stored signal metadata is returned as `null`. Counts and histories describe retained records, not a complete record of everything on air.
 
-### 7.3 Rooms
+### 4.3 Rooms
 
 | Endpoint | Purpose |
 |---|---|
@@ -336,8 +200,8 @@ Message pages are ordered by descending stored `id`, and `before_id` is exclusiv
 | `GET /v1/rooms/{id}/clients` | Per client: `public_key`, password-granted `role`, `last_activity_at`, `push_state`, `label`. No pin or role-editing control. |
 | `GET /v1/rooms/{id}/posts?limit=` | Latest retained posts, newest first: `id`, `created_at`, `author_key`, `body`. Maximum 200. |
 | `DELETE /v1/rooms/{id}/clients/{key}` | Forgets the client's session, cancels its pending pushes and deletes its persisted client record. Returns `204`; unknown clients return `404`. Implemented. |
-| `DELETE /v1/rooms/{id}/posts/{post}` | Deletes one stored post from the store and the backlog cache. Returns `204`; unknown posts return `404`. Implemented (room plan RS-OPS-2). |
-| `POST /v1/rooms/{id}/advert` | Queues a flood advert for the room now. Returns `202`; unknown rooms return `404`. Implemented (room plan RS-OPS-2, RS-ADV-4). |
+| `DELETE /v1/rooms/{id}/posts/{post}` | Deletes one stored post from the store and the backlog cache. Returns `204`; unknown posts return `404`. From RS-OPS-2. |
+| `POST /v1/rooms/{id}/advert` | Queues a flood advert for the room now. Returns `202`; unknown rooms return `404`. From RS-OPS-2 and RS-ADV-4. |
 
 - `role` is `guest`, `read_only`, `read_write` or `admin`. Only `read_write` and `admin` can post. This describes radio-side room behavior; it does not grant or restrict REST access.
 - `last_activity_at` is the last time a valid request from that client was heard. `null` means KAM has no record of hearing this client. See API-RM-9.
@@ -360,14 +224,14 @@ Response examples:
 
 Clients are ordered by public key; posts by descending stored id (default 20, maximum 200). Invalid limits return `400`. Lists use `[]` when empty. Disabled rooms are not listed; unknown or inactive room ids return `404`; a disabled room subsystem returns `503`. Counters reset at KAM start. Last activity follows the existing room worker's accepted-input rules, not database update time or a sender's replay timestamp.
 
-### 7.4 Room protocol and web permissions
+### 4.4 Room protocol and web permissions
 
 - Keep current room login behavior: the admin password grants `admin`, the guest password or configured open-room login grants `read_write`, and `allow_read_only` grants `guest` for other passwords. Without that fallback, an unmatched password is refused. Known-client blank-password resumes behave as they do today.
 - No `role_pin` column, role setter or new room-account model is introduced by this feature. The earlier pinned-role proposal is withdrawn.
 - KAM's local REST callers all have full access to the endpoints this version offers. KAMmon alone handles web logins, web roles and data visibility. Those rules never change the permissions of radios logging into a room.
 - **Remove** is not a block. A radio can authenticate again under the existing room rules. Removing a session does not change passwords, revoke previously shared passwords or make an open/read-only room private.
 
-### 7.5 Modem
+### 4.5 Modem
 
 | Endpoint | Purpose |
 |---|---|
@@ -423,7 +287,7 @@ Query responses always include `command`, `at`, `duration_ms`, `supported`, and 
 
 `NoCallback`, `UnknownCmd`, and an empty GetSensors response mean unsupported and return `200`; transport failures still return `502`, `503`, or `504` as appropriate. Unknown commands submitted by the caller are not silently sent to discover support.
 
-### 7.5.1 Apply and recovery
+### 4.5.1 Apply and recovery
 
 1. Validate the entire request before touching the modem. Acquire the single radio-change gate; another change or direct query gets `409` while it is held. Capture previous runtime settings and the current config file contents.
 2. Pause new scheduler dispatches (do not discard its bounded queue), wait for the in-flight frame to finish or be abandoned, and suspend reset-probe and diagnostic setting work. Continue RX and normal room/automation intake.
@@ -466,7 +330,7 @@ Failed-change examples (returned at the relevant error status, and also stored i
 
 `applied: true` means the entire requested change succeeded, not merely that some commands reached the modem. File-write failure is `500`; echo mismatch or modem rejection is `502`; timeout is `504`. Failure responses expose best-known state, never promise that interrupted changes did nothing.
 
-### 7.6 Scripts (now on the unified listener, [FeatureUnifiedApi.md](FeatureUnifiedApi.md))
+### 4.6 Scripts (now on the unified listener, [FeatureUnifiedApi.md](FeatureUnifiedApi.md))
 
 The routes `GET/POST /scripts`, `GET/PUT/DELETE /scripts/{id}`, `POST /scripts/validate` and `POST /scripts/{id}/enable|disable|recover` stay exactly as they are, with the same revision checks (`expected_revision`, `409` when stale). Two additions, both backward compatible:
 
@@ -488,7 +352,7 @@ The routes `GET/POST /scripts`, `GET/PUT/DELETE /scripts/{id}`, `POST /scripts/v
 
 A failure returns `ok: false` with `error`. The status is `200` in both cases because the dry run itself worked.
 
-### 7.6.1 Bounded dry-run contract
+### 4.6.1 Bounded dry-run contract
 
 - `source` is required. `timeout_ms` defaults to 500 when omitted; explicit values must be whole milliseconds from 1 to 3000. This test limit does not cap a live script's configured timeout. Validation errors return `422`; malformed JSON or unknown fields return `400`.
 - `message` is required and its `channel` must be an enabled configured channel. Optional fields default to: `sender: "test"`, `body: ""`, `hop_count: 0`, `hop_stations: []`, `timestamp_unix` equal to server time, `has_rx_meta: false`, `snr_quarter_db: 0`, `rssi_dbm: 0`, `time_drift_seconds: 0`. These are fixture values, not measurements. Accept all documented live message fields; validate types and non-negative hop counts, with at most 63 hop stations of 1-3 bytes encoded as hex.
@@ -497,7 +361,7 @@ A failure returns `ok: false` with `error`. The status is `200` in both cases be
 - Capture at most 16 replies and 4096 total UTF-8 bytes across their channel names and text. The next reply exceeding either limit stops the run with `ok: false` and a clear error; return already captured replies as test output, never transmit them. Each reply still uses normal channel and message-size validation.
 - `ok: false` covers compilation failure, script exceptions, timeout and reply-limit failure. The response always contains `ok`, `duration_ms`, `replies` (possibly `[]`) and `error` on failure. HTTP `200` means the test completed and reported its outcome, not that the script passed. Client disconnection cancels work; no asynchronous test job survives it.
 
-### 7.7 Adverts
+### 4.7 Adverts
 
 | Endpoint | Purpose |
 |---|---|
@@ -523,156 +387,114 @@ Response examples:
 {"adverts":[],"truncated":false}
 ```
 
-## 8. Requirements
+## 5. Requirements
 
 IDs are stable. "From" lists the KAMmon feature document that needs the item (`tmp/KAMmon_Req_<name>.md`).
 
-### 8.1 Foundation
+### 5.1 Foundation
 
-| ID | Requirement | Level | From |
+| ID | Requirement |
 |---|---|---|---|
-| API-F-1 | A `monitor` config block with `enabled`, `listen` and `event_ring`; a listener on the address in `monitor.listen` (loopback by default); an IP-address `Host` check; JSON-only bodies; best-effort start (§5.1). | MUST | all |
-| API-F-2 | Routes live under `/v1`; changes inside `v1` only add fields. | MUST | all |
-| API-F-3 | Errors use `{"error": "..."}` and the status codes in §5.2. | MUST | all |
-| API-F-4 | No response contains a channel key, room password or identity seed. | MUST | Access |
-| API-F-5 | Handlers read bounded snapshots; all JSON encoding, database work and network writes are outside event-ring locks. Writes go through the owner of the data. | MUST | all |
-| API-F-6 | Times are RFC 3339 UTC with milliseconds; public keys are lowercase hex. | MUST | all |
-| API-F-7 | KAM holds no client state: no registry, no sessions, no outbound calls to a client, no "client connected" flag. With no client attached KAM behaves as before. | MUST | DataStore |
-| API-F-8 | Normal requests have a 5 s deadline and at most 8 MiB encoded response; radio apply has the bounded 10 s operation plus 5 s recovery budget in §7.5.1. Header and write timeouts are set on the listener. No network write holds a shared runtime lock. | MUST | all |
-| API-F-9 | At most 8 requests run at once; more get `503` with `{"error":"busy"}`. Writes are serialized by the owner of the data. | MUST | all |
-| API-F-10 | A panic or error inside a handler or the recorder is logged and contained. It never reaches the route loop, writer, room worker or script worker. | MUST | all |
-| API-F-11 | With `monitor.enabled: false` there is no listener and no ring, and the recording hooks do nothing (a nil check). | MUST | all |
-| API-F-12 | KAM validates all input itself, whatever the client. Hand-editing `kam.yml` and the existing commands keep working unchanged. | MUST | all |
-| API-F-13 | The API is described in the README beside the script API, with `curl` examples. | SHOULD | all |
-| API-ST-1 | `GET /v1/status` as in §7.1, including `epoch` and `now`. | MUST | Overview, DataStore |
+| API-F-1 | A `monitor` config block with `enabled`, `listen` and `event_ring`; a listener on the address in `monitor.listen` (loopback by default); an IP-address `Host` check; JSON-only bodies; best-effort start (§2.1). |
+| API-F-2 | Routes live under `/v1`; changes inside `v1` only add fields. |
+| API-F-3 | Errors use `{"error": "..."}` and the status codes in §2.2. |
+| API-F-4 | No response contains a channel key, room password or identity seed. |
+| API-F-5 | Handlers read bounded snapshots; all JSON encoding, database work and network writes are outside event-ring locks. Writes go through the owner of the data. |
+| API-F-6 | Times are RFC 3339 UTC with milliseconds; public keys are lowercase hex. |
+| API-F-7 | KAM holds no client state: no registry, no sessions, no outbound calls to a client, no "client connected" flag. With no client attached KAM behaves as before. |
+| API-F-8 | Normal requests have a 5 s deadline and at most 8 MiB encoded response; radio apply has the bounded 10 s operation plus 5 s recovery budget in §4.5.1. Header and write timeouts are set on the listener. No network write holds a shared runtime lock. |
+| API-F-9 | At most 8 requests run at once; more get `503` with `{"error":"busy"}`. Writes are serialized by the owner of the data. |
+| API-F-10 | A panic or error inside a handler or the recorder is logged and contained. It never reaches the route loop, writer, room worker or script worker. |
+| API-F-11 | With `monitor.enabled: false` there is no listener and no ring, and the recording hooks do nothing (a nil check). |
+| API-F-12 | KAM validates all input itself, whatever the client. Hand-editing `kam.yml` and the existing commands keep working unchanged. |
+| API-F-13 | The API is described in the README beside the script API, with `curl` examples. |
+| API-ST-1 | `GET /v1/status` as in §4.1, including `epoch` and `now`. |
 
-### 8.2 Events
+### 5.2 Events
 
-| ID | Requirement | Level | From |
+| ID | Requirement |
 |---|---|---|---|
-| API-EV-1 | An in-memory ring of `event_ring` events with `seq` and an `epoch` regenerated at start; the oldest event is dropped when full. | MUST | DataStore |
-| API-EV-2 | `GET /v1/events` with `after`, `epoch`, `limit`, `reset` and `next_after` as in §6.1. `last_seq` describes the ring, not the delivered page. | MUST | DataStore |
-| API-EV-3 | An `rx` event for every inbound packet that parses, recorded before duplicate suppression and for unhandled payload types too. | MUST | Overview, Traffic |
-| API-EV-4 | A `tx` event when `TxDone` arrives or the writer abandons a frame. | MUST | Overview, Traffic |
-| API-EV-5 | `room` events for the kinds in §6.2. | MUST | Rooms |
-| API-EV-6 | `script` events at the end of each run. | SHOULD | Automations |
-| API-EV-7 | `modem` events for link loss, restore and reset. | SHOULD | KissModem |
-| API-EV-8 | `airtime_ms` from `LoRaAirtime` with the active radio settings; `null` when unknown. Duplicates count. | MUST | Overview |
-| API-EV-9 | Events contain no payload bytes and no message bodies. | MUST | Access |
-| API-EV-10 | Recording uses a preallocated bounded ring and a short lock for copying only. Readers copy at most a page before releasing it. No separate recording worker is needed. Benchmark lock hold time and packet-routing latency under concurrent reads; do not claim zero waiting. | MUST | all |
+| API-EV-1 | An in-memory ring of `event_ring` events with `seq` and an `epoch` regenerated at start; the oldest event is dropped when full. |
+| API-EV-2 | `GET /v1/events` with `after`, `epoch`, `limit`, `reset` and `next_after` as in §3.1. `last_seq` describes the ring, not the delivered page. |
+| API-EV-3 | An `rx` event for every inbound packet that parses, recorded before duplicate suppression and for unhandled payload types too. |
+| API-EV-4 | A `tx` event when `TxDone` arrives or the writer abandons a frame. |
+| API-EV-5 | `room` events for the kinds in §3.2. |
+| API-EV-6 | `script` events at the end of each run. |
+| API-EV-7 | `modem` events for link loss, restore and reset. |
+| API-EV-8 | `airtime_ms` from `LoRaAirtime` with the active radio settings; `null` when unknown. Duplicates count. |
+| API-EV-9 | Events contain no payload bytes and no message bodies. |
+| API-EV-10 | Recording uses a preallocated bounded ring and a short lock for copying only. Readers copy at most a page before releasing it. No separate recording worker is needed. Benchmark lock hold time and packet-routing latency under concurrent reads; do not claim zero waiting. |
 
-### 8.3 Channels
+### 5.3 Channels
 
-| ID | Requirement | Level | From |
+| ID | Requirement |
 |---|---|---|---|
-| API-CH-1 | `GET /v1/channels` as in §7.2, never returning key material. | MUST | Channels |
-| API-CH-2 | `GET /v1/channels/{name}/messages` with paging by `before_id`, a bounded `limit` and a plain substring `q` (wildcards escaped). | MUST | Channels |
-| API-CH-3 | Add nullable `snr_quarter_db` and `rssi_dbm` columns to `group_texts` and store them from `RxMeta`. | SHOULD | Channels |
-| API-CH-4 | A disabled channel is listed with `enabled: false`; its stored history stays readable. | MUST | Channels |
-| API-CH-5 | Each channel and each channel message carries `viewable` (§7.2): the opposite of the channel's `admin_only` setting in `kam.yml`; `admin_only` defaults to `true` for `explicit` and `false` for `public` and `derived`. A config reload updates it without a restart; a message of an unconfigured channel is `false`. | MUST | Channels |
+| API-CH-1 | `GET /v1/channels` as in §4.2, never returning key material. |
+| API-CH-2 | `GET /v1/channels/{name}/messages` with paging by `before_id`, a bounded `limit` and a plain substring `q` (wildcards escaped). |
+| API-CH-3 | Add nullable `snr_quarter_db` and `rssi_dbm` columns to `group_texts` and store them from `RxMeta`. |
+| API-CH-4 | A disabled channel is listed with `enabled: false`; its stored history stays readable. |
+| API-CH-5 | Each channel and each channel message carries `viewable` (§4.2): the opposite of the channel's `admin_only` setting in `kam.yml`; `admin_only` defaults to `true` for `explicit` and `false` for `public` and `derived`. A config reload updates it without a restart; a message of an unconfigured channel is `false`. |
 
-### 8.4 Rooms
+### 5.4 Rooms
 
-| ID | Requirement | Level | From |
+| ID | Requirement |
 |---|---|---|---|
-| API-RM-1 | `GET /v1/rooms` with **per-room** counters. Today `room.Stats` is one total for all rooms. | MUST | Rooms |
-| API-RM-2 | `GET /v1/rooms/{id}/clients` with existing protocol role, last activity, push state and label. | MUST | Rooms, RoomAccounts |
-| API-RM-3 | `GET /v1/rooms/{id}/posts`; `RoomPost` gains `created_at` (already stored in `room_posts`). | MUST | Rooms |
-| API-RM-4 | Withdrawn: no role-editing endpoint in this feature (D11). | WITHDRAWN | RoomAccounts |
-| API-RM-5 | `DELETE .../clients/{key}` forgets the session and cancels its pushes; this is not a ban. | MUST | RoomAccounts |
-| API-RM-6 | Withdrawn: no pinned-role schema or override (D11). | WITHDRAWN | RoomAccounts |
-| API-RM-7 | Removals run on the room worker; delete the database record before removing runtime state, and prevent later batch writes from resurrecting it. A persistence failure leaves the session intact and returns an error. | MUST | RoomAccounts |
-| API-RM-8 | `label` comes from the newest `adverts.nickname` for the key; `null` when none. | SHOULD | Rooms |
-| API-RM-9 | Persist the last time each client was heard (`last_heard_at` in `room_clients`) with the existing 5-second batch write, so a restart does not turn every client into "unknown". | SHOULD | Rooms |
+| API-RM-1 | `GET /v1/rooms` with **per-room** counters. Today `room.Stats` is one total for all rooms. |
+| API-RM-2 | `GET /v1/rooms/{id}/clients` with existing protocol role, last activity, push state and label. |
+| API-RM-3 | `GET /v1/rooms/{id}/posts`; `RoomPost` gains `created_at` (already stored in `room_posts`). |
+| API-RM-4 | Withdrawn: no role-editing endpoint in this feature (API-D11). |
+| API-RM-5 | `DELETE .../clients/{key}` forgets the session and cancels its pushes; this is not a ban. |
+| API-RM-6 | Withdrawn: no pinned-role schema or override (API-D11). |
+| API-RM-7 | Removals run on the room worker; delete the database record before removing runtime state, and prevent later batch writes from resurrecting it. A persistence failure leaves the session intact and returns an error. |
+| API-RM-8 | `label` comes from the newest `adverts.nickname` for the key; `null` when none. |
+| API-RM-9 | Persist the last time each client was heard (`last_heard_at` in `room_clients`) with the existing 5-second batch write, so a restart does not turn every client into "unknown". |
 
-### 8.5 Modem
+### 5.5 Modem
 
-| ID | Requirement | Level | From |
+| ID | Requirement |
 |---|---|---|---|
-| API-MD-1 | `GET /v1/modem` serves a cached snapshot refreshed every 10 s, never reading the modem inside the request. | MUST | KissModem |
-| API-MD-2 | `POST /v1/modem/query` accepts only the read-only commands listed in §7.5. | MUST | KissModem |
-| API-MD-3 | `PUT /v1/modem/radio` runs `SetRadio`, `GetRadio` echo check, optional `SetTxPower`, `SetSignalReport`, optional CSMA frames and a final `Ping`; `?preview=true` lists the steps without sending. | MUST | KissModem |
-| API-MD-4 | Reuse the existing `RadioConfig` validation. A bad value returns `422` naming the field. | MUST | KissModem |
-| API-MD-5 | A shared radio-operation gate serializes changes and suspends new TX dispatch, reset-probe work and diagnostic refresh during apply/recovery. Wait for the active frame before changing settings; preserve queued packets. | MUST | KissModem |
-| API-MD-6 | Apply/save/recovery follows §7.5.1. Any failure after a modem change attempts restoration, including YAML-save failure. Failed restoration leaves TX paused and reports uncertainty while RX continues. | MUST | KissModem |
-| API-MD-7 | After a successful change, the reset probe, the airtime estimator and the transmit scheduler use the new values. | MUST | KissModem |
-| API-MD-8 | Results say `modem_echo`, never "hardware verified". | MUST | KissModem |
-| API-MD-9 | The radio client stays unreachable from Starlark. `Reboot` and crypto commands are not exposed. | MUST | KissModem |
-| API-MD-10 | An unsupported command (`NoCallback`, empty sensors) returns `supported: false`, not an error. | MUST | KissModem |
-| API-MD-11 | Signal reporting is always enabled at startup, apply and reset; expose status only, not a persisted or editable option. | MUST | KissModem |
+| API-MD-1 | `GET /v1/modem` serves a cached snapshot refreshed every 10 s, never reading the modem inside the request. |
+| API-MD-2 | `POST /v1/modem/query` accepts only the read-only commands listed in §4.5. |
+| API-MD-3 | `PUT /v1/modem/radio` runs `SetRadio`, `GetRadio` echo check, optional `SetTxPower`, `SetSignalReport`, optional CSMA frames and a final `Ping`; `?preview=true` lists the steps without sending. |
+| API-MD-4 | Reuse the existing `RadioConfig` validation. A bad value returns `422` naming the field. |
+| API-MD-5 | A shared radio-operation gate serializes changes and suspends new TX dispatch, reset-probe work and diagnostic refresh during apply/recovery. Wait for the active frame before changing settings; preserve queued packets. |
+| API-MD-6 | Apply/save/recovery follows §4.5.1. Any failure after a modem change attempts restoration, including YAML-save failure. Failed restoration leaves TX paused and reports uncertainty while RX continues. |
+| API-MD-7 | After a successful change, the reset probe, the airtime estimator and the transmit scheduler use the new values. |
+| API-MD-8 | Results say `modem_echo`, never "hardware verified". |
+| API-MD-9 | The radio client stays unreachable from Starlark. `Reboot` and crypto commands are not exposed. |
+| API-MD-10 | An unsupported command (`NoCallback`, empty sensors) returns `supported: false`, not an error. |
+| API-MD-11 | Signal reporting is always enabled at startup, apply and reset; expose status only, not a persisted or editable option. |
 
-### 8.6 Scripts
+### 5.6 Scripts
 
-| ID | Requirement | Level | From |
+| ID | Requirement |
 |---|---|---|---|
-| API-AU-1 | Existing `/scripts` routes and their revision rules do not change. | MUST | Automations |
-| API-AU-2 | Each script object gains an in-memory `run` object (§7.6). | MUST | Automations |
-| API-AU-3 | `POST /scripts/dry-run` with a fixture message; `reply` is captured and never sent. | MUST | Automations |
-| API-AU-4 | A dry run changes no live script state, runs separately from the live worker and follows the timeout, fixture, reply and concurrency limits in §7.6.1. | MUST | Automations |
-| API-AU-5 | `GET /v1/status` includes script queue depth and dropped events. | SHOULD | Overview |
+| API-AU-1 | Existing `/scripts` routes and their revision rules do not change. |
+| API-AU-2 | Each script object gains an in-memory `run` object (§4.6). |
+| API-AU-3 | `POST /scripts/dry-run` with a fixture message; `reply` is captured and never sent. |
+| API-AU-4 | A dry run changes no live script state, runs separately from the live worker and follows the timeout, fixture, reply and concurrency limits in §4.6.1. |
+| API-AU-5 | `GET /v1/status` includes script queue depth and dropped events. |
 
-### 8.7 Adverts
+### 5.7 Adverts
 
-| ID | Requirement | Level | From |
+| ID | Requirement |
 |---|---|---|---|
-| API-AD-1 | `GET /v1/adverts?limit=` returns stored adverts, one per public key, newest heard first, with the fields in §7.7. `limit` defaults to 1000 and must be between 1 and 10000; other values return `400`. | MUST | Adverts |
-| API-AD-2 | The route reads only the existing `adverts` table. It adds no schema change, no ingestion work and no radio access. | MUST | Adverts |
-| API-AD-3 | The response never contains signature bytes, raw payloads, keys or passwords; the public key and node hash are identifiers, not secrets. | MUST | Access, Adverts |
-| API-AD-4 | `nickname`, coordinates, roles, hop count, relay hashes and times are the newest stored advert's values, not proof of identity, position or path; one-byte node hashes may collide. | MUST | Adverts |
-| API-AD-5 | Retention follows `adverts.keep_days` and `adverts.max_kept`; `truncated` reports that more rows exist than the returned `limit`. | MUST | Adverts |
+| API-MS-1 | Channel messages expose `hop_stations` (hex path hashes in path order, `[]` when none). |
+| API-MS-2 | `GET /v1/messages/{code}` returns one stored group text with its `hop_stations`, resolved by the content-derived `share_code`. |
+| API-MS-3 | `share_code` is computed at parse time, before persistence, and stored in `group_texts`. |
+| API-MS-4 | No message-summary response contains key material; hop stations and share codes are identifiers, not secrets. |
+| API-MS-5 | Message-summary routes read SQLite only and add no ingestion, radio or lock work to the route loop. |
+| API-AD-1 | `GET /v1/adverts?limit=` returns stored adverts, one per public key, newest heard first, with the fields in §4.7. `limit` defaults to 1000 and must be between 1 and 10000; other values return `400`. |
+| API-AD-2 | The route reads only the existing `adverts` table. It adds no schema change, no ingestion work and no radio access. |
+| API-AD-3 | The response never contains signature bytes, raw payloads, keys or passwords; the public key and node hash are identifiers, not secrets. |
+| API-AD-4 | `nickname`, coordinates, roles, hop count, relay hashes and times are the newest stored advert's values, not proof of identity, position or path; one-byte node hashes may collide. |
+| API-AD-5 | Retention follows `adverts.keep_days` and `adverts.max_kept`; `truncated` reports that more rows exist than the returned `limit`. |
 
-### 8.8 Message summary
+### 5.8 Message summary
 
-| ID | Requirement | Level | From |
+| ID | Requirement |
 |---|---|---|---|
-| API-MS-1 | Channel messages expose `hop_stations` and a content-derived `share_code`, and `GET /v1/messages/{code}` returns `{channel, message}` for the newest message with that code. The code is computed at parse time, before SQLite assigns an `id`, so a Starlark script and the stored row agree. Two byte-identical messages may share a code. | MUST | Message summary |
-| API-MS-4 | Channel messages expose `sender_hash`, the hex pubkey prefix the payload declared for its sender (`""` when none); no key material beyond this identifier (API-MS-2). | MUST | Message summary |
-| API-MS-2 | `share_code` and `hop_stations` are identifiers, not secrets; no key material is returned (API-F-4). | MUST | Message summary |
-| API-MS-3 | A top-level `public_url` in `kam.yml` (optional, http/https, no query or fragment) is the base for the Starlark `message["share_url"]` field: `{public_url}/{share_code}`, empty when unset. | MUST | Message summary |
-
-## 9. Corrections to existing text
-
-| # | Existing statement | Finding |
-|---|---|---|
-| C1 | `tmp/kammon-research.md`: client names are unavailable as structured data. | The `adverts` table stores `nickname` per `public_key` (`ADV`). A label can be offered, but it may be missing or stale. |
-| C2 | [FeatureKissModem.md](FeatureKissModem.md) D8: no HTTP surface; non-goal: no hot reload of radio settings. | Replaced by D5 and API-MD-3. |
-| C3 | [APP_STRUCTURE.md](APP_STRUCTURE.md): radio settings are read at startup and need a restart. | No longer true once API-MD-3 ships. |
-| C4 | Earlier draft: override password roles with pinned client roles. | Withdrawn by D11. Existing MeshCore room authentication remains unchanged; web permissions belong to KAMmon. |
-| C5 | [FeatureRoomServer.md](FeatureRoomServer.md) RS-OPS-2: management endpoints on the Local Management API. | They are on the monitoring listener (D4). *(D4 then superseded by [FeatureUnifiedApi.md](FeatureUnifiedApi.md) D1: one listener on `monitor.listen`.)* |
-| C6 | Prototype sample scripts use `msg.text` and `reply(msg, ...)`. | Real scripts define `on_group_text(message)`, read `message["body"]` and call `reply(channel, text)` (`RT`, [echo.star](examples/echo.star)). |
-| C7 | `room.Stats` looks per room. | It is one set of counters for the whole service (`ROOM`). |
-
-## 10. Phases
-
-| Phase | Content | Unlocks | Done when |
-|---|---|---|---|
-| 1 (implemented; hardware verification pending) | `internal/monitor` package, listener, `/v1/status`, event ring, `rx` and `tx` events, `epoch`/`next_after` | Overview, Traffic, DataStore | Automated transport/HTTP/cursor/lifecycle tests pass; real-radio acceptance remains pending |
-| 2 (implemented) | Channels endpoints; room list, clients, posts, `room` events, per-room counters, persisted `last_heard_at` | Channels, Rooms | Focused repository, handler, worker-snapshot and race tests pass |
-| 3 (implemented; hardware verification pending) | Modem snapshot, query and `PUT /v1/modem/radio` with save | KissModem | A change survives a KAM restart and a simulated modem reset; automated handler and recovery tests pass |
-| 4 (implemented) | Client removal endpoint; protocol roles remain read-only | RoomAccounts | Removal cannot resurrect a client via batch persistence; existing room-login tests remain unchanged |
-| 5 | Script `run` info and dry run | Automations | A dry run never transmits and cannot freeze a live script |
-| Adverts (implemented) | Read-only stored-advert inventory (`GET /v1/adverts`) | Adverts | Repository and handler tests cover ordering, truncation, decoding and empty lists |
-
-**Tests**
-
-- With `monitor.enabled: false` no second listener is opened and the existing test suite passes unchanged.
-- A client that connects and never reads, and one that sends a slow request, never retain the event-ring lock; benchmark route latency during concurrent page-copy requests.
-- The API listener failing to bind leaves ingestion, rooms and scripts running.
-- Table tests for the cursor: first poll, pagination without skipping, empty ring, caught up, gap, wrong epoch, ring wrap, invalid and future cursor.
-- A router test that proves duplicates and unhandled payload types produce `rx` events.
-- Handler tests with a fake room worker and fake radio client: busy, echo mismatch, save failure, successful restoration, failed restoration with TX pause, disconnect, concurrent config edit, invalid field and link down.
-- A test that no response contains a configured key or password.
-- Existing room-login tests (including `allow_read_only` and blank resumes) pass unchanged. Removal tests cover pending pushes and delayed batch writes.
-- Parse every JSON example as a fixture. Test the dry-run 3000 ms boundary, busy response, defaults, reply-count and byte limits, and prove no send or live-state transition occurs.
-
-## 11. Risks
-
-| # | Risk | Mitigation |
-|---|---|---|
-| R1 | The route loop calls the event recorder inline. | One lock and a fixed-size copy (API-EV-10); benchmark with a burst of 1000 packets. |
-| R2 | A radio change while a frame is on the air. | API-MD-5: wait for `TxDone` or the gate timeout. |
-| R3 | `SaveKamConfig` drops comments from `kam.yml`. | Documented; same behaviour as `kam channel upsert`. |
-| R4 | Echo matches but the chip rejected a value. | Reported as `modem_echo`; startup RSSI and noise-floor readings remain hints ([FeatureKissModem.md](FeatureKissModem.md) G1, G2). |
-| R5 | Any local program can call the unauthenticated listener, which is on by default (D12), and the operator can bind it beyond loopback (D20). | Accepted for a hobby device, same as port 8765. Loopback stays the default, the `Host` guard still refuses domain names, and `monitor.enabled: false` turns it off. |
-| R7 | A slow or misbehaving local client. | API-F-8 and API-F-9: deadlines, size limits, at most 8 requests at once, no per-client state. |
-| R6 | A one-byte room hash collides with another node. | `room` on `rx` is labelled probable. |
+| API-MS-1 | Channel messages expose `hop_stations` and a content-derived `share_code`, and `GET /v1/messages/{code}` returns `{channel, message}` for the newest message with that code. The code is computed at parse time, before SQLite assigns an `id`, so a Starlark script and the stored row agree. Two byte-identical messages may share a code. |
+| API-MS-4 | Channel messages expose `sender_hash`, the hex pubkey prefix the payload declared for its sender (`""` when none); no key material beyond this identifier (API-MS-2). |
+| API-MS-2 | `share_code` and `hop_stations` are identifiers, not secrets; no key material is returned (API-F-4). |
+| API-MS-3 | A top-level `public_url` in `kam.yml` (optional, http/https, no query or fragment) is the base for the Starlark `message["share_url"]` field: `{public_url}/{share_code}`, empty when unset. |

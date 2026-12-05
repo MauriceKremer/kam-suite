@@ -3,7 +3,7 @@
 This is the reference for the REST endpoints KAM serves **today**. It lists only
 implemented endpoints, with their parameters and responses. Planned endpoints
 (script dry runs and run info) live in
-[FeatureKamApi.md](FeatureKamApi.md) §7 and §10; they are not described here.
+[FeatureKamApi.md](FeatureKamApi.md) §4; they are not described here.
 
 KAM serves one small REST API, unauthenticated and loopback by default, at
 `monitor.listen` (default `127.0.0.1:8766`). It hosts the data surfaces

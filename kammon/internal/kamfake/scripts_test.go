@@ -71,7 +71,7 @@ func (h *scriptHarness) scriptBody(id string) map[string]any {
 }
 
 // The client of the tests is the kammon KAM client itself: the fake must speak the same wire
-// the client speaks (docs/kam-api/FeatureKamApi.md §7.6).
+// the client speaks (docs/kam-api/FeatureKamApi.md §4.6).
 func (h *scriptHarness) admin() *kam.HTTP {
 	return kam.NewHTTP(h.server.URL, time.Second)
 }

@@ -46,13 +46,15 @@ func TestWatchConfigAppliesValidUpdateAndKeepsRegistryOnInvalidYAML(t *testing.T
 		t.Fatalf("upsert channel: %v", err)
 	}
 
-	select {
-	case <-applied:
-	case <-time.After(2 * time.Second):
-		t.Fatal("watcher did not apply the updated YAML")
-	}
-	if !parsers.TopicRegistered("#watch-test") {
-		t.Fatal("updated channel was not registered")
+	// The watcher's first tick applies the starting config, so the first signal
+	// is not necessarily the update: wait until the new channel is live.
+	deadline := time.After(2 * time.Second)
+	for !parsers.TopicRegistered("#watch-test") {
+		select {
+		case <-applied:
+		case <-deadline:
+			t.Fatal("watcher did not register the updated channel")
+		}
 	}
 
 	if err := os.WriteFile(path, []byte("version: [invalid"), 0o644); err != nil {

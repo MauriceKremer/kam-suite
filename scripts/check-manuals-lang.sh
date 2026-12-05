@@ -21,7 +21,7 @@
 # <nav>: tracking open tags through HTML is more fragile than this check is
 # worth, and one attribute per link is easy to remember.
 #
-# Decision MONO-12, plan docs/PLAN-Manuals-I18n.md slice 3.
+# Decision MONO-12, docs/manuals/REQUIREMENTS.md.
 #
 #   ./scripts/check-manuals-lang.sh
 #   MANUALS_ROOT=/tmp/manual-fixture ./scripts/check-manuals-lang.sh

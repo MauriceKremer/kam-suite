@@ -4,9 +4,9 @@ KAMmon is a web monitor for a [KAM](../kam) node. It shows what the radio hears,
 
 KAM is the open system that does the work and runs fine without KAMmon. KAMmon only adds the screens and the login. It runs on the same computer as KAM and talks to it over KAM's local REST API.
 
-**Status:** A working monitor. Demo mode, login, and the Overview, Traffic, Adverts, Channels, Rooms, Automations and Audit trail pages are built (Rooms, Automations and Audit trail for administrators; Adverts is read-only for everyone); the KISS modem and Accounts pages are placeholders for their slices. Progress: [docs/PLAN.md](docs/PLAN.md).
+**Status:** A working monitor. Demo mode, login, and the Overview, Traffic, Adverts, Channels, Rooms, Automations and Audit trail pages are built (Rooms, Automations and Audit trail for administrators; Adverts is read-only for everyone); the KISS modem and Accounts pages are placeholders for their slices. Page by page: [docs/requirements/](docs/requirements/).
 
-**Languages:** English, Dutch, German, French and Spanish — pick one in the topbar or on the login page, or set `language:` in `kammon.yml`. Adding a community language, with the font subset it may need: [docs/PLAN-I18n.md](docs/PLAN-I18n.md#adding-a-community-language).
+**Languages:** English, Dutch, German, French and Spanish — pick one in the topbar or on the login page, or set `language:` in `kammon.yml`. Adding a community language, with the font subset it may need: [docs/requirements/I18n.md](docs/requirements/I18n.md#adding-a-language).
 
 ## Try it
 
@@ -42,7 +42,7 @@ Passwords are plain text in the config file, like channel keys in KAM. KAMmon is
 | [docs/DESIGN.md](docs/DESIGN.md) | How KAMmon looks, is built and behaves |
 | [docs/requirements/](docs/requirements/) | One requirement file per feature |
 | [docs/kam-api/](../docs/kam-api/) | The KAM API contract this version is built against |
-| [docs/PLAN.md](docs/PLAN.md) | Build order and progress |
+| [docs/requirements/](docs/requirements/) | What each page shows, with requirement ids |
 | [docs/CONTEXT.md](docs/CONTEXT.md) | Glossary |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions |
 | [prototype/](prototype/) | The clickable prototype (open the HTML file in a browser) |

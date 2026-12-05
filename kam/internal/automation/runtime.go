@@ -522,7 +522,7 @@ func (r *Runtime) dispatchTimer(fire timerFire) {
 
 // invokeTimer hands the handler one time.time value: the moment the fire was
 // due. It is not a group-text message dict, which is why on_timer takes a
-// different argument shape (see FeatureStarlarkPeriodicPosts.md §1).
+// different argument shape (see FeatureStarlarkPeriodicPosts.md, Summary).
 func (r *Runtime) invokeTimer(script *compiledScript, now time.Time) error {
 	return r.invoke(script, "on_timer", starlark.Tuple{starlarktime.Time(now)})
 }
