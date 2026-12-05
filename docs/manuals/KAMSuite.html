@@ -69,7 +69,7 @@
         <article class="prose">
             <section id="overview">
                 <h2>What the Suite Is</h2>
-                <p>The KAM suite is three small programs released together from one repository. They exist because a MeshCore node needs three different kinds of work done: listening, looking, and keeping the installation current. Each program does one of those jobs, and none of them needs the others to be healthy to keep its own job.</p>
+                <p>The KAM suite is three small programs released together from one repository. A MeshCore node needs three things done: listening to the radio, showing what it hears, and keeping the install up to date. One program handles each, and none of them needs the other two healthy to keep doing its own job.</p>
                 <table>
                     <thead><tr><th>Program</th><th>What it does</th><th>Where it runs</th></tr></thead>
                     <tbody>
@@ -88,7 +88,7 @@
                 <p>KAM owns the radio and the record. It opens the serial port, receives KISS frames, decodes what it can, and writes messages and room state to a local SQLite database. It also runs the room servers, the Starlark scripts and the REST API that other local programs read. KAM works with no KAMmon and no <code>kamstack</code> installed; it is the part that must keep running.</p>
                 <p>Read the <a href="KAM.html">KAM Guide</a> for the beginner's path from radio to stored message, and <a href="Architecture.html">Architecture</a> for the internal flows.</p>
                 <h3>KAMmon: the screens</h3>
-                <p>KAMmon is the browser view. It polls KAM's API, keeps a bounded in-memory history, and renders pages for signed-in viewers and administrators. It has no database and no background service of its own beyond the web server. Stop KAMmon and KAM keeps receiving; stop KAM and KAMmon marks its numbers stale or down.</p>
+                <p>KAMmon is the browser view. It polls KAM's API, keeps a bounded history in memory, and builds the pages that signed-in viewers and administrators see. There is no database, and the web server is the only thing it runs. Stop KAMmon and KAM keeps receiving; stop KAM and KAMmon marks its numbers stale or down.</p>
                 <p>Read the <a href="KAMmon.html">KAMmon manual</a> for the pages, roles and demo mode.</p>
                 <h3>kamstack: the installer and updater</h3>
                 <p><code>kamstack</code> is a command-line tool, not a daemon. It creates the user and directories, writes <code>kam.yml</code> and <code>kammon.yml</code>, generates the KAMmon passwords, installs the systemd units, finds the radio's by-id path, prints a health report, and updates the pair from a release manifest. systemd runs the services; <code>kamstack</code> starts, stops and reports them.</p>
@@ -98,12 +98,12 @@
             <section id="requirements">
                 <h2>What You Need</h2>
                 <ul>
-                    <li><strong>A Raspberry Pi</strong> (or another systemd Linux machine) with a supported 64-bit or 32-bit ARM, or x86-64, build. Raspberry Pi OS is the intended target.</li>
-                    <li><strong>A MeshCore-compatible radio</strong> connected over USB. You will pick it during the first run; <code>kamstack</code> writes a stable <code>/dev/serial/by-id/...</code> path, never a renumbered <code>/dev/ttyUSB*</code>.</li>
-                    <li><strong>Root access</strong> for the install, setup and service commands. The web pages and KAM's API do not need root.</li>
-                    <li><strong>A network</strong> the Pi can reach for the download, and a browser on the same LAN (or a tunnel you trust) to open KAMmon.</li>
+                    <li>A Raspberry Pi (or another systemd Linux machine) with a supported 64-bit or 32-bit ARM, or x86-64, build. Raspberry Pi OS is the intended target.</li>
+                    <li>A MeshCore-compatible radio connected over USB. You will pick it during the first run; <code>kamstack</code> writes a stable <code>/dev/serial/by-id/...</code> path, never a renumbered <code>/dev/ttyUSB*</code>.</li>
+                    <li>Root access for the install, setup and service commands. The web pages and KAM's API do not need root.</li>
+                    <li>A network the Pi can reach for the download, and a browser on the same LAN (or a tunnel you trust) to open KAMmon.</li>
                 </ul>
-                <p>You do not need Go on the Pi: the release ships compiled binaries. You do need it only if you build the components yourself from source.</p>
+                <p>You do not need Go on the Pi: the release ships compiled binaries. You need it only when you build the components from source yourself.</p>
             </section>
 
             <section id="install">
@@ -123,7 +123,7 @@
                 <pre><code class="language-bash">sudo kamstack setup --node-name my-node --port /dev/ttyUSB0 --yes</code></pre>
                 <p><code>--node-name</code> defaults to the host name. <code>--port</code> defaults to <code>/dev/ttyUSB0</code>; replace it with <code>kamstack usb</code> after setup. <code>--yes</code> accepts the defaults without asking.</p>
                 <h3>Install by hand</h3>
-                <p>If you build from source, from the repository root, build <code>kamstack</code>, install it into <code>/opt/kamstack/bin</code>, then let it do the rest:</p>
+                <p>If you build from source, build <code>kamstack</code> from the repository root, install it into <code>/opt/kamstack/bin</code>, and let it do the rest:</p>
                 <pre><code class="language-bash">go build -o kamstack ./kamstack
 sudo install -d -m 0755 /opt/kamstack/bin
 sudo install -m 0755 kamstack /opt/kamstack/bin/kamstack
@@ -157,7 +157,7 @@ sudo kamstack update</code></pre>
                         <tr><td><code>kamstack version</code></td><td>Prints the <code>kamstack</code> version and the versions of the installed pair.</td></tr>
                     </tbody>
                 </table>
-                <p><code>kamstack</code> never supervises a process and never collects or rotates logs. systemd runs the services; <code>journalctl</code> keeps the history. If you need a log after the fact, read it with <code>journalctl</code> or <code>kamstack logs</code>.</p>
+                <p><code>kamstack</code> never supervises a process and never collects or rotates logs. systemd runs the services; <code>journalctl</code> keeps the history, which you read with <code>journalctl</code> or <code>kamstack logs</code>.</p>
             </section>
 
             <section id="update">

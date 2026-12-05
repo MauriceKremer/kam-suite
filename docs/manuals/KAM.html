@@ -69,10 +69,9 @@
         <article class="prose">
             <section id="origins">
                 <h2>The Story of KAM</h2>
-                <p>The name <strong>KAM</strong> stands for <strong>KickAss Meshcore</strong>. This project was born from a single, driving question: how do we take the raw, unbridled energy of a MeshCore radio network and turn it into a structured, intelligent, and permanent foundation for community communication?</p>
-                <p>The spark for KAM came during the 2026 "May Month Meshcore Month." As the community rallied to build regional coverage, it became obvious that there was a gap in the tools available to enthusiasts. Maurice Kremer, a member of Hackerspace Drenthe, saw an opportunity to fill that gap with a tool that could act as a reliable room server and monitoring companion—helping to build the regional emergency backbone that MeshCore is capable of providing.</p>
-                <p>While MeshCore handles the "magic" of moving packets through the air, it is ephemeral by nature. KAM is the "brain" that catches those signals, gives them a memory through SQLite, and provides the muscle for automation via Starlark. We didn't just want a driver; we wanted to make MeshCore truly <strong>KickAss</strong>.</p>
-                <p><em class="disclaimer-note">Just a heads up: KAM was born in Hackerspace Drenthe, but it's an independent project and doesn't represent the hackerspace officially.</em></p>
+                <p>The name <strong>KAM</strong> stands for <strong>KickAss Meshcore</strong>. The project started during the 2026 "May Month Meshcore Month", while the community was building regional coverage and the tools for enthusiasts were thin. Maurice Kremer, a member of Hackerspace Drenthe, wanted a room server and monitoring companion that could help build the regional emergency backbone MeshCore makes possible.</p>
+                <p>MeshCore moves packets through the air and forgets them. KAM catches those packets, gives them a memory in SQLite, and runs Starlark automation on top. The radio does the sending and receiving; KAM is the part that remembers and reacts.</p>
+                <p><em class="disclaimer-note">KAM started at Hackerspace Drenthe but is an independent project. It does not represent the hackerspace officially.</em></p>
             </section>
 
             <section id="overview">
@@ -81,7 +80,7 @@
                 <p><strong>MeshCore</strong> is a radio-networking project that lets compatible devices exchange small messages without relying on the internet. KAM works alongside that network: it supplies computer-side storage and automation, while the connected radio handles sending and receiving over the air.</p>
                 <p>For example, a local radio group could run KAM on an always-on computer to keep a record of channel messages heard by its radio. Later, the operator could install a script that replies to a specific test message. Neither task requires a cloud database.</p>
                 <h3>Purpose and longer-term direction</h3>
-                <p>KAM's design is motivated by community communication when internet or mobile service is unavailable. Its longer-term direction includes operational bulletins, deeper analytics, and network-health reporting; those goals explain the architecture, and they are not all available features. Some earlier plans are already reachable with scripts: a timer script that fetches a weather API over HTTPS and posts one line into a room is a bundled example, not a built-in weather service.</p>
+                <p>KAM is built for community communication when internet or mobile service is unavailable. Its longer-term direction includes operational bulletins, deeper analytics, and network-health reporting. Those goals shape the design; they are not all shipped features. Some of them already work through scripts: the bundled example uses a timer to fetch a weather API over HTTPS and post one line into a room. That is an example script, not a built-in weather service.</p>
                 <table>
                     <thead><tr><th>Capability</th><th>Current status</th></tr></thead>
                     <tbody>
@@ -105,7 +104,7 @@
                     <li><strong>Firmware:</strong> the software installed on the radio board. Its role determines how the board behaves.</li>
                     <li><strong>KAM:</strong> the separate program on the host computer. It talks to the radio through a USB cable.</li>
                 </ul>
-                <p><strong>LoRa</strong> is the radio technology used by many MeshCore devices. It carries small amounts of data over the air. It is not Wi-Fi, mobile internet, or the same thing as LoRaWAN, a different networking system that can use LoRa radios.</p>
+                <p><strong>LoRa</strong> is the radio technology used by many MeshCore devices. It carries small amounts of data over the air. It is not Wi-Fi or mobile internet, and it is not LoRaWAN, a different networking system that can also use LoRa radios.</p>
                 <h3>A mesh and its roles</h3>
                 <p>A <strong>node</strong> is a participating device. A <strong>mesh</strong> is a network in which some nodes can pass messages onward. A <strong>repeater</strong> relays radio packets, potentially reaching places the original sender cannot reach directly. Each relay step is a <strong>hop</strong>. Actual range depends on antennas, terrain, placement, radio settings, and interference.</p>
                 <p>A <strong>companion radio</strong> connects to a chat application. A <strong>room server</strong> offers a message board with its own login and message-sharing behavior. A <strong>KISS modem</strong> exposes radio packets to a host program such as KAM. These are different firmware roles, not interchangeable names.</p>
@@ -122,19 +121,19 @@
             <section id="philosophy">
                 <h2>Design Philosophy</h2>
                 <h3 id="maker-friendly">Maker-friendly &amp; Pragmatic</h3>
-                <p>KAM is designed for enthusiasts. We believe in a down-to-earth approach: prioritizing ease of setup and maintenance so you can get your node online and start communicating. We favor pragmatism over overly strict design or extreme security hardening. It's a tool for the community, meant to be tinkered with and used to build something real.</p>
+                <p>KAM is for enthusiasts. Setup and maintenance stay simple, so you can get a node online and start talking. Where strict design or heavy security hardening would make the software harder to run, KAM takes the pragmatic route. It is a community tool, meant to be tinkered with.</p>
                 <h3>Local first, with few moving parts</h3>
-                <p>KAM is one Go program rather than a collection of separate services. <strong>Go</strong> is the programming language used to build it. <strong>SQLite</strong> is its embedded database: it keeps structured records in local files without requiring a separate database server. This makes deployment simpler and removes a cloud dependency from normal operation.</p>
+                <p>KAM is one Go program, not a collection of separate services. <strong>Go</strong> is the language it is written in. <strong>SQLite</strong> is its embedded database: it keeps structured records in local files, with no database server to run alongside. Deployment stays simple, and normal operation needs no cloud.</p>
                 <h3>Keep receiving even when other work is slow</h3>
-                <p>Reading radio traffic, saving records, and running scripts are separate jobs. Small waiting lists, called <strong>queues</strong>, let these jobs hand work to one another. Their size is limited so a burst of traffic cannot make memory use grow without bound.</p>
-                <p>This deliberately favors keeping the receiving path responsive over retaining every record. If a storage or automation queue fills up, work can be dropped rather than making radio processing wait indefinitely. A local database is useful history, not proof that every transmitted message arrived.</p>
+                <p>Reading radio traffic, saving records, and running scripts are separate jobs. Small waiting lists, called <strong>queues</strong>, let these jobs hand work to one another. Each queue has a fixed size, so a burst of traffic cannot make memory use grow without bound.</p>
+                <p>That favors a responsive receive path over keeping every record. When a storage or automation queue fills up, KAM drops work instead of making radio processing wait indefinitely. The database is useful history, not proof that every transmitted message arrived.</p>
                 <h3>One owner for a constrained radio</h3>
-                <p>KAM's radio manager is the only part that uses the serial connection. It coordinates commands and outgoing messages so scripts and other components cannot independently overwhelm the modem. This matters because the modem has limited space for pending work and cannot attach a unique request number to every response.</p>
+                <p>KAM's radio manager is the only part that uses the serial connection. It coordinates commands and outgoing messages so scripts and other components cannot independently overwhelm the modem. That matters because the modem holds only so much pending work and cannot tag every response with a unique request number.</p>
                 <h3>Make optional behavior replaceable</h3>
-                <p><strong>Starlark</strong> is a small Python-like scripting language. An operator can install a script to react to a decoded channel message or to run on a timer (for example, posting the current weather into a room every 15 minutes) without rebuilding KAM. Scripts run with restricted capabilities: they can reply through KAM, write into KAM's own rooms, and fetch HTTP(S) URLs they name with <code>rest_get</code>, but do not have general access to files, the internet, or operating-system commands.</p>
+                <p><strong>Starlark</strong> is a small Python-like scripting language. You install a script to react to a decoded channel message, or to run on a timer, as the bundled script does when it posts the current weather into a room every 15 minutes. Either way, KAM does not need rebuilding. Scripts run with restricted capabilities: they can reply through KAM, write into KAM's own rooms, and fetch HTTP(S) URLs they name with <code>rest_get</code>. They have no general access to files, the internet, or operating-system commands.</p>
                 <p>A script runs with fresh state for each event or timer fire. A timeout limits how long it can run; a script that exceeds its limit is marked <code>FROZEN</code> and needs operator attention. Optional automation is kept separate from the core job of receiving and storing traffic.</p>
                 <h3>Give settings and records clear homes</h3>
-                <p><strong>YAML</strong> is the readable, indentation-based format used by <code>kam.yml</code>. This file holds node, radio, and channel settings. SQLite holds received records and installed scripts. Keeping that distinction clear makes it easier to understand what to edit and what to back up.</p>
+                <p><strong>YAML</strong> is the readable, indentation-based format used by <code>kam.yml</code>. This file holds node, radio, and channel settings. SQLite holds received records and installed scripts. That split tells you what to edit and what to back up.</p>
             </section>
 
             <section id="message-flow">
@@ -191,8 +190,8 @@
                     </svg>
                 </div>
                 <p class="text-sm">Figure 1. The journey of one received message. Solid arrows are hand-offs; the dashed arrow is a later effect. Grey boxes are outside KAM, and the dashed box is optional because scripts must be installed. The numbered steps match the list above. The full map of parts and queues is in the <a href="Architecture.html">Architecture manual</a>.</p>
-                <p>Optional replies travel back through KAM and the USB modem to the radio network. Saving an incoming message, sending a reply, and another person receiving that reply are separate events; none automatically proves the others happened.</p>
-                <p><strong>RSSI</strong> means received signal strength; <strong>SNR</strong> means signal-to-noise ratio, how the signal compares with background noise. These describe reception at the connected radio, not the quality of every hop or confirmation of delivery.</p>
+                <p>Saving an incoming message, sending a reply, and another person receiving that reply are separate events. None of them proves the others happened.</p>
+                <p><strong>RSSI</strong> means received signal strength; <strong>SNR</strong> means signal-to-noise ratio, how the signal compares with background noise. Both describe reception at the connected radio, not the quality of every hop or confirmation of delivery.</p>
             </section>
 
             <section id="requirements">
@@ -210,14 +209,14 @@
 
             <section id="installation">
                 <h2>First Setup</h2>
-                <p>The commands below run in a terminal, the application where you enter text commands, on the computer connected to the radio. They assume macOS or Linux and that the terminal is already in the KAM project folder.</p>
+                <p>The commands below run in a terminal on the computer connected to the radio. A terminal is the application where you type commands. They assume macOS or Linux, with the terminal already in the KAM project folder.</p>
                 <h3>1. Build the program</h3>
                 <p>Check that the installed Go version is at least 1.25, then build KAM:</p>
                 <pre><code class="language-bash">go version
 go build -o kam .</code></pre>
                 <p>A successful build creates the <code>kam</code> executable in this folder. The build may print nothing when it succeeds. If it fails, resolve the reported toolchain or dependency error before continuing.</p>
                 <h3>2. Make your own settings file</h3>
-                <p>Copy the supplied configuration once, before editing it. If <code>kam.local.yml</code> already exists, keep that file instead of overwriting your settings.</p>
+                <p>Copy the supplied configuration once, before you edit it. If <code>kam.local.yml</code> already exists, keep it rather than overwrite your settings.</p>
                 <pre><code class="language-bash">cp kam.yml kam.local.yml</code></pre>
                 <p>Open <code>kam.local.yml</code> in a text editor. YAML uses indentation to group settings; preserve spaces and do not use tabs. Review these values rather than accepting the example unchanged:</p>
                 <table>
@@ -243,7 +242,7 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
                 <h3>3. Understand channel keys</h3>
                 <p><code>key_strategy</code> tells KAM how to obtain a channel's key. <code>public</code> is reserved for <code>#public</code> and uses its configured public key. <code>derived</code> calculates a key from the normalized channel name. <code>explicit</code> uses the key supplied in <code>key_hex</code>, a hexadecimal representation containing digits and letters a-f.</p>
                 <p>Use the same compatible key as the other devices on the channel. Public and name-derived keys should not be treated as private secrets. An explicitly shared secret can restrict who decrypts traffic, but everyone holding it belongs to the same trust group.</p>
-                <p>Each channel can also say that it is for you only, so programs that show your messages to others, such as a web page that reads KAM's API, leave it out. Add <code>admin_only: true</code> or <code>admin_only: false</code> under the channel. When you leave it out, <code>explicit</code> channels are admin-only, and <code>#public</code> and <code>derived</code> channels are not, because anyone who knows the name can compute their key. KAM still stores and returns every message in full; the setting only tells the programs that show your messages what you want shared.</p>
+                <p>Each channel can also be marked as yours alone, so programs that show your messages to others leave it out. A web page that reads KAM's API is one such program. Add <code>admin_only: true</code> or <code>admin_only: false</code> under the channel. When you leave it out, <code>explicit</code> channels are admin-only while <code>#public</code> and <code>derived</code> channels are not, because anyone who knows the name can compute their key. KAM still stores and returns every message in full; the setting only tells the programs that show your messages what you want shared.</p>
                 <pre><code class="language-yaml">channels:
   - name: "#club"
     key_strategy: "derived"
@@ -251,7 +250,7 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
     admin_only: true   # keep this hashtag channel to yourself</code></pre>
                 <h3>4. Start KAM and check reception</h3>
                 <pre><code class="language-bash">./kam -config kam.local.yml</code></pre>
-                <p>KAM opens local storage, contacts the modem, applies radio settings, and prints startup information. It keeps running in this terminal; an occupied terminal is normal. A serial-port or modem error is not a successful start.</p>
+                <p>KAM opens local storage, contacts the modem, applies radio settings, and prints startup information. It keeps running in this terminal, so a terminal you cannot type into is normal. A serial-port or modem error is not a successful start.</p>
                 <p>The modem's radio-settings readback is an echo of requested values, not independent proof that the radio chip accepted them. Test reception with a known compatible device. After sending one harmless message on a configured channel, check that KAM logged a decoded group text and that a record reached the database.</p>
                 <p>If the SQLite command-line tool is installed, run this query from a second terminal in the same folder while KAM is running. It reports the number of stored group-text records; it does not display a chat interface.</p>
                 <pre><code class="language-bash">sqlite3 kam.db 'SELECT COUNT(*) FROM group_texts;'</code></pre>
@@ -261,9 +260,9 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
             <section id="operation">
                 <h2>Everyday Operation</h2>
                 <h3>Receive first, automate second</h3>
-                <p>Start with receiving and saving messages before installing scripts. The bundled ECHO example, which replies when mentioned, is not enabled automatically on a fresh installation. Follow the <a href="FeatureStarlark.html#quickstart">Starlark quick start</a> when you are ready to add a responder. Use narrowly targeted triggers so replies do not create unnecessary radio traffic.</p>
-                <p>An <strong>API</strong>, or application programming interface, is a way for another program to ask KAM to perform a task. KAM serves <strong>one local REST API</strong> for everyday tasks: it manages scripts and provides status, recent packet events, channel history and room data at <code>127.0.0.1:8766</code>. This address is loopback: it points back to the same computer, not to every computer on your network. It is not a browser-based management dashboard.</p>
-                <p>The API also covers modem monitoring and radio-setting changes, so a local client can read, query and adjust the connected radio. Room clients and posts can also be managed over the API; script dry runs remain planned. KAMmon is one possible local client, covered by its own <a href="KAMmon.html">manual</a>; KAM keeps working independently. The <a href="FeatureMonitorApi.html">backend API manual</a> explains configuration, endpoints, history and the separation between room passwords and web logins. Managing scripts is covered in the <a href="FeatureStarlark.html">Starlark manual</a>.</p>
+                <p>Start with receiving and saving messages before you install scripts. The bundled ECHO example, which replies when mentioned, is not enabled on a fresh installation. Follow the <a href="FeatureStarlark.html#quickstart">Starlark quick start</a> when you are ready to add a responder. Keep triggers narrow, so replies do not add unnecessary radio traffic.</p>
+                <p>An <strong>API</strong>, or application programming interface, is a way for another program to ask KAM to perform a task. KAM serves <strong>one local REST API</strong> for everyday tasks. It manages scripts and provides status, recent packet events, channel history, and room data at <code>127.0.0.1:8766</code>. That address is loopback: it points back to the same computer, not to every computer on your network. KAM is not a browser-based management dashboard.</p>
+                <p>The API also covers modem monitoring and radio-setting changes, so a local client can read, query, and adjust the connected radio. Room clients and posts are managed over the API too; script dry runs remain planned. KAMmon is one possible local client, covered by its own <a href="KAMmon.html">manual</a>, and KAM keeps working without it. The <a href="FeatureMonitorApi.html">backend API manual</a> explains configuration, endpoints, history, and the separation between room passwords and web logins. Managing scripts is covered in the <a href="FeatureStarlark.html">Starlark manual</a>.</p>
                 <h3>Change settings deliberately</h3>
                 <p>KAM watches the configuration file and applies valid channel changes while running. Invalid changes are rejected, leaving the last valid channel set active. Changes to radio settings, node name, or database path require a restart. When using the channel command, pass the same configuration file as the running process.</p>
                 <h3>Stop cleanly and back up</h3>
@@ -277,16 +276,16 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
             <section id="limits">
                 <h2>Privacy and Limits</h2>
                 <ul>
-                    <li><strong>Public is public.</strong> The <code>#public</code> key is publicly known. Encryption with a public key shared by everyone is not confidential messaging.</li>
-                    <li><strong>Readable records stay readable on disk.</strong> KAM stores decoded message content. Protect the computer, database, configuration, and backups with operating-system access controls; channel encryption does not protect those files.</li>
-                    <li><strong>A sender label is not identity proof.</strong> A name in group text is not equivalent to a verified advert signature. Do not trust a sensitive instruction solely because a message uses a familiar name.</li>
-                    <li><strong>Local does not mean authenticated.</strong> The script-management API has no authentication. Keep it on loopback and do not publish it through a proxy or network tunnel. Only trusted users should access this computer.</li>
-                    <li><strong>Room passwords are plain text.</strong> Like channel keys, they are in <code>kam.yml</code>. A room's private identity key is a separate file in the <code>rooms</code> directory; back it up with the database.</li>
-                    <li><strong>Coverage and airtime are limited.</strong> Airtime is the time a transmission occupies the radio channel. Long messages and frequent automatic replies consume a shared resource and can interfere with other users.</li>
-                    <li><strong>A saved record is not a delivery receipt.</strong> KAM only records supported traffic its radio receives and successfully decodes. Interference, incompatible settings, unavailable keys, and full queues can leave gaps.</li>
-                    <li><strong>Plan for maintenance.</strong> The connected radio and computer both need power; database files grow with traffic, though the advert history is capped by the <code>adverts:</code> settings in <code>kam.yml</code> while stored channel messages are not. KAM does not currently provide an automatic reconnect after a lost serial connection.</li>
+                    <li>The <code>#public</code> key is publicly known, so encryption with a key everyone shares is not confidential messaging.</li>
+                    <li>KAM stores decoded message content, which stays readable on disk. Protect the computer, database, configuration, and backups with operating-system access controls. Channel encryption does not protect those files.</li>
+                    <li>A sender label is not identity proof. A name in group text is not the same as a verified advert signature, so do not trust a sensitive instruction just because the message uses a familiar name.</li>
+                    <li>Local does not mean authenticated. The script-management API has no authentication. Keep it on loopback and do not publish it through a proxy or network tunnel. Only trusted users should use this computer.</li>
+                    <li>Room passwords are plain text in <code>kam.yml</code>, like channel keys. A room's private identity key is a separate file in the <code>rooms</code> directory; back it up with the database.</li>
+                    <li>Coverage and airtime are limited. Airtime is the time a transmission occupies the radio channel. Long messages and frequent automatic replies use a shared resource and can interfere with other users.</li>
+                    <li>A saved record is not a delivery receipt. KAM records only supported traffic that its radio receives and decodes. Interference, incompatible settings, unavailable keys, and full queues leave gaps.</li>
+                    <li>Plan for maintenance. The radio and the computer both need power. Database files grow with traffic: the <code>adverts:</code> settings in <code>kam.yml</code> cap advert history, stored channel messages have no such cap. KAM does not currently reconnect on its own after a lost serial connection.</li>
                 </ul>
-                <p>The <a href="FeatureRoomServer.html">room-server manual</a> explains how radios can log in to a message board hosted by KAM. It does not share this database over the mesh: only posts made in a room are stored there, separately from the channel history. Room passwords are plain text in <code>kam.yml</code>, like channel keys. Weather lookups are not built in: a script fetches the weather itself over HTTPS with <code>rest_get</code>, described in the <a href="FeatureStarlark.html#periodic">Starlark manual</a>. The API remains unauthenticated and loopback-only, so publishing it beyond this computer is still outside the current release.</p>
+                <p>The <a href="FeatureRoomServer.html">room-server manual</a> explains how radios log in to a message board hosted by KAM. Only posts made in a room are stored there, separately from the channel history, and KAM does not share this database over the mesh. Weather lookups are not built in either: a script fetches the weather itself over HTTPS with <code>rest_get</code>, as the <a href="FeatureStarlark.html#periodic">Starlark manual</a> describes.</p>
             </section>
 
             <section id="troubleshooting">
@@ -294,13 +293,13 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
                 <h3>KAM cannot open the radio</h3>
                 <p>Check the USB data cable, device name, serial-access permissions, and whether another application has the port open. Confirm that the radio runs KISS modem firmware. A powered board or visible USB port alone is not enough.</p>
                 <h3>KAM starts but messages do not appear</h3>
-                <p>Confirm that nearby devices use compatible frequency, bandwidth, spreading factor, and coding rate. Check that the channel is enabled and its key matches. Test with a known nearby sender, then inspect the terminal for decoding or storage errors. A quiet terminal may simply mean no supported packets are being received.</p>
+                <p>Confirm that nearby devices use compatible frequency, bandwidth, spreading factor, and coding rate. Check that the channel is enabled and its key matches. Test with a known nearby sender, then inspect the terminal for decoding or storage errors. A quiet terminal can mean that no supported packets are arriving.</p>
                 <h3>A script does not answer</h3>
                 <p>First confirm that the incoming message was decoded. Then check that the script is installed, enabled, and in <code>READY</code> state. <code>BROKEN</code> means its saved source could not be compiled or validated; <code>FROZEN</code> means it exceeded its time limit. The <a href="FeatureStarlark.html#troubleshooting">automation troubleshooting section</a> explains recovery.</p>
                 <h3>The modem is unplugged or stops responding</h3>
                 <p>KAM detects serial-link failures and stops the running node. Restore the connection and start KAM again; do not assume it has reconnected automatically. A firmware reset is different from an unplug: the periodic health check can notice a reset and attempt to reapply startup settings.</p>
                 <h3>You need more diagnostic information</h3>
-                <p>Stop the current process before restarting it with debug logging. Debug output is more detailed. Even normal startup logs can include channel keys, and logs can contain message data; redact keys and personal content before sharing them.</p>
+                <p>Stop the running process, then restart it with debug logging for more detail. Even normal startup logs can include channel keys, and logs can contain message data; redact keys and personal content before sharing them.</p>
                 <pre><code class="language-bash">DEBUG=1 ./kam -config kam.local.yml</code></pre>
                 <p>Report the error text, operating system, radio board, firmware role/version, and steps that reproduce the problem. Remove private channel keys and personal message content.</p>
             </section>
