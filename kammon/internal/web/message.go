@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 
+	"kammon.bytecoder.nl/internal/audit"
+	"kammon.bytecoder.nl/internal/auth"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/store"
 	"kammon.bytecoder.nl/internal/view"
@@ -27,8 +29,11 @@ type messageNode struct {
 }
 
 // messageLeg is the measured hop between two consecutive located nodes.
+// Hops counts the radio hops that leg covers, so an unlocated relay in
+// between raises it above 1 (MON-MS-15).
 type messageLeg struct {
 	From, To, Distance, Direction string
+	Hops                          int
 }
 
 type messageView struct {
@@ -38,6 +43,7 @@ type messageView struct {
 	Code, LiveURL                   string
 	Hops                            int
 	HasMap                          bool
+	SenderNoPosition                bool // the line starts after the sender (MON-MS-14)
 	GeoJSON                         string
 	Nodes                           []messageNode
 	Legs                            []messageLeg
@@ -77,6 +83,8 @@ func (s *Server) messageSummaryPage(w http.ResponseWriter, r *http.Request) {
 		status = http.StatusNotFound
 	}
 	s.render(w, r, status, "message", s.pageFor(r, "", "Message", "One message and the route it took", data))
+	// After the response, so the trail's sync does not sit in front of the first byte.
+	s.auditMessageView(r, data)
 }
 
 // messagePartial re-renders the summary while the first on-demand read is in
@@ -93,6 +101,7 @@ func (s *Server) messagePartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.execute(w, http.StatusOK, s.pages["message"], "message-live", data)
+	s.auditMessageView(r, data)
 }
 
 func (s *Server) messageSummary(code string) messageView {
@@ -136,12 +145,29 @@ func (s *Server) messageSummary(code string) messageView {
 		}
 	}
 	v.HasMap = locatedPoints >= 2
+	v.SenderNoPosition = v.HasMap && len(v.Nodes) > 0 && !v.Nodes[0].Located
 	if v.HasMap {
 		v.MapNote = "The line follows the sender's key prefix and the message's hop hashes through nodes that advertised a position to your node. Hashes can collide, so the path is probable, not proven."
 	} else {
 		v.MapNote = "Not enough positioned nodes to draw a route. Nodes that advertised no position are listed below and skipped for distance and direction."
 	}
 	return v
+}
+
+// auditMessageView records one visit at the moment the page shows the message: the full page,
+// or the single partial that delivers it after a cold start (MON-AT-30). The loading state, a
+// message that is no longer stored and a refused message record nothing, and no message text,
+// sender or share link enters the record (MON-AT-6).
+func (s *Server) auditMessageView(r *http.Request, data messageView) {
+	if data.Loading || data.NotFound || data.Channel == "" {
+		return
+	}
+	p := principalOf(r)
+	s.auditAppend(audit.Record{
+		At: s.now(), Actor: p.User.Name, Role: string(p.Role), Action: "message.view",
+		Target:  &audit.Target{Type: "message", ID: data.Code, Name: data.Channel},
+		Outcome: audit.OK, Detail: data.Channel, Remote: auth.RemoteHost(r),
+	})
 }
 
 func (s *Server) shareLink(code string) string {
@@ -251,7 +277,7 @@ func messageLegs(nodes []messageNode) []messageLeg {
 			a, b := nodes[prev], nodes[i]
 			distance := haversineKm(a.lat, a.lon, b.lat, b.lon)
 			bearing := bearingDeg(a.lat, a.lon, b.lat, b.lon)
-			legs = append(legs, messageLeg{From: a.Name, To: b.Name, Distance: formatDistance(distance), Direction: formatBearing(bearing)})
+			legs = append(legs, messageLeg{From: a.Name, To: b.Name, Hops: i - prev, Distance: formatDistance(distance), Direction: formatBearing(bearing)})
 		}
 		prev = i
 	}
@@ -264,10 +290,27 @@ func messageLegs(nodes []messageNode) []messageLeg {
 // radio text, so the map stays numbers-only (rule 5).
 func messageGeoJSON(nodes []messageNode) string {
 	var line [][2]float64
-	for _, node := range nodes {
-		if node.Located {
-			line = append(line, [2]float64{node.lon, node.lat})
+	// A gap is the straight segment that spans one or more unlocated relays: the
+	// point halfway along it carries their count, the only text-free way to say
+	// how many were skipped (MON-MS-13).
+	type gap struct {
+		lon, lat float64
+		count    int
+	}
+	var gaps []gap
+	prev := -1
+	for i, node := range nodes {
+		if !node.Located {
+			continue
 		}
+		if prev >= 0 {
+			if skipped := i - prev - 1; skipped > 0 {
+				a, b := nodes[prev], node
+				gaps = append(gaps, gap{lon: (a.lon + b.lon) / 2, lat: (a.lat + b.lat) / 2, count: skipped})
+			}
+		}
+		prev = i
+		line = append(line, [2]float64{node.lon, node.lat})
 	}
 	if len(line) < 2 {
 		return ""
@@ -286,6 +329,13 @@ func messageGeoJSON(nodes []messageNode) string {
 			"type":       "Feature",
 			"geometry":   map[string]any{"type": "Point", "coordinates": []float64{node.lon, node.lat}},
 			"properties": map[string]any{"kind": "node", "number": node.Number},
+		})
+	}
+	for _, g := range gaps {
+		features = append(features, map[string]any{
+			"type":       "Feature",
+			"geometry":   map[string]any{"type": "Point", "coordinates": []float64{g.lon, g.lat}},
+			"properties": map[string]any{"kind": "gap", "count": g.count},
 		})
 	}
 	raw, err := json.Marshal(map[string]any{"type": "FeatureCollection", "features": features})

@@ -31,6 +31,7 @@
     <div class="advert-map-box">
       <div class="route-map" id="message-map" role="region" aria-label="Route map: the message's path from the sender through located nodes to your node" data-geojson="{{.GeoJSON}}"></div>
       <div class="map-attribution">© <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+      {{if .SenderNoPosition}}<p class="map-route-note small">The sender has no position, so the line starts at the first located node.</p>{{end}}
       <p class="map-offline small" data-map-offline hidden>Basemap unavailable: OpenFreeMap's tiles could not load. The route is drawn from KAMmon's own store.</p>
     </div>
     {{end}}
@@ -51,9 +52,9 @@
   <section class="section">
     <div class="section-head"><div><h3>Direction and distance</h3><p class="small muted">Measured only between consecutive nodes that advertised a position.</p></div></div>
     <div class="table-scroll"><table>
-      <thead><tr><th>From</th><th>To</th><th>Distance</th><th>Direction</th></tr></thead>
+      <thead><tr><th>From</th><th>To</th><th>Hops</th><th>Distance</th><th>Direction</th></tr></thead>
       <tbody>
-        {{range .Legs}}<tr><td>{{.From}}</td><td>{{.To}}</td><td class="mono">{{.Distance}}</td><td>{{.Direction}}</td></tr>{{end}}
+        {{range .Legs}}<tr><td>{{.From}}</td><td>{{.To}}</td><td class="mono">{{.Hops}}</td><td class="mono">{{.Distance}}</td><td>{{.Direction}}</td></tr>{{end}}
       </tbody>
     </table></div>
   </section>

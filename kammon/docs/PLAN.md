@@ -80,6 +80,9 @@ Status legend: `[x]` done in this scaffold, `[ ]` open.
 - [x] Short `/{code}` summary page: message details, route map, intermediate nodes, and direction/distance between located nodes only; unlocated nodes are listed and skipped; `hostaddress` renders the share link (MON-MS-1..10)
 - [x] Each Channels row links to its message's summary page (MON-MS-11)
 - [x] With `guest_access` on, the `/{code}` link opens for an anonymous visitor as the built-in viewer (still governed by KAM's `viewable` flag, D70); off, it requires a session (MON-MS-12)
+- [x] Each summary visit that shows a message writes one `message.view` audit record: the full page or the one delivering partial, guests as `Guest`, never the loading, refused or pruned state (MON-MS-16, MON-AT-30, D72)
+- [x] Route map marks each gap that skips unlocated nodes with a count badge, and notes an unlocated sender, in fixed words and numbers only (MON-MS-13, 14)
+- [x] `Hops` column in the direction and distance table, matching the map badges (MON-MS-15)
 
 ## Slice 4b: Manuals
 

@@ -55,6 +55,22 @@
         }
       });
 
+      // One badge on the straight segment that spans the relays without a position:
+      // the count of skipped nodes, never their names (the map carries no radio text).
+      (data.features || []).forEach(function (feature) {
+        var props = feature.properties || {};
+        if (props.kind !== "gap" || !feature.geometry || feature.geometry.type !== "Point") {
+          return;
+        }
+        var label = props.count + (props.count === 1 ? " node without a position" : " nodes without a position");
+        var badge = document.createElement("div");
+        badge.className = "route-gap-badge";
+        badge.textContent = props.count;
+        badge.title = label;
+        badge.setAttribute("aria-label", label);
+        new maplibregl.Marker({ element: badge }).setLngLat(feature.geometry.coordinates).addTo(map);
+      });
+
       var coords = [];
       (data.features || []).forEach(function (feature) {
         var geometry = feature.geometry || {};

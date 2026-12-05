@@ -268,6 +268,8 @@ func targetWords(t *audit.Target) string {
 	switch {
 	case t.Type == "script" && t.ID != "" && t.Name != "" && t.ID != t.Name:
 		return "script " + t.Name + " (" + t.ID + ")"
+	case t.Type == "message" && t.ID != "" && t.Name != "":
+		return "message on " + t.Name + " (" + t.ID + ")"
 	case t.Type != "" && label != "":
 		return t.Type + " " + label
 	case label != "":
