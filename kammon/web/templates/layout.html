@@ -33,7 +33,7 @@
     <span class="who">{{.UserName}} · {{.RoleLabel}}</span>
     <span class="session">
       <form method="post" action="/language" class="lang-form">
-        <select name="lang" aria-label="{{tr "Language"}}">
+        <select name="lang" data-lang-select aria-label="{{tr "Language"}}">
           {{range .Langs}}<option value="{{.}}"{{if eq . $.Lang}} selected{{end}}>{{.}}</option>{{end}}
         </select>
       </form>

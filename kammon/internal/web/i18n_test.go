@@ -219,6 +219,23 @@ func TestLanguageSelectorRendersOnLoginAndTopbar(t *testing.T) {
 	if status != http.StatusOK || !strings.Contains(body, `action="/language"`) || !strings.Contains(body, `<option value="de"`) {
 		t.Fatalf("the login selector is missing: %d", status)
 	}
+	// The pick sits in the button row with no visible label: the aria-label names it,
+	// and the select belongs to the empty language form by id (a form cannot nest).
+	if strings.Contains(body, `for="login-lang"`) {
+		t.Error("the login selector still renders a visible label")
+	}
+	if !strings.Contains(body, `<select id="login-lang" name="lang" form="lang-form"`) {
+		t.Error("the login selector is not associated with the language form")
+	}
+	if !strings.Contains(body, `aria-label="Language"`) && !strings.Contains(body, `aria-label="Taal"`) && !strings.Contains(body, `aria-label="Sprache"`) {
+		t.Error("the login selector has no accessible name")
+	}
+	// It rides in the button row, so it needs no row of its own.
+	row := body[strings.Index(body, `<div class="login-actions">`):]
+	row = row[:strings.Index(row, "</div>")]
+	if !strings.Contains(row, `id="login-lang"`) {
+		t.Error("the login selector is not in the button row")
+	}
 	c := h.login(t, "admin", "admin")
 	status, body, _ = get(t, c, h.ts.URL+"/")
 	if status != http.StatusOK || !strings.Contains(body, `action="/language"`) || !strings.Contains(body, `aria-label="Language"`) {

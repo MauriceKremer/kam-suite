@@ -20,15 +20,13 @@
     <div class="login-actions">
       <button class="primary" type="submit">{{tr "Sign in"}}</button>
       {{if .GuestAccess}}<button type="submit" formaction="/login/guest" formnovalidate>{{tr "Guest"}}</button>{{end}}
+      <select id="login-lang" name="lang" form="lang-form" data-lang-select aria-label="{{tr "Language"}}">
+        {{range .Langs}}<option value="{{.}}"{{if eq . $.Lang}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
     </div>
     {{if .Hint}}<p class="small muted proto">{{.Hint}}</p>{{end}}
   </form>
-  <form method="post" action="/language" class="lang-form">
-    <label for="login-lang">{{tr "Language"}}</label>
-    <select id="login-lang" name="lang">
-      {{range .Langs}}<option value="{{.}}"{{if eq . $.Lang}} selected{{end}}>{{.}}</option>{{end}}
-    </select>
-  </form>
+  <form id="lang-form" method="post" action="/language" class="lang-form"></form>
 </main>
 </body>
 </html>{{end}}

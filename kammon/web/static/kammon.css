@@ -265,9 +265,10 @@ tr.traffic-detail > td { padding: 2px 12px 12px 0; }
 .login label { display: block; margin-top: 16px; font-size: 13px; color: var(--text-secondary); }
 .login input { width: 100%; margin-top: 6px; }
 .login .error { margin-top: 16px; color: var(--danger); font-size: 13px; }
-.login .lang-form { margin-top: 24px; }
-.login .lang-form select { width: 100%; }
-.login-actions { display: flex; gap: 10px; margin-top: 24px; }
+.login-actions { display: flex; align-items: center; gap: 10px; margin-top: 24px; }
+/* The language pick rides in the button row and pushes right, so signing in stays the
+   leftmost, loudest control; it has no visible label, only the aria-label. */
+.login-actions select { margin-left: auto; height: 35px; padding: 0 8px; }
 .login button { margin-top: 0; }
 body.login-page { display: block; }
 
