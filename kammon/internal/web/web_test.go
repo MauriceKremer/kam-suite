@@ -323,7 +323,7 @@ func TestAdminOnlyNavItemsShowALock(t *testing.T) {
 // The sidebar's Manuals entry opens the hosted manual site in a new browser tab (D38).
 func TestManualsLinkOpensInANewTab(t *testing.T) {
 	h := newHarness(t)
-	want := `<a href="https://mauricekremer.github.io/kam-suite/" target="_blank" rel="noopener">`
+	want := `<a href="https://mauricekremer.github.io/kam-suite/manuals/KAMSuite.html" target="_blank" rel="noopener">`
 	_, admin, _ := get(t, h.login(t, "admin", "admin"), h.ts.URL+"/")
 	if n := strings.Count(admin, want); n != 1 {
 		t.Errorf("the admin sidebar carries the manuals link %d times, want once with a new tab", n)
@@ -332,7 +332,7 @@ func TestManualsLinkOpensInANewTab(t *testing.T) {
 	if n := strings.Count(viewer, want); n != 1 {
 		t.Errorf("the viewer sidebar carries the manuals link %d times, want once with a new tab", n)
 	}
-	if strings.Contains(admin, `href="https://mauricekremer.github.io/kam-suite/" aria-current`) {
+	if strings.Contains(admin, `manuals/KAMSuite.html" aria-current`) {
 		t.Error("an external link is never the active item")
 	}
 }
@@ -1278,14 +1278,15 @@ func TestManualsAreGoneFromTheInterface(t *testing.T) {
 		`<details class="nav-section"`,
 		"nav-label",
 		"nav-manuals",
-		"/manuals/",
 	} {
 		if strings.Contains(body, gone) {
 			t.Errorf("the overview page still mentions %q", gone)
 		}
 	}
+	// The login page never carries a navigation entry of its own (D23); the one
+	// manuals link lives in the signed-in sidebar.
 	_, body, _ = get(t, h.client(t), h.ts.URL+"/login")
-	if strings.Contains(body, "/manuals/") {
+	if strings.Contains(body, "kam-suite") {
 		t.Error("the login page still links the manuals")
 	}
 	if status, _, _ := get(t, h.client(t), h.ts.URL+"/manuals/"); status != http.StatusNotFound {
