@@ -1,6 +1,6 @@
 # KAMmon Requirements: Audit Trail
 
-**Status:** Built (2026-11-26): `internal/audit` (append-only JSON Lines with a bounded in-memory tail), the record of admin changes and sign-ins, and the admin-only read-only `/audit` page (MON-AT-1..25, D60..D62). A source fingerprint known to KAM's script journal opens the superseded revision read-only (MON-AT-26..29, D63). Demo mode keeps the trail in memory.
+**Status:** Built (2026-11-26): `internal/audit` (append-only JSON Lines with a bounded in-memory tail), the record of admin changes and sign-ins, and the admin-only read-only `/audit` page (MON-AT-1..25, D60..D62). A source fingerprint known to KAM's script journal opens the superseded revision read-only (MON-AT-26..29, D63). A message summary that is actually shown is recorded too (MON-AT-30, D72). Demo mode keeps the trail in memory.
 **Scope:** A permanent, read-only record of every state-changing administrator action and of every sign-in and sign-out, written to disk, shown on an administrator-only page. It answers "who changed what, and when" and "who came and went". KAM data stays in KAM; this is KAMmon's own record of its own activity. Related rules: [Access.md](Access.md) (who may act and sign in), [WebAccounts.md](WebAccounts.md) and [Automations.md](Automations.md) (the actions themselves).
 
 ## 1. Summary
@@ -61,18 +61,20 @@ Example:
 
 ### 3.2 What is recorded
 
-The trail records two kinds of activity:
+The trail records three kinds of activity:
 
 - **Administrator changes** — actions that change state (§3.3).
 - **Sign-in activity** — sessions starting and ending (§3.4).
+- **Message summary views** — one record when a message summary page shows a message (§3.7).
 
-Read-only operations are not recorded:
+Read-only operations are not recorded, except the one view the operator asked for:
 
 | Recorded | Not recorded (changes nothing) |
 |---|---|
 | Create, update or delete a web user | Opening the web-users page |
 | Create, update, enable, disable, recover or delete a script | Opening the editor, validate, dry run |
-| Sign in (success, failed, guest) and sign out | Viewing a page |
+| Sign in (success, failed, guest) and sign out | Viewing any other page |
+| A message summary page that shows a message | A summary page that is loading, refused or no longer stored |
 
 A **validate** and a **dry run** run KAM code but change nothing on KAM or in KAMmon, so they leave no audit record (MON-AT-1). The dry run always says "Nothing was sent." ([Automations.md](Automations.md) MON-AU-17), and the audit trail follows the same honesty: nothing changed, nothing recorded.
 
@@ -112,11 +114,21 @@ A sign-in record has no `target` and no `changes` (MON-AT-25). The attempted pas
 
 - **Passwords and password hashes.** A password set or change is recorded as `<set>` or `<changed>`, never the value; the password typed at a failed sign-in is never recorded at all (MON-AT-5, MON-AT-22, MON-AX-16).
 - **Script source.** A source change is recorded as `<set>` or as KAM's source fingerprint (the first 8 bytes of the source's SHA-256, 16 hex characters), so the trail ties the change to a specific source without storing the body (MON-AT-6). The fingerprint is the same id KAM stores in its script journal, so a known one opens the superseded revision (§3.6, MON-AT-26). The editor's own text stays out of the record, exactly as the store keeps script source out of memory ([Automations.md](Automations.md) D29).
-- **Radio text.** The trail stores only administrator-typed values; names and values that come from the radio never enter it, and nothing is ever written to the page with `template.HTML` (rule 5).
+- **Radio text.** The trail stores only administrator-typed values; names and values that come from the radio never enter it, and nothing is ever written to the page with `template.HTML` (rule 5). A message view records the share code and the channel name from the configuration, never the message body, its sender or its share link (MON-AT-30).
 
 ### 3.6 Journalled versions
 
 KAM keeps a version journal of superseded script revisions, keyed by the source fingerprint (`GET /scripts/{id}/journal` lists the fingerprints, `GET /scripts/{id}/journal/{fingerprint}` returns one; [Automations.md](Automations.md) §5). When the audit page shows a source change, it asks each visible script's journal which fingerprints it holds. A fingerprint the journal knows becomes a link to `/audit/version`, which loads that revision and shows its source read-only. The current revision is not in the journal until it is replaced, so its fingerprint stays plain text (MON-AT-26..28).
+
+### 3.7 Message summary views
+
+A message summary page (`/{code}`) writes one `message.view` record for each visit that actually shows a message. The record is written where the page first has something to show: the full page when the message is already known, or the one live partial that delivers it after a cold start (that partial renders once and then stops its own refresh, so a visit cannot write twice). Nothing is recorded for the loading state, for a message that is no longer stored, or for one KAMmon refuses to show.
+
+```json
+{"seq":41,"at":"2026-12-06T14:03:05+01:00","actor":"admin","role":"admin","action":"message.view","target":{"type":"message","id":"Xk3f9Qa1bZ","name":"#emmen"},"outcome":"ok","detail":"#emmen","remote":"192.168.1.20"}
+```
+
+The page words the target as `message on #emmen (Xk3f9Qa1bZ)`. The record is plain text: there is no link to the message, because retention prunes it while the trail stays permanent.
 
 ## 4. What the page shows
 
@@ -194,6 +206,12 @@ A sign-in record is appended only after the check has decided the answer (accept
 | MON-AT-28 | The trail page still renders, without links, when KAM is down, automations are disabled, or a fingerprint is not in the journal; the version view says which of these it is. | MUST |
 | MON-AT-29 | The journal reads are administrator-only, bounded to 16 scripts per page, memoized per request, and skipped after the first failure; a viewer never triggers one. | MUST |
 
+### 5.7 Message summary views
+
+| ID | Requirement | Level |
+|---|---|---|
+| MON-AT-30 | A successful render of a message summary appends exactly one `message.view` record: the full page, or the single live partial that delivers the message after a cold start. Guests are recorded as `Guest`; the loading state, a refused message and one that is no longer stored append nothing; `target` is the share code with the channel name, `detail` is the channel, and no message text, sender or share link enters the record. | MUST |
+
 ## 6. Storage and configuration
 
 One data file, not part of `kammon.yml` (which stays configuration and is rewritten in place by the web-users feature). The trail is written beside it:
@@ -236,12 +254,14 @@ An administrator can read the whole trail but cannot change or remove any part o
 - A test that a failed sign-in records the attempted name and never the attempted password.
 - A test that a fingerprint KAM's journal holds becomes a link and one it does not hold stays plain text, and that opening the link shows the superseded source read-only.
 - A test that a viewer gets `403` on `/audit/version`, and that a missing fingerprint or a down KAM still renders.
+- A test that one visit to a message summary writes exactly one `message.view` record with the code and channel, that a guest is recorded as `Guest`, that the record carries no message text, and that a loading, refused or pruned message writes none (MON-AT-30).
 
 ## 9. Open points
 
 - **Retention and rotation.** The file grows for the life of the node. Trimming or rotating the oldest records would remove them, which the operator asked never to happen from the web; because administrator actions are rare, the simplest version keeps appending. Rotation, if ever wanted, is an operator-side filesystem decision, not a web feature.
 - **The remote address.** `remote` records the immediate peer, which may be a reverse proxy. Whether to trust and record `X-Forwarded-For` is left open (it is a transport concern, and KAMmon adds no transport rules of its own, D31).
 - **A separate debug log** for read-only operations (validate, dry run) is out of scope for the audit trail; it would be a different, non-permanent log if it is ever wanted.
+- **Message views in the same tail.** Views share the file and the 1000-record in-memory tail with administrator changes, with no filter and no dedupe (D72). On a hobby node that is a handful a day, far below sign-ins; if a busy link ever pushes admin changes out of the page, the upgrade is a "show views" toggle on `/audit`, not a second file.
 - **Idle session expiry.** A session dropped by the idle timeout has no request, so it is not recorded; only an explicit sign-out is.
 - **Journal breadth.** The page checks only the scripts visible on the current page, capped at 16, and only the fingerprints a source change carries. A fingerprint on older records beyond the cap stays plain text until the page is narrowed.
 - **The planned slices.** When the KISS modem (Slice 5) and room accounts (Slice 6) land, their admin actions append records through the same `internal/audit` writer, using the `modem.*` and `room.client.remove` actions in §3.3.

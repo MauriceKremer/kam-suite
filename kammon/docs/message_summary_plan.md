@@ -141,6 +141,10 @@ IDs are stable. KAMmon prefix `MON-MS-*`, KAM API prefix `API-MS-*`, script capa
 | MON-MS-10 | The summary read is on-demand from KAM and is not added to the store; memory stays bounded. | MUST |
 | MON-MS-11 | The Channels message list offers a link to each message's summary page for roles allowed to read that text. | SHOULD |
 | MON-MS-12 | With `guest_access` on, an anonymous visitor may open `/{code}` and its live partial without signing in, as the built-in `Guest` viewer; KAM's `viewable` flag still governs which messages are shown, and with `guest_access` off the route requires a session like any viewer page. | MUST |
+| MON-MS-13 | The route map marks every straight segment that spans one or more nodes without a position with a badge at its midpoint showing how many were skipped. The badge carries a count only, and no badge is drawn where no line exists (an unlocated sender at the start, a gap at the end). | MUST |
+| MON-MS-14 | When the sender has no position, the map says so in words instead of appearing to start at the first relay; the Nodes table still starts with the sender (D71). | MUST |
+| MON-MS-15 | Each direction/distance leg also shows `Hops`, the number of radio hops it covers (`1` for two neighbouring located nodes), so a leg that skipped two relays reads `3` and its map badge reads `2`. | MUST |
+| MON-MS-16 | A visit that shows a message writes one `message.view` audit record (`MON-AT-30`, D72); the loading, refused and pruned states write none. | MUST |
 
 ### 9.2 KAM API (Message Summary)
 
@@ -195,6 +199,9 @@ Work KAM first, then KAMmon, then the Starlark capability last (it depends on th
 8. **Docs.** Refresh `docs/kam-api/FeatureKamApi.md`, `requirements/MessageSummary.md` (extract the table above), `DECISIONS.md` (D65–D68), `PLAN.md`, and the kamstack pairing note for the two base-URL keys.
 
 ## 13. Tests
+
+- KAMmon route map: a gap badge counts the nodes it skipped and sits halfway along the segment, a route without skipped nodes draws none, an unlocated sender adds the explanatory note, and each leg's `Hops` equals the hops it covers (`MON-MS-13..15`).
+- KAMmon audit: one summary visit writes one `message.view` record with the code and channel, a guest is recorded as `Guest`, no message text enters it, and the loading, refused and pruned states write none (`MON-MS-16`, `MON-AT-30`).
 
 - KAM: `hop_stations` present in the message read and single-message endpoint; `share_code` computed, persisted, unique, and looked up; no key material in any response; routes read SQLite only.
 - KAMmon config: `hostaddress` accepted/validated/normalized; empty is allowed.
