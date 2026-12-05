@@ -100,7 +100,7 @@ func (s *Server) messagePartial(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Not found.", http.StatusNotFound)
 		return
 	}
-	s.execute(w, http.StatusOK, s.pages["message"], "message-live", data)
+	s.execute(w, http.StatusOK, s.templateFor(r, "message"), "message-live", data)
 	s.auditMessageView(r, data)
 }
 

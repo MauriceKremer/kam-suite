@@ -77,7 +77,7 @@ func (s *Server) advertsPartial(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/adverts", http.StatusSeeOther)
 		return
 	}
-	s.execute(w, http.StatusOK, s.pages["adverts"], "adverts-live", s.adverts(r))
+	s.execute(w, http.StatusOK, s.templateFor(r, "adverts"), "adverts-live", s.adverts(r))
 }
 
 func (s *Server) adverts(r *http.Request) advertsData {

@@ -426,7 +426,7 @@ func (s *Server) trafficPartial(w http.ResponseWriter, r *http.Request) {
 	}
 	data := s.trafficView(principalOf(r).Role, r.URL.Query())
 	var buf bytes.Buffer
-	t := s.pages["traffic"]
+	t := s.templateFor(r, "traffic")
 	parts := append([]partial{{"traffic-live", data}, {"stalebar", s.staleBar()}}, s.sideParts(r)...)
 	for _, part := range parts {
 		if err := t.ExecuteTemplate(&buf, part.name, part.data); err != nil {

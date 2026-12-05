@@ -9,10 +9,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
+	"kammon.bytecoder.nl/internal/i18n"
 )
 
 type Role string
@@ -89,8 +91,11 @@ type Config struct {
 	AuditFile        string    `yaml:"audit_file"`   // append-only trail; default next to kammon.yml (MON-AT-12)
 	Users            []User    `yaml:"users"`
 	Location         *Location `yaml:"location"`
-	TLSCert          string    `yaml:"tls_cert"` // optional: serve HTTPS directly (MON-AX-21)
-	TLSKey           string    `yaml:"tls_key"`
+	// Language is the node's UI language, one of i18n.Shipped(). Empty means
+	// follow the visitor's browser (D73, MON-L10n-1).
+	Language string `yaml:"language"`
+	TLSCert  string `yaml:"tls_cert"` // optional: serve HTTPS directly (MON-AX-21)
+	TLSKey   string `yaml:"tls_key"`
 }
 
 // SessionIdle is the idle timeout of a login session.
@@ -190,6 +195,9 @@ func (c *Config) normalize() error {
 	}
 	if c.Freshness.DownAfter <= c.Freshness.StaleAfter {
 		return errors.New("freshness.down_after must be longer than freshness.stale_after")
+	}
+	if c.Language != "" && !slices.Contains(i18n.Shipped(), c.Language) {
+		return fmt.Errorf("language must be one of %s or empty to follow the visitor's browser, got %q", strings.Join(i18n.Shipped(), ", "), c.Language)
 	}
 	if c.Location != nil {
 		if c.Location.Latitude == nil || c.Location.Longitude == nil {

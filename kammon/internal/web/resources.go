@@ -170,7 +170,7 @@ func (s *Server) channelMessagesPartial(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Not found.", http.StatusNotFound)
 		return
 	}
-	t := s.pages["channels"]
+	t := s.templateFor(r, "channels")
 	s.execute(w, http.StatusOK, t, "channel-messages", data)
 }
 
@@ -184,7 +184,7 @@ func (s *Server) channelMetricsPartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var buf bytes.Buffer
-	t := s.pages["channels"]
+	t := s.templateFor(r, "channels")
 	for _, part := range []struct {
 		name string
 		data any
@@ -440,7 +440,7 @@ func (s *Server) roomPostsPartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := s.rooms(r)
-	s.execute(w, http.StatusOK, s.pages["rooms"], "room-posts", data)
+	s.execute(w, http.StatusOK, s.templateFor(r, "rooms"), "room-posts", data)
 }
 
 // roomMetricsPartial is what htmx fetches every 2 s from the Rooms page (MON-RM-16): the metric
@@ -448,7 +448,7 @@ func (s *Server) roomPostsPartial(w http.ResponseWriter, r *http.Request) {
 func (s *Server) roomMetricsPartial(w http.ResponseWriter, r *http.Request) {
 	data := s.rooms(r)
 	var buf bytes.Buffer
-	t := s.pages["rooms"]
+	t := s.templateFor(r, "rooms")
 	for _, part := range []struct {
 		name string
 		data any

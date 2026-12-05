@@ -223,7 +223,7 @@ func (s *Server) webUsersDelete(w http.ResponseWriter, r *http.Request) {
 		Demo:  s.demo,
 		Warn:  warn,
 	}
-	s.execute(w, http.StatusOK, s.pages["web-users"], "users-table", data)
+	s.execute(w, http.StatusOK, s.templateFor(r, "web-users"), "users-table", data)
 }
 
 // findUser returns a copy of the named user, or nil when there is none (for the audit record's

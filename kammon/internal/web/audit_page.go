@@ -287,7 +287,7 @@ func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {
 
 // auditPartial answers "Show more" with the next page of records (MON-AT-16).
 func (s *Server) auditPartial(w http.ResponseWriter, r *http.Request) {
-	s.execute(w, http.StatusOK, s.pages["audit"], "audit-table", s.auditView(r.Context(), auditLimit(r)))
+	s.execute(w, http.StatusOK, s.templateFor(r, "audit"), "audit-table", s.auditView(r.Context(), auditLimit(r)))
 }
 
 // auditVersionPage opens one superseded revision from KAM's journal, read-only (MON-AT-27, 28).

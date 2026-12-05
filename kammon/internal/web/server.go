@@ -16,6 +16,7 @@ import (
 	"kammon.bytecoder.nl/internal/audit"
 	"kammon.bytecoder.nl/internal/auth"
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/store"
 	"kammon.bytecoder.nl/internal/view"
@@ -25,6 +26,7 @@ import (
 const (
 	sessionCookie = "kammon_session"
 	themeCookie   = "kammon_theme"
+	langCookie    = "kammon_lang" // D73: the language choice, mirroring the theme cookie
 )
 
 // AssetVersion is the cache-buster of the shared static assets (kammon.css, the static scripts
@@ -57,8 +59,11 @@ type Server struct {
 	sessions *auth.Sessions
 	slowdown *auth.Slowdown
 	sleep    func(time.Duration)
-	pages    map[string]*template.Template
-	static   http.Handler
+	// tmpl is the parsed page template per language then per name (D74);
+	// the language slice of the map is i18n.Shipped(), the parsed set is a
+	// clone whose tr func speaks that language.
+	tmpl   map[string]map[string]*template.Template
+	static http.Handler
 	// kam is the client of the script calls; pages never use it, only the automations admin
 	// actions do (AGENTS rule 3).
 	kam kam.Admin
@@ -101,20 +106,28 @@ func New(d Deps) (*Server, error) {
 		sessions: auth.NewSessions(d.Config.SessionIdle(), d.Now),
 		slowdown: auth.NewSlowdown(),
 		sleep:    d.Sleep,
-		pages:    map[string]*template.Template{},
 	}
-	base, err := template.ParseFS(webassets.FS, "templates/layout.html", "templates/partials/*.html")
-	if err != nil {
-		return nil, err
-	}
-	for _, name := range []string{"overview", "placeholder", "login", "traffic", "channels", "rooms", "automations", "web-users", "adverts", "audit", "audit-version", "message"} {
-		clone, err := base.Clone()
+	// Each shipped language gets its own template set: a clone of the base
+	// with page templates parsed into it, and a tr func bound to the language
+	// (D74). English's tr is the identity, so English renders byte-identical.
+	s.tmpl = map[string]map[string]*template.Template{}
+	for _, lang := range i18n.Shipped() {
+		tr := template.FuncMap{"tr": func(english string) string { return i18n.Lookup(lang, english) }}
+		base, err := template.New("").Funcs(tr).ParseFS(webassets.FS, "templates/layout.html", "templates/partials/*.html")
 		if err != nil {
 			return nil, err
 		}
-		if s.pages[name], err = clone.ParseFS(webassets.FS, "templates/pages/"+name+".html"); err != nil {
-			return nil, err
+		set := map[string]*template.Template{}
+		for _, name := range []string{"overview", "placeholder", "login", "traffic", "channels", "rooms", "automations", "web-users", "adverts", "audit", "audit-version", "message"} {
+			clone, err := base.Clone()
+			if err != nil {
+				return nil, err
+			}
+			if set[name], err = clone.ParseFS(webassets.FS, "templates/pages/"+name+".html"); err != nil {
+				return nil, err
+			}
 		}
+		s.tmpl[lang] = set
 	}
 	staticFS, err := fs.Sub(webassets.FS, "static")
 	if err != nil {
@@ -122,6 +135,23 @@ func New(d Deps) (*Server, error) {
 	}
 	s.static = http.StripPrefix("/static/", http.FileServerFS(staticFS))
 	return s, nil
+}
+
+// resolveLang follows the D73 precedence: the kammon_lang cookie when it names a
+// shipped language, then the node's configured language, then the visitor's
+// Accept-Language header among shipped languages, then English (MON-L10n-2).
+func (s *Server) resolveLang(r *http.Request) string {
+	cookie := ""
+	if c, err := r.Cookie(langCookie); err == nil {
+		cookie = c.Value
+	}
+	return i18n.Resolve(cookie, s.cfg.Language, r.Header.Get("Accept-Language"))
+}
+
+// templateFor returns the template set of the request's resolved language
+// (MON-L10n-2): render selects the set, every set shares one structure.
+func (s *Server) templateFor(r *http.Request, name string) *template.Template {
+	return s.tmpl[s.resolveLang(r)][name]
 }
 
 func (s *Server) routes() []route {
@@ -329,6 +359,9 @@ func themeOf(r *http.Request) string {
 
 type loginData struct {
 	Theme, Error, Hint string
+	// Lang is the request's resolved language (MON-L10n-2); the template set
+	// already speaks it, the layout sweeps read it for <html lang>.
+	Lang string
 	// GuestAccess shows the login page's Guest button (MON-AX-24).
 	GuestAccess bool
 	// StaticVersion is the static asset cache-buster, shared with the layout (AssetVersion).
@@ -348,14 +381,14 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renderLogin(w http.ResponseWriter, r *http.Request, status int, message string) {
-	data := loginData{Theme: themeOf(r), Error: message, GuestAccess: s.cfg.GuestAccess, StaticVersion: AssetVersion}
+	data := loginData{Theme: themeOf(r), Lang: s.resolveLang(r), Error: message, GuestAccess: s.cfg.GuestAccess, StaticVersion: AssetVersion}
 	if s.demo {
 		data.Hint = "Demo mode: admin / admin or viewer / viewer."
 		if s.cfg.GuestAccess {
 			data.Hint += " Or continue as Guest."
 		}
 	}
-	s.execute(w, status, s.pages["login"], "login", data)
+	s.execute(w, status, s.templateFor(r, "login"), "login", data)
 }
 
 func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
@@ -450,6 +483,9 @@ type page struct {
 	Nav                     []view.Page
 	UserName, RoleLabel     string
 	Theme                   string
+	// Lang is the request's resolved language (MON-L10n-2); the template set
+	// already speaks it, the layout sweep reads it for <html lang>.
+	Lang string
 	// StaticVersion is the static asset cache-buster (AssetVersion); the login
 	// page links the same version, tests keep them equal.
 	StaticVersion string
@@ -464,6 +500,7 @@ func (s *Server) pageFor(r *http.Request, active, title, subtitle string, conten
 	pg := page{
 		Title: title, Subtitle: subtitle, Active: active, Nav: view.Pages(p.Role),
 		UserName: p.User.Name, RoleLabel: "Viewer", Theme: themeOf(r),
+		Lang:          s.resolveLang(r),
 		StaticVersion: AssetVersion,
 		Stale:         s.staleBar(), Node: s.nodeBlock(), Content: content,
 	}
@@ -650,7 +687,7 @@ func (s *Server) overviewPartial(w http.ResponseWriter, r *http.Request) {
 		{"overview-automation-live-oob", data},
 		{"stalebar", s.staleBar()},
 	}, s.sideParts(r)...)
-	s.writeParts(w, parts)
+	s.writeParts(w, r, parts)
 }
 
 // overviewPart answers exactly one polled region of the overview page (MON-OV-11, DESIGN.md
@@ -665,15 +702,16 @@ func (s *Server) overviewPart(part string) http.HandlerFunc {
 			parts = append(parts, partial{"stalebar", s.staleBar()})
 			parts = append(parts, s.sideParts(r)...)
 		}
-		s.writeParts(w, parts)
+		s.writeParts(w, r, parts)
 	}
 }
 
 // writeParts renders the named templates of an htmx answer into a buffer first, so a template
-// error never sends half an answer.
-func (s *Server) writeParts(w http.ResponseWriter, parts []partial) {
+// error never sends half an answer. The named templates come from the template set of the
+// request's resolved language (MON-L10n-2).
+func (s *Server) writeParts(w http.ResponseWriter, r *http.Request, parts []partial) {
 	var buf bytes.Buffer
-	t := s.pages["overview"]
+	t := s.templateFor(r, "overview")
 	for _, part := range parts {
 		if err := t.ExecuteTemplate(&buf, part.name, part.data); err != nil {
 			http.Error(w, "Template error.", http.StatusInternalServerError)
@@ -699,7 +737,7 @@ func (s *Server) placeholder(key string) http.HandlerFunc {
 }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, name string, pg page) {
-	s.execute(w, status, s.pages[name], "layout", pg)
+	s.execute(w, status, s.templateFor(r, name), "layout", pg)
 }
 
 // execute renders into a buffer first so a template error never sends half a page.

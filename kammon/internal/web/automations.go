@@ -269,7 +269,7 @@ func (s *Server) automationsPage(w http.ResponseWriter, r *http.Request) {
 func (s *Server) scriptListPartial(w http.ResponseWriter, r *http.Request) {
 	data := s.scriptListData(principalOf(r).Role, r.URL.Query().Get("script"), nil)
 	var buf bytes.Buffer
-	t := s.pages["automations"]
+	t := s.templateFor(r, "automations")
 	parts := append([]partial{{"script-list", data}, {"stalebar", s.scriptBar()}}, s.sideParts(r)...)
 	for _, part := range parts {
 		if err := t.ExecuteTemplate(&buf, part.name, part.data); err != nil {
@@ -366,7 +366,7 @@ type scriptReply struct {
 // writeScriptReply writes the console and the out-of-band parts. Every answer swaps: a failure
 // is console text, never a missing swap (the console keeps role=status).
 func (s *Server) writeScriptReply(w http.ResponseWriter, r *http.Request, reply scriptReply) {
-	t := s.pages["automations"]
+	t := s.templateFor(r, "automations")
 	var buf bytes.Buffer
 	name := "console"
 	if reply.Fixture {
