@@ -199,3 +199,27 @@ Short version:
   where they exist.
 - Never commit databases, binaries, local configs or room keys. They are in
   `.gitignore` for a reason.
+
+## Writing Style & Natural Cadence
+
+Write in clear, direct, and varied human prose rather than smooth, formulaic "AI-default" patterns.
+
+### 1. Ban Overused AI Vocabulary & Transitions
+- Avoid cliché AI transitions and filler phrases such as: *delve, tapestry, testament, landscape, game-changer, in today's fast-paced world, it's important to note, at the end of the day, crucial, pivotal, robust, seamless, holistic, leverage, unlock, unleash*.
+- Avoid repetitive contrast templates like *"It's not just about X—it's about Y"* or *"Not only X, but also Y"* when a plain statement works better.
+- Cut throat-clearing intros and symmetrical wrap-ups that restate what was just said. Start with the point and stop when the point is made.
+
+### 2. Vary Sentence Length and Structure (Burstiness)
+- Mix short, blunt sentences with longer, detailed ones so rhythm stays uneven and natural.
+- Do not make every paragraph the same length or follow a rigid *Topic sentence -> Three supporting points -> Neat summary* mold.
+- Use active voice and concrete verbs instead of padding sentences with nominalizations (*utilization* -> *use*, *facilitate* -> *help*, *make a decision* -> *decide*).
+
+### 3. Keep Word Choice Grounded and Specific
+- Favor plain, everyday words over inflated or corporate jargon unless technical accuracy requires the term.
+- Anchor claims in concrete examples, specific trade-offs, edge cases, or real constraints rather than abstract generalities.
+- Do not force artificial enthusiasm, exclamation marks, or upbeat cheerleading.
+
+### 4. Avoid Mechanical Formatting Cliches
+- Do not bold every bullet point lead-in or turn every section into an identical checklist or numbered triad unless structure genuinely helps scanning.
+- Vary how you open sections and paragraphs; avoid repeating the exact same phrasing across consecutive items.
+- Let minor imperfections in pacing or phrasing exist where they sound natural, while keeping facts, logic, and clarity sharp.
