@@ -17,3 +17,11 @@
     return typeof value === "string" && value !== "" ? value : english;
   };
 })();
+
+// Picking a language applies at once (MON-L10n-5): the select submits its own form, the
+// server sets the cookie and sends the visitor back to the page they were reading.
+document.querySelectorAll("form.lang-form select").forEach(function (select) {
+  select.addEventListener("change", function () {
+    select.form.submit();
+  });
+});

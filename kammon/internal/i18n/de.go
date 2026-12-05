@@ -187,7 +187,6 @@ var deCatalog = map[string]string{
 	"From observed RX events":               "Aus beobachteten RX-Ereignissen",
 	"Frozen":                                "Angehalten",
 	"Generated %s\n\n":                      "Erzeugt %s\n\n",
-	"Go":                                    "Los",
 	"Group text":                            "Gruppentext",
 	"Guest":                                 "Gast",
 	"Healthy":                               "Gut",

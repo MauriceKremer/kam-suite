@@ -118,7 +118,11 @@ button.primary { background: var(--signal); color: var(--bg-0); border-color: va
 /* main */
 main { min-width: 0; padding: 0 32px 48px; }
 .topbar { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border-default); font-size: 13px; }
-.topbar .session { display: flex; align-items: flex-start; gap: 12px; }
+.topbar .session { display: flex; align-items: center; gap: 12px; }
+/* The language pick and the two buttons share one box, so the topbar reads as a single row:
+   a native select is taller than a button by a couple of pixels on every engine. */
+.topbar .session button, .topbar .session select { height: 34px; padding: 0 12px; }
+.topbar .session select { padding-right: 8px; }
 .topbar .who { color: var(--text-muted); }
 .heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin: 28px 0 24px; }
 .stale-bar { padding: 8px 0; margin-bottom: 16px; border-bottom: 1px solid var(--border-default); color: var(--warning); font-size: 13px; }
@@ -261,6 +265,8 @@ tr.traffic-detail > td { padding: 2px 12px 12px 0; }
 .login label { display: block; margin-top: 16px; font-size: 13px; color: var(--text-secondary); }
 .login input { width: 100%; margin-top: 6px; }
 .login .error { margin-top: 16px; color: var(--danger); font-size: 13px; }
+.login .lang-form { margin-top: 24px; }
+.login .lang-form select { width: 100%; }
 .login-actions { display: flex; gap: 10px; margin-top: 24px; }
 .login button { margin-top: 0; }
 body.login-page { display: block; }

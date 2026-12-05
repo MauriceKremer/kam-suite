@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{tr "Sign in"}} · KAMmon</title>
 <link rel="stylesheet" href="/static/kammon.css?v={{.StaticVersion}}">
+<script src="/static/i18n.js?v={{.StaticVersion}}" defer></script>
 </head>
 <body class="login-page">
 <main class="login">
@@ -27,7 +28,6 @@
     <select id="login-lang" name="lang">
       {{range .Langs}}<option value="{{.}}"{{if eq . $.Lang}} selected{{end}}>{{.}}</option>{{end}}
     </select>
-    <button type="submit">{{tr "Go"}}</button>
   </form>
 </main>
 </body>

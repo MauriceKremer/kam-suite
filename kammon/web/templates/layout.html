@@ -36,7 +36,6 @@
         <select name="lang" aria-label="{{tr "Language"}}">
           {{range .Langs}}<option value="{{.}}"{{if eq . $.Lang}} selected{{end}}>{{.}}</option>{{end}}
         </select>
-        <button type="submit">{{tr "Go"}}</button>
       </form>
       <button type="button" id="theme-toggle">{{tr "Light mode"}}</button>
       <form hx-post="/logout" hx-swap="none"><button type="submit">{{tr "Sign out"}}</button></form>

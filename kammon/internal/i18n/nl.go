@@ -187,7 +187,6 @@ var nlCatalog = map[string]string{
 	"From observed RX events":               "Uit waargenomen RX-gebeurtenissen",
 	"Frozen":                                "Bevroren",
 	"Generated %s\n\n":                      "Gegenereerd %s\n\n",
-	"Go":                                    "Ga",
 	"Group text":                            "Groepsbericht",
 	"Guest":                                 "Gast",
 	"Healthy":                               "Gezond",

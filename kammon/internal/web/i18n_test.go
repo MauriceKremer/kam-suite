@@ -214,7 +214,8 @@ func TestLanguageRouteRefusesOffSiteReferer(t *testing.T) {
 // shipped languages and marking the resolved one.
 func TestLanguageSelectorRendersOnLoginAndTopbar(t *testing.T) {
 	h := newHarness(t)
-	status, body, _ := get(t, h.client(t), h.ts.URL+"/login")
+	anon := h.client(t)
+	status, body, _ := get(t, anon, h.ts.URL+"/login")
 	if status != http.StatusOK || !strings.Contains(body, `action="/language"`) || !strings.Contains(body, `<option value="de"`) {
 		t.Fatalf("the login selector is missing: %d", status)
 	}
@@ -224,7 +225,25 @@ func TestLanguageSelectorRendersOnLoginAndTopbar(t *testing.T) {
 		t.Fatalf("the topbar selector is missing: %d", status)
 	}
 	if !strings.Contains(body, `<option value="en" selected>`) {
-		t.Errorf("the resolved language is not preselected: %q", body[:0])
+		t.Errorf("no option is preselected in the topbar selector")
+	}
+	// A pick applies at once: the select submits itself, so there is no Go button,
+	// and the page that runs the submit is loaded on both surfaces.
+	for _, page := range []struct {
+		name   string
+		client *http.Client
+		url    string
+	}{
+		{"login", anon, "/login"},
+		{"topbar", c, "/"},
+	} {
+		_, html, _ := get(t, page.client, h.ts.URL+page.url)
+		if strings.Contains(html, ">Go<") {
+			t.Errorf("%s: the selector still renders a Go button", page.name)
+		}
+		if !strings.Contains(html, `<script src="/static/i18n.js`) {
+			t.Errorf("%s: the script that submits the pick on change is not loaded", page.name)
+		}
 	}
 }
 

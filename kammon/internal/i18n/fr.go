@@ -187,7 +187,6 @@ var frCatalog = map[string]string{
 	"From observed RX events":               "D'après les événements RX observés",
 	"Frozen":                                "Figé",
 	"Generated %s\n\n":                      "Généré le %s\n\n",
-	"Go":                                    "OK",
 	"Group text":                            "Texte de groupe",
 	"Guest":                                 "Invité",
 	"Healthy":                               "Sain",
