@@ -36,3 +36,16 @@ for (const diagram of document.querySelectorAll('.mermaid')) {
     diagram.setAttribute('role', 'region');
     diagram.setAttribute('aria-label', `${diagram.closest('section').querySelector('h2').textContent} diagram`);
 }
+
+// The language switcher remembers the choice and navigates there, but a saved choice
+// never redirects on load: a search result must land on the page it names (MONO-13).
+const languageSelect = document.querySelector('#manual-lang');
+
+if (languageSelect) {
+    languageSelect.addEventListener('change', () => {
+        // "nl/KAMmon.html" or "../de/KAMmon.html" names a tree; an English path names none.
+        const tree = languageSelect.value.match(/(?:^|\/)([a-z]{2})\//);
+        try { localStorage.setItem('kam-manual-lang', tree ? tree[1] : 'en'); } catch {}
+        location.href = languageSelect.value;
+    });
+}

@@ -1,6 +1,6 @@
 # Plan: Multi-language manuals
 
-**Status:** Proposed (2026-12-05).
+**Status:** In progress (2026-12-05): slices 0, 3 and the English style pass are done; the chrome, the four trees and the landing page are landing in this branch.
 **Scope:** The reader manuals in `docs/manuals/` become available in Dutch, German, French and Spanish, alongside the English originals. Published by the same GitHub Pages workflow that uploads `docs/` today. Requirement ids `DOC-MAN-*` (see slice 0); decisions MONO-08..MONO-13 in [DECISIONS.md](DECISIONS.md). The KAMmon UI's own translation is a separate, finished piece of work: [kammon/docs/PLAN-I18n.md](../kammon/docs/PLAN-I18n.md).
 
 ## Goal
@@ -97,11 +97,26 @@ Vertical slices: change one thing, check it in a browser, tick it.
 
 ### 6. Playbook and honesty pass
 
-- [ ] A "Adding a manual language" section: copy a tree, translate the three manuals, keep anchors, run the check, name a maintainer, add it to the switcher and the landing page.
+- [x] A "Adding a manual language" section: copy a tree, translate the three manuals, keep anchors, run the check, name a maintainer, add it to the switcher and the landing page.
 - [ ] Each translated guide gets one sentence in its own language at the top of the reference-heavy sections: these pages are English, and here is where they are.
 - [ ] Update `README.md` and `docs/index.html` language lines; update [skills/kam-manuals-style.md](../skills/kam-manuals-style.md) with one rule: translations keep anchors, markup and the reading level, and are reviewed by a native reader.
 
 **Done when:** a volunteer could add Italian without asking how.
+
+## Adding a manual language
+
+A manual language ships complete or not at all (DOC-MAN-08), with a native maintainer named in the table above. One branch, one pull request.
+
+1. **Copy a tree.** `cp -r docs/manuals/nl docs/manuals/it`, then translate the three reader manuals page by page. English stays where it is; only the three translated pages live in the tree.
+2. **Keep the furniture.** Same section order, same heading hierarchy, same `id` attributes, same `<pre>` and `<code>` blocks, same `manuals.css` and `manuals.js` links (as `../manuals.css` from inside a tree). The check fails on a missing anchor, so a section you skip will be caught before a reader finds it.
+3. **Never translate the contracts.** Commands, configuration keys, API paths, file names, units, and the names KAM, KAMmon, kamstack, MeshCore, LoRa, KISS, Starlark, SQLite.
+4. **Link into your own tree**, and to an English reference page only when the link carries `data-english-only="true"` on the same line — the check demands it, and it is what tells a reader the page is English. Say so in your own language next to the link (DOC-MAN-10).
+5. **Set the language on the page.** `<html lang="it">`, translated `<title>`, `<meta name="description">`, `<link rel="alternate" hreflang="…">` for every language the page now has, and the switcher in the chrome with native names in its options.
+6. **Write in the style guide's cadence**, in your language: beginner first, terms expanded on first use, plain verbs, varied sentence length, no new markup, no new CSS (DOC-MAN-07).
+7. **Run the check.** `./scripts/check-manuals-lang.sh` must print `ok`. It cannot read your prose; it can read your anchors, links and `lang`.
+8. **Read it as a native reader, aloud if possible.** Fix wording, not layout. A translated manual that reads like a translation of English syntax is not finished.
+9. **Check the fonts.** The vendored fonts are latin-only, so a language with `ł ą ę ř ě ů` needs a latin-ext subset. German, French, Spanish and Dutch do not.
+10. **Record it.** Add a row to the language table above, add the language to the switcher block on every translated page and to `docs/index.html`, and mention it in `README.md`.
 
 ## Effort
 
