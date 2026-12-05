@@ -1,6 +1,6 @@
 # Plan: Multi-language manuals
 
-**Status:** In progress (2026-12-05): slices 0, 3 and the English style pass are done; the chrome, the four trees and the landing page are landing in this branch.
+**Status:** Built (2026-12-05): the chrome, the switcher, the four trees, the landing page and the CI check. Open: the native-reader review of each translation (DOC-MAN-08) and the demo read of every page.
 **Scope:** The reader manuals in `docs/manuals/` become available in Dutch, German, French and Spanish, alongside the English originals. Published by the same GitHub Pages workflow that uploads `docs/` today. Requirement ids `DOC-MAN-*` (see slice 0); decisions MONO-08..MONO-13 in [DECISIONS.md](DECISIONS.md). The KAMmon UI's own translation is a separate, finished piece of work: [kammon/docs/PLAN-I18n.md](../kammon/docs/PLAN-I18n.md).
 
 ## Goal
@@ -49,59 +49,63 @@ Vertical slices: change one thing, check it in a browser, tick it.
 
 ### 0. Scope, ids and decisions
 
-- [ ] Add `DOC-MAN-01..08` and the boundaries above to a new `docs/manuals/REQUIREMENTS.md` (the manuals are published files, not a module, so the requirement file lives beside them rather than in a component's `docs/requirements/`).
-- [ ] Add `DOC` to [CONVENTIONS.md](CONVENTIONS.md) with its areas; record MONO-08..MONO-13 in [DECISIONS.md](DECISIONS.md).
-- [ ] Link this plan from [implementationplan.md](implementationplan.md) and from the manuals skill.
+- [x] Add `DOC-MAN-01..08` and the boundaries above to a new `docs/manuals/REQUIREMENTS.md` (the manuals are published files, not a module, so the requirement file lives beside them rather than in a component's `docs/requirements/`).
+- [x] Add `DOC` to [CONVENTIONS.md](CONVENTIONS.md) with its areas; record MONO-08..MONO-13 in [DECISIONS.md](DECISIONS.md).
+- [x] Link this plan from [implementationplan.md](implementationplan.md) and from the manuals skill.
 
 **Done when:** ids and boundaries are agreed before any file is copied.
 
 ### 1. One tree, one manual, nothing else
 
-- [ ] Create `docs/manuals/nl/` and translate `KAMmon.html` into it, complete, as the proof of the shape: same anchors, same sections, `lang="nl"`, translated title, description and sidebar.
-- [ ] Fix what the move exposes: `../manuals.css`, `../manuals.js`, `../fonts/`, reference links to `../Architecture.html`.
+- [x] Create `docs/manuals/nl/` and translate `KAMmon.html` into it, complete, as the proof of the shape: same anchors, same sections, `lang="nl"`, translated title, description and sidebar.
+- [x] Fix what the move exposes: `../manuals.css`, `../manuals.js`, `../fonts/`, reference links to `../Architecture.html`.
 
 **Done when:** the Dutch KAMmon page reads as a real manual, its anchors work, and the English page is untouched.
 
 ### 2. The chrome and the switcher
 
-- [ ] Add one `<select class="manual-lang">` to the sidebar of every manual (English included), listing English, Dutch, German, French and Spanish, marking the current one, and pointing at the sibling tree — English points at `../` from a subdirectory, `nl/` from the root. Only offer languages whose tree actually has that page; the rest are omitted, never dead links (MONO-12 checks this).
-- [ ] `manuals.js` gains the handler: on change, remember `kam-manual-lang` and navigate. On load, if there is no remembered choice and the current tree is English, offer the browser's language by… doing nothing until asked: no automatic redirect, because a reader who lands on an English page from a search result must not be bounced elsewhere.
-- [ ] `<link rel="alternate" hreflang="…">` for the languages a page exists in, plus `hreflang="x-default"` on the English page.
-- [ ] Translate the chrome words in the Dutch tree: "Contents", "On this page", "Manuals", the skip link, the theme toggle's label, the language label.
+- [x] Add one `<select class="manual-lang">` to the sidebar of every manual (English included), listing English, Dutch, German, French and Spanish, marking the current one, and pointing at the sibling tree — English points at `../` from a subdirectory, `nl/` from the root. Only offer languages whose tree actually has that page; the rest are omitted, never dead links (MONO-12 checks this).
+- [x] `manuals.js` gains the handler: on change, remember `kam-manual-lang` and navigate. On load, if there is no remembered choice and the current tree is English, offer the browser's language by… doing nothing until asked: no automatic redirect, because a reader who lands on an English page from a search result must not be bounced elsewhere.
+- [x] `<link rel="alternate" hreflang="…">` for the languages a page exists in, plus `hreflang="x-default"` on the English page.
+- [x] Translate the chrome words in the Dutch tree: "Contents", "On this page", "Manuals", the skip link, the theme toggle's label, the language label.
 
 **Done when:** switching language from the English manual lands on the Dutch page of the same manual, and back; the remembered choice applies to the next manual opened.
 
 ### 3. The integrity check
 
-- [ ] `scripts/check-manuals-lang.sh` (POSIX shell, no dependency): for every language directory under `docs/manuals/`, assert the file set is a subset of English with no extra files; every `id="…"` in the English page exists in the translated page; every relative `href` resolves to a file that exists and does not leave the tree except for a deliberate root English page; `<html lang>` matches the directory name.
-- [ ] Wire it into [.github/workflows/ci.yml](../.github/workflows/ci.yml) beside the API-contract diff step, so a stale translation fails the PR that staled it.
-- [ ] Add a `data-english-only` marker for the reference links a translated guide may legitimately point at, and require the check to see it.
+- [x] `scripts/check-manuals-lang.sh` (POSIX shell, no dependency): for every language directory under `docs/manuals/`, assert the file set is a subset of English with no extra files; every `id="…"` in the English page exists in the translated page; every relative `href` resolves to a file that exists and does not leave the tree except for a deliberate root English page; `<html lang>` matches the directory name.
+- [x] Wire it into [.github/workflows/ci.yml](../.github/workflows/ci.yml) beside the API-contract diff step, so a stale translation fails the PR that staled it.
+- [x] Add a `data-english-only` marker for the reference links a translated guide may legitimately point at, and require the check to see it.
 
 **Done when:** deleting one anchor from a translated page, or adding a section in English only, fails the check with a message naming the file and the anchor.
 
 ### 4. KAM Suite and KAM, Dutch
 
-- [ ] Translate `KAMSuite.html` and `KAM.html` into `nl/`.
-- [ ] The `docs/index.html` landing page gets the same switcher, and its manual list links into the chosen tree.
-- [ ] KAMmon's sidebar "Manuals" link (D38) carries the visitor's resolved language — `…/kam-suite/nl/` when the tree has the page, the English root otherwise.
+- [x] Translate `KAMSuite.html` and `KAM.html` into `nl/`.
+- [x] The `docs/index.html` landing page gets the same switcher, and its manual list links into the chosen tree.
+- [x] KAMmon's sidebar "Manuals" link (D38) carries the visitor's resolved language — `…/kam-suite/nl/` when the tree has the page, the English root otherwise.
 
 **Done when:** a Dutch reader can go from the landing page through the suite overview into KAM and KAMmon without meeting an English word except the intentional reference pages.
 
 ### 5. German, French, Spanish
 
-- [ ] `de/` first (the largest community), then `fr/`, then `es/`, the same three manuals each.
+- [x] `de/` first (the largest community), then `fr/`, then `es/`, the same three manuals each.
 - [ ] A native reader reads each tree before it is ticked; fix wording, not layout.
-- [ ] Check the diacritic-heavy headings in each tree: the manuals vendor latin-only fonts (`hanken-grotesk`, `roboto-mono`, `syncopate`), so Polish and Czech need a latin-ext subset. German, French and Spanish do not.
+- [x] Check the diacritic-heavy headings in each tree: the manuals vendor latin-only fonts (`hanken-grotesk`, `roboto-mono`, `syncopate`), so Polish and Czech need a latin-ext subset. German, French and Spanish do not.
 
 **Done when:** all four trees pass slice 3's check and a native reader has read each.
 
 ### 6. Playbook and honesty pass
 
 - [x] A "Adding a manual language" section: copy a tree, translate the three manuals, keep anchors, run the check, name a maintainer, add it to the switcher and the landing page.
-- [ ] Each translated guide gets one sentence in its own language at the top of the reference-heavy sections: these pages are English, and here is where they are.
-- [ ] Update `README.md` and `docs/index.html` language lines; update [skills/kam-manuals-style.md](../skills/kam-manuals-style.md) with one rule: translations keep anchors, markup and the reading level, and are reviewed by a native reader.
+- [x] Each translated guide gets one sentence in its own language at the top of the reference-heavy sections: these pages are English, and here is where they are.
+- [x] Update `README.md` and `docs/index.html` language lines; update [skills/kam-manuals-style.md](../skills/kam-manuals-style.md) with one rule: translations keep anchors, markup and the reading level, and are reviewed by a native reader.
 
 **Done when:** a volunteer could add Italian without asking how.
+
+**Still open:** no translation has been read by a native speaker yet
+(DOC-MAN-08), and nobody has opened the four trees in a browser to see long German
+and French words against the 820px column. Both are named here rather than ticked.
 
 ## Adding a manual language
 
