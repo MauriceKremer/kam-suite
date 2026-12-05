@@ -55,14 +55,14 @@
         <header>
             <span>Reference</span>
             <h1>Architecture</h1>
-            <p>See every part of KAM in one layered map, then follow a message through it.</p>
+            <p>Every part of KAM on one layered map, with a message traced through them.</p>
             <p>This page covers KAM itself. For how KAMmon and kamstack fit around it, see the <a href="KAMSuite.html">KAM Suite manual</a>.</p>
             <p><span class="badge badge-green">Implemented</span><span>Describes the code as it stands on 6 November 2026. Room servers are implemented; the <a href="FeatureRoomServer.html">Room Server manual</a> tracks their hardware verification.</span></p>
         </header>
         <article class="prose">
             <section id="overview">
                 <h2>How to Read This Page</h2>
-                <p>KAM is one program that runs on your computer. It listens to a MeshCore radio, saves what it hears in a database, runs your scripts, and can host room servers. Inside, it is split into small parts. Each part does one job and hands its result to the next part.</p>
+                <p>KAM is one program that runs on your computer. It listens to a MeshCore radio, saves what it hears in a database, runs your scripts, and can host room servers. Inside, it splits into small parts. Each does one job and hands the result to the next.</p>
                 <p>This page draws those parts as <strong>layers</strong>. Higher layers use lower layers; a lower layer never needs to know what is above it. That is why a broken script or room cannot stop the radio from receiving.</p>
                 <h3>What the diagram's shapes mean</h3>
                 <ul>
@@ -91,7 +91,7 @@
 
             <section id="layers">
                 <h2>The Layered Map</h2>
-                <p>Read from top to bottom: people and tools, then four layers inside KAM, then the hardware and files. The column on the right lists the shared building blocks that every layer uses.</p>
+                <p>Read from top to bottom: people and tools, then four layers inside KAM, then the hardware and files. The right column lists the building blocks every layer shares.</p>
                 <div id="arch-controls" hidden>
                     <div class="arch-flows" id="arch-flows" role="group" aria-label="Highlight a journey on the diagram"></div>
                     <p class="arch-flow-summary" id="arch-flow-summary" aria-live="polite"></p>
@@ -248,7 +248,7 @@
             <section id="room-server">
                 <h2>How the Room Server Receives Packets</h2>
                 <p>The route loop never calls the room server by name. It only knows a <strong>packet tap</strong>: a list of functions to call when a room-type packet arrives. When KAM starts, <code>internal/node</code> adds the room service's <code>HandlePacket</code> function to that list. That is the entire connection between the two.</p>
-                <p>Two rules keep the radio safe. The tap function runs on the route loop's own goroutine, so it must return at once. And the room server does its real work on a separate goroutine, which it feeds from a small queue.</p>
+                <p>Two rules keep reception moving. The tap function runs on the route loop's own goroutine, so it must return at once. The room server does its real work on a separate goroutine, fed by a small queue.</p>
 
                 <div class="mermaid arch-diagram" id="room-sequence">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 660" role="img" aria-labelledby="seq-title seq-desc">
@@ -329,7 +329,7 @@
                         <text class="note" x="98" y="628">one frame at a time; the writer loop waits for TxDone</text>
                     </svg>
                 </div>
-                <p class="text-sm">Figure 2. A packet's trip to the room server and the acknowledgement's trip back. Solid arrows are calls or hand-offs; dashed arrows are returns or later effects.</p>
+                <p class="text-sm">Figure 2. A packet's trip to the room server, and the acknowledgement coming back. Solid arrows are calls or hand-offs; dashed arrows are returns or later effects.</p>
 
                 <h3>The steps</h3>
                 <table>
@@ -366,7 +366,7 @@ unsubscribePackets = manager.SubscribePackets(service.HandlePacket)</code></pre>
                     <li><strong>Rooms stay optional.</strong> The <code>kiss</code> package does not import <code>room</code>; the room package imports <code>kiss</code>. The router only knows a function type, so KAM works with no rooms configured, and a room that fails to start never stops the radio.</li>
                     <li><strong>A slow room cannot stall reception.</strong> Saving to SQLite takes disk time. The route loop never waits for it, because the tap only drops a packet into a queue.</li>
                     <li><strong>No locking on room state.</strong> One worker owns every room, client list and push cursor. Nothing else reads or writes them.</li>
-                    <li><strong>Overload loses packets, not control.</strong> A full queue drops the newest packet and counts it, so a burst costs a lost packet rather than a frozen radio. KAM cannot guarantee that every packet is delivered.</li>
+                    <li><strong>Overload shows up as lost packets.</strong> A full queue drops the newest packet and counts it, so a burst costs a packet rather than a frozen radio. KAM cannot guarantee that every packet is delivered.</li>
                     <li><strong>Duplicates never reach the room.</strong> The duplicate check runs before the tap, so a packet heard through two repeaters is handled once.</li>
                 </ul>
 
@@ -387,7 +387,7 @@ unsubscribePackets = manager.SubscribePackets(service.HandlePacket)</code></pre>
 
             <section id="waiting">
                 <h2>Queues and Priorities</h2>
-                <p>Every hand-off between two parts goes through a waiting line of fixed size. Fixed sizes mean a burst of radio traffic cannot make KAM run out of memory or freeze. When a line is full, KAM sheds load in a known way instead.</p>
+                <p>Every hand-off between two parts goes through a waiting line of fixed size. A fixed size means a burst of radio traffic cannot run KAM out of memory or freeze it. When a line fills, the table below says what is dropped.</p>
                 <table>
                     <thead><tr><th>Hand-off</th><th>Size</th><th>When it is full</th></tr></thead>
                     <tbody>
@@ -401,7 +401,7 @@ unsubscribePackets = manager.SubscribePackets(service.HandlePacket)</code></pre>
                 </table>
                 <p>Disk space gets the same treatment. Adverts are stored one record per node: hearing a node again updates its existing record instead of adding a new one. KAM deletes the oldest-heard records when the database passes the <code>adverts:</code> settings in <code>kam.yml</code> (checked at startup and every hour). Stored channel messages (group texts) have no such cap yet.</p>
                 <h3>Who goes first on the air</h3>
-                <p>All outgoing packets share one radio, so the transmit scheduler sends the lowest-numbered priority first. Pushes and adverts are the ones allowed to wait when the airtime budget is spent, so they cannot crowd out the answers people are waiting for.</p>
+                <p>All outgoing packets share one radio, so the transmit scheduler sends the lowest-numbered priority first. Only pushes and adverts are held back when the airtime budget is spent, so a room push cannot delay the acknowledgement a client is waiting for.</p>
                 <table>
                     <thead><tr><th>Priority</th><th>Name</th><th>Used for</th><th>Can wait</th></tr></thead>
                     <tbody>
@@ -416,7 +416,7 @@ unsubscribePackets = manager.SubscribePackets(service.HandlePacket)</code></pre>
 
             <section id="lifecycle">
                 <h2>Start-up and Shutdown</h2>
-                <p><code>internal/node</code> builds the parts in an order where each part only uses things that already exist. It stops them in nearly the reverse order, so nothing is closed while another part still needs it.</p>
+                <p><code>internal/node</code> builds the parts so that each one uses only things that already exist. It stops them in nearly the reverse order, so nothing is closed while another part still needs it.</p>
                 <h3>Start-up order</h3>
                 <ol>
                     <li>Load the channel keys from <code>kam.yml</code> into the parser registry.</li>

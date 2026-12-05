@@ -30,6 +30,14 @@ jobs:
       - name: Check the pinned KAM contract
         run: diff kam/docs/FeatureKamApi.md docs/kam-api/FeatureKamApi.md
 
+      - name: Check the manual translations
+        run: |
+          if ! ./scripts/check-manuals-lang.sh; then
+            echo "::error::A translated manual is out of step with its English page."
+            echo "Run ./scripts/check-manuals-lang.sh locally; each line names the file and the missing anchor, dead link or wrong language."
+            exit 1
+          fi
+
       - name: Verify gofmt
         run: |
           unformatted=$(gofmt -l kam kammon kamstack)

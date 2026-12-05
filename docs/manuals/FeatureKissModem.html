@@ -60,7 +60,7 @@
         <header>
             <span>Feature Manual</span>
             <h1>KISS Modem Command Layer</h1>
-            <p>An explanation of how KAM communicates with the MeshCore KISS radio modem.</p>
+            <p>How KAM talks to the MeshCore KISS radio modem.</p>
             <p class="mt-4"><span class="badge badge-green">Implemented</span> <span class="text-sm text-slate-500 ml-2">Code is complete; radio responses, TX timing and the reboot-reset and unplug drills were verified on a Heltec V3 in October and November 2026.</span></p>
         </header>
 
@@ -72,7 +72,7 @@
                 <p>KAM does not talk to a radio chip. It talks to a <strong>MeshCore KISS modem</strong>: a small board running MeshCore's <code>kiss_modem</code> firmware that does the LoRa work and exposes a serial port. The <strong>KISS (Keep It Simple, Stupid)</strong> protocol carries two kinds of traffic over that port: radio packets, and a set of control commands (called <code>SetHardware</code>) for configuring and querying the modem.</p>
 
                 <div class="info-box info-box-blue">
-                    <strong>Goal of the command layer:</strong> a safe, typed, validated Go API, so that callers never build raw frames, a bad radio setting is caught before it is sent, and the modem is not overwhelmed with simultaneous transmissions.
+                    <strong>Goal of the command layer:</strong> a safe, typed, validated Go API, so callers never build raw frames, a bad radio setting is caught before it is sent, and the modem is not overwhelmed with simultaneous transmissions.
                 </div>
 
                 <div class="info-box info-box-amber">
@@ -346,7 +346,7 @@
                         <tr><td>8</td><td><code>GetCurrentRssi</code>, <code>GetNoiseFloor</code>, <code>GetAirtime(255)</code></td><td>Logged. The airtime sets the transmit-gate timeout.</td></tr>
                     </tbody>
                 </table>
-                <p>The whole startup has a 10-second budget; each request keeps its own 1-second timeout. A summary line logs the device name, firmware version, the radio values the modem echoed and the RSSI and noise-floor readings.</p>
+                <p>One summary line logs the device name, firmware version, the radio values the modem echoed, and the RSSI and noise-floor readings.</p>
 
                 <h3>Optional configuration</h3>
                 <p>Unset optional keys leave modem defaults untouched. Radio values are validated during YAML load and again by the typed client.</p>
@@ -402,7 +402,7 @@
             <!-- Technical Deep Dive -->
             <section id="technical">
                 <h2>Technical Deep Dive</h2>
-                <p>This section is intended for developers and intermediate users who need to understand the implementation details.</p>
+                <p>This section explains how the pieces above are implemented. It is written for developers and for intermediate users who need the detail.</p>
 
                 <details>
                     <summary>Request slot and Ping barrier</summary>
@@ -452,7 +452,7 @@
                         </blockquote>
                         <p>The gate timeout is <code>txdelay + 10 &times; slot_time + 3 &times; airtime(255)</code>. KAM reads airtime through <code>GetAirtime</code> after <code>SetRadio</code>; if unavailable, the calculation uses a conservative 1000 ms airtime fallback. Actual timing still needs hardware measurement.</p>
                         <p>The retry may duplicate a frame the modem had actually sent. Receivers drop such duplicates by payload hash; a lost frame cannot be recovered. <code>Manager.Counters()</code> reports TX completion, busy, retry, timeout, rejected-length and unmatched-response counts.</p>
-                        <p>Priorities, airtime budgets and fairness between senders are not part of this feature. They belong to the transmit scheduler built for the <a href="FeatureRoomServer.html">room server</a>, which sits on top of this pacing: it hands the writer one frame at a time and learns that the modem is free from <code>TxDone</code>, or from a <code>TxAbandoned</code> event when the writer drops a frame after a second <code>TxBusy</code> or a gate timeout.</p>
+                        <p>Priorities, airtime budgets and fairness between senders are not part of this feature. They belong to the transmit scheduler built for the <a href="FeatureRoomServer.html">room server</a>, which sits on top of this pacing. It hands the writer one frame at a time and learns that the modem is free from <code>TxDone</code>, or from a <code>TxAbandoned</code> event when the writer drops a frame after a second <code>TxBusy</code> or a gate timeout.</p>
                     </div>
                 </details>
 

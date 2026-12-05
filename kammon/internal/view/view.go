@@ -92,7 +92,7 @@ var pages = []Page{
 	{Key: "audit", Title: "Audit trail", Path: "/audit", Icon: "scroll-text", Admin: true},
 	{Key: "automations", Title: "Automations", Path: "/automations", Icon: "workflow", Admin: true},
 	{Key: "modem", Title: "KISS modem", Path: "/modem", Icon: "cpu", Admin: true},
-	{Key: "manuals", Title: "Manuals", Path: "https://mauricekremer.github.io/kam-suite/", Icon: "arrow-up-right", External: true},
+	{Key: "manuals", Title: "Manuals", Path: manualsRoot, Icon: "arrow-up-right", External: true},
 }
 
 // Pages lists the sidebar entries a role may use (MON-AX-12). The manuals link (D38) is not a page: it lists with every role and has no route.
@@ -116,10 +116,30 @@ func Pages(role config.Role, lang string) []Page {
 			if title := titles[p.Key]; title != "" {
 				p.Title = title
 			}
+			if p.Key == "manuals" {
+				p.Path = manualsPath(lang)
+			}
 			out = append(out, p)
 		}
 	}
 	return out
+}
+
+// manualsRoot is the published manuals site (D38): Pages publishes docs/, so the
+// English reader manual sits at manuals/KAMSuite.html and each language tree at
+// manuals/<code>/KAMSuite.html (MONO-09, DOC-MAN-01). No tree has an index page.
+const manualsRoot = "https://mauricekremer.github.io/kam-suite/manuals/KAMSuite.html"
+
+// manualsPath sends the visitor to the reader manual in their own language when that
+// tree exists, and to the English one otherwise. Only the three reader manuals are
+// translated (MONO-10), so English and the four trees are the known set here.
+func manualsPath(lang string) string {
+	switch lang {
+	case "nl", "de", "fr", "es":
+		return "https://mauricekremer.github.io/kam-suite/manuals/" + lang + "/KAMSuite.html"
+	default:
+		return manualsRoot
+	}
 }
 
 // Find returns a page by key.

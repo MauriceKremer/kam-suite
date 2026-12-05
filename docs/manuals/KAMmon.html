@@ -6,13 +6,19 @@
     <meta name="description" content="A guide to KAMmon, the web monitor for a KAM node: what it shows, how it signs people in, how to run it in demo mode and against a real KAM.">
     <title>KAMmon Manual</title>
     <link href="manuals.css" rel="stylesheet">
+    <link rel="alternate" hreflang="en" href="KAMmon.html">
+    <link rel="alternate" hreflang="nl" href="nl/KAMmon.html">
+    <link rel="alternate" hreflang="de" href="de/KAMmon.html">
+    <link rel="alternate" hreflang="fr" href="fr/KAMmon.html">
+    <link rel="alternate" hreflang="es" href="es/KAMmon.html">
+    <link rel="alternate" hreflang="x-default" href="KAMmon.html">
     <script>try{var t=localStorage.getItem("kam-theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
     <script src="manuals.js" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <aside>
-        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentation</span></span><button class="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentation</span></span><div class="manual-lang"><label for="manual-lang">Language</label><select id="manual-lang"><option value="KAMmon.html" lang="en" hreflang="en" selected>English</option><option value="nl/KAMmon.html" lang="nl" hreflang="nl">Nederlands</option><option value="de/KAMmon.html" lang="de" hreflang="de">Deutsch</option><option value="fr/KAMmon.html" lang="fr" hreflang="fr">Français</option><option value="es/KAMmon.html" lang="es" hreflang="es">Español</option></select></div><button class="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
 </div>
         <details class="manual-navigation" open>
             <summary>Contents</summary>
@@ -63,9 +69,9 @@
         <article class="prose">
             <section id="overview">
                 <h2>What KAMmon Is</h2>
-                <p>KAMmon is a website that shows one KAM node at work. It runs on the same computer as KAM and talks to it over KAM's local REST API: it asks KAM what the radio heard, how busy the channel is, who the rooms' clients are, and which scripts are installed. You look at the screens and, when you are an administrator, you change things from them.</p>
+                <p>KAMmon is a website that shows one KAM node at work. It runs on the same computer as KAM and reads KAM's local REST API. Through that API it asks what the radio heard, how busy the channel is, who the rooms' clients are and which scripts are installed. You read the screens. As an administrator, you also change things from them.</p>
                 <p><strong>KAM does the radio work. KAMmon provides the web interface.</strong> KAM starts, receives, stores messages and runs scripts without KAMmon. It does not register KAMmon as a client, check whether KAMmon is alive, or wait for it to read anything. A stopped or slow KAMmon changes nothing for KAM.</p>
-                <p>The screens are written for hobbyists. They explain themselves in plain words and repeat what the numbers actually mean: "Remembered clients" is not "online", and "Echo matches" is not "verified". When KAM has not answered for a while, the pages say so instead of pretending the numbers are current.</p>
+                <p>The screens are written for hobbyists, and they say what a number actually means: "Remembered clients" is not "online", and "Echo matches" is not "verified". When KAM has not answered for a while, the pages say so instead of showing old numbers as if they were current.</p>
                 <table>
                     <thead><tr><th>Capability</th><th>Current status</th></tr></thead>
                     <tbody>
@@ -114,7 +120,7 @@
                 <h2>Try It in Demo Mode</h2>
                 <p>Demo mode starts a fake KAM with generated traffic, so no radio is needed. You need Go 1.25 or newer:</p>
                 <pre><code class="language-bash">go run ./cmd/kammon -demo</code></pre>
-                <p>Open <code>http://127.0.0.1:8080</code> in a browser. Two accounts exist for the demo: <code>admin</code> / <code>admin</code> is an administrator, and <code>viewer</code> / <code>viewer</code> can look only. Starting a server on a port your computer already uses fails with an address-in-use error; stop the other process first, or pass a different address. Demo mode answers every page from generated data, so no message you see came from a radio.</p>
+                <p>Open <code>http://127.0.0.1:8080</code> in a browser. Two accounts exist for the demo: <code>admin</code> / <code>admin</code> is an administrator, and <code>viewer</code> / <code>viewer</code> can look only. If the port is already taken, the server stops with an address-in-use error; stop the other process first, or pass a different address. Every page is answered from generated data, so no message you see came from a radio.</p>
                 <p>Stop the demo with <code>Ctrl-C</code>. If you lose track of a demo you started in the background, the repository's <code>scripts/kill-kammon.sh</code> stops it.</p>
             </section>
 
@@ -149,7 +155,7 @@
                     </tbody>
                 </table>
                 <h3>2. Start KAM first</h3>
-                <p>KAMmon reads from KAM; it cannot receive alone. Start KAM as usual (its API listener is on by default on port 8766), and leave it running. KAMmon starting first only shows a down message until KAM answers.</p>
+                <p>KAMmon reads from KAM; it cannot receive alone. Start KAM as usual (its API listener is on by default on port 8766) and leave it running. Start KAMmon first and it shows a down message until KAM answers.</p>
                 <h3>3. Start KAMmon</h3>
                 <pre><code class="language-bash">go run ./cmd/kammon -config kammon.local.yml</code></pre>
                 <p>Sign in with one of the users you wrote into the settings file. The site is a working monitor: nothing it shows comes from the demo generator, and a control appears only after the matching KAM feature has answered once. A page the running KAM does not serve shows a muted line, "Needs a newer KAM", instead of empty numbers.</p>
@@ -165,7 +171,7 @@
 
             <section id="independence">
                 <h2>KAMmon Is a Client</h2>
-                <p>KAM serves one local REST API and does not know KAMmon exists. Nothing in KAM stores state for KAMmon, subscribes to it, or waits for it: the API keeps its event ring full whether or not anyone reads it, and the oldest events are replaced first. KAMmon is a reader with permission to send some changes, and KAMmon keeps every conclusion it draws in its own memory.</p>
+                <p>KAM serves one local REST API and does not know KAMmon exists. Nothing in KAM stores state for KAMmon, subscribes to it, or waits for it: the API keeps its event ring full whether or not anyone reads it, and the oldest events are replaced first. KAMmon is a reader with permission to send some changes, and it keeps what it learns in its own memory.</p>
                 <p>This separation goes both ways. You can stop KAMmon for hours and KAM keeps receiving, storing and running scripts. You can run a different client against the same API — the <a href="FeatureMonitorApi.html">backend API manual</a> describes what a client may ask for. And KAMmon holds none of KAM's data on disk: a restart costs the session logins and the in-memory history, then it rebuilds from KAM.</p>
             </section>
 
@@ -175,7 +181,7 @@
                     <li><strong>Passwords are plain text.</strong> Web users, like channel keys and room passwords, live in readable settings files. Protect the machine and the files; the format does not hide anything.</li>
                     <li><strong>An admin is an admin from anywhere.</strong> The web role travels with the user and adds no network conditions. Only sign in as an administrator from a computer and network you trust.</li>
                     <li><strong>KAM's own API has no authentication.</strong> It listens on loopback, and any local program can read or change what it serves. KAMmon's login protects its own screens, not KAM.</li>
-                    <li><strong>Viewers are filtered at render, not at KAM.</strong> KAM returns full data to KAMmon; the allow list decides what each browser sees. The filtering is server-side, so a viewer cannot read restricted text by editing the page.</li>
+                    <li><strong>Viewers are filtered on the server, not at KAM.</strong> KAM returns full data to KAMmon; the allow list decides what each browser sees, so a viewer cannot read restricted text by editing the page.</li>
                     <li><strong>Radio text is unverified input.</strong> Message bodies and senders come from the air; the site escapes them when rendering and never trusts them as structure.</li>
                     <li><strong>The console shows one hop.</strong> Signal strength is not displayed on traffic lists: it describes the hop the measurement was taken at, usually a nearby repeater, not the original sender's link.</li>
                     <li><strong>History is short by design.</strong> In-memory history ends with the process. For a lasting record, use KAM's SQLite database; for a shareable board, <a href="FeatureRoomServer.html">KAM's room servers</a> are the tool.</li>
@@ -185,13 +191,13 @@
             <section id="troubleshooting">
                 <h2>Troubleshooting</h2>
                 <h3>The pages say KAM is down or slow to answer</h3>
-                <p>Check that the KAM process is running and that <code>kam_monitor_url</code> points at it. A fresh KAMmon may out-ask an older KAM: the address it polls then answers 404, the poller pauses that read for <code>not_served</code>, and the pages say "Needs a newer KAM". Update KAM to gain the missing surface.</p>
+                <p>Check that the KAM process is running and that <code>kam_monitor_url</code> points at it. A fresh KAMmon can ask for more than an older KAM offers: the address it polls then answers 404, the poller pauses that read for <code>not_served</code>, and the pages say "Needs a newer KAM". Update KAM to get those pages.</p>
                 <h3>Sign-in fails</h3>
                 <p>Confirm the user and password against the settings file KAMmon was started with, and that the role line is intact. Repeated failures from one address are deliberately slowed; wait a moment and try again. A restart of KAMmon signs everyone out, because sessions live only in memory.</p>
                 <h3>Channel text is missing on the Traffic page</h3>
                 <p>A viewer sees a channel, its messages and its sender names only when KAM marks it viewable; administrators see every channel. If a channel is missing for a viewer, check the channel's <code>admin_only</code> setting in <code>kam.yml</code>, and that the running KAM actually decrypts the channel — KAMmon cannot show text KAM could not decode. An older KAM that does not send the setting shows viewers no channels at all. The old <code>viewer_text_channels</code> line in <code>kammon.yml</code> is ignored; KAMmon logs a warning when it finds it.</p>
                 <h3>A control does nothing</h3>
-                <p>Controls that change something answer in place, and a failure keeps your input visible. A "Changed elsewhere" answer means another save happened first: reload the page to see the current version, then apply your change again. A control about modem radio first shows the exact commands in a preview; check that dialog before applying.</p>
+                <p>Controls that change something answer in place, and a failure keeps your input visible. A "Changed elsewhere" answer means another save happened first: reload the page to see the current version, then apply your change again. A control that touches the radio shows the exact commands in a preview first; check that dialog before you apply.</p>
                 <h3>The demo will not start</h3>
                 <p>An address-in-use error means the port is taken; stop the other process or choose another address. Demo mode needs no radio and no KAM, but it does need a Go toolchain to build. Stopping with <code>Ctrl-C</code> is enough; <code>scripts/kill-kammon.sh</code> stops a lost background process.</p>
             </section>

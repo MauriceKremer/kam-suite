@@ -127,6 +127,27 @@ body > aside {
 .theme-toggle .icon-moon { display: none; }
 :root[data-theme="light"] .theme-toggle .icon-moon { display: block; color: var(--text-primary); }
 :root[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+
+/* Language switcher: brand, language, theme in source order. It takes the pushing
+   margin from the theme button and matches its height, so the row lines up; the
+   label is clipped rather than shown, the select's value names the language. The
+   select does not fit beside the brand in a 224px sidebar, so that row wraps. */
+.manual-brand:has(.manual-lang) { flex-wrap: wrap; }
+.manual-lang { margin: 0 0 0 auto; }
+.manual-lang + .theme-toggle { margin-left: 0; }
+.manual-lang label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.manual-lang select {
+  max-width: 100%;
+  height: 34px;
+  padding: 0 6px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--text-muted);
+  font: 500 12px var(--font-body);
+  cursor: pointer;
+}
+.manual-lang select:hover { background: var(--bg-3); color: var(--text-primary); }
 .manual-navigation { margin: 0; border: 0; }
 .manual-navigation > summary { display: none; }
 .manual-navigation > .navigation-section { display: block; }
@@ -417,7 +438,7 @@ footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border
 @media print {
   :root, :root[data-theme="light"] { color-scheme: light; --bg-0: #ffffff; --bg-1: #f8fafc; --bg-2: #f1f5f9; --bg-3: #e2e8f0; --text-primary: #0f172a; --text-secondary: #334155; --text-muted: #526174; --signal: #2563eb; --success: #147a43; --warning: #a45b00; --danger: #c42c48; --info: #1d4ed8; --info-strong: #1d4ed8; --success-strong: #147a43; --warning-strong: #a45b00; --danger-strong: #c42c48; --border-subtle: #0000000f; --border-default: #0000001f; }
   body { display: block; background: #ffffff; color: var(--text-primary); }
-  body > aside, .skip-link, .theme-toggle { display: none; }
+  body > aside, .skip-link, .theme-toggle, .manual-lang { display: none; }
   body > main { max-width: none; padding: 0; }
   .prose table, .prose pre { overflow: visible; }
   .prose pre { white-space: pre-wrap; }

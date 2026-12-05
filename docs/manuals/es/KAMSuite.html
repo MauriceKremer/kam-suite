@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Instala, ejecuta y actualiza la suite KAM en una Raspberry Pi: KAM para la radio, KAMmon para las pantallas y kamstack para la configuración, las actualizaciones y la vuelta atrás.">
+    <title>Manual de KAM Suite</title>
+    <link href="../manuals.css" rel="stylesheet">
+    <link rel="alternate" hreflang="en" href="../KAMSuite.html">
+    <link rel="alternate" hreflang="nl" href="../nl/KAMSuite.html">
+    <link rel="alternate" hreflang="de" href="../de/KAMSuite.html">
+    <link rel="alternate" hreflang="fr" href="../fr/KAMSuite.html">
+    <link rel="alternate" hreflang="es" href="../es/KAMSuite.html">
+    <link rel="alternate" hreflang="x-default" href="../KAMSuite.html">
+    <script>try{var t=localStorage.getItem("kam-theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+    <script src="../manuals.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <aside>
+        <div class="manual-brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><strong>KAM <span class="mon">Suite</span></strong><span>Documentación</span></span><div class="manual-lang"><label for="manual-lang">Idioma</label><select id="manual-lang"><option value="../KAMSuite.html" lang="en" hreflang="en">English</option><option value="../nl/KAMSuite.html" lang="nl" hreflang="nl">Nederlands</option><option value="../de/KAMSuite.html" lang="de" hreflang="de">Deutsch</option><option value="../fr/KAMSuite.html" lang="fr" hreflang="fr">Français</option><option value="../es/KAMSuite.html" lang="es" hreflang="es" selected>Español</option></select></div><button class="theme-toggle" type="button" aria-label="Cambiar al modo oscuro"><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+</div>
+        <details class="manual-navigation" open>
+            <summary>Contenido</summary>
+            <details class="navigation-section" open>
+                <summary>En esta página</summary>
+                <nav aria-label="En esta página">
+                    <a href="#overview">Qué es la suite</a>
+                    <a href="#parts">Las tres piezas</a>
+                    <a href="#requirements">Qué necesitas</a>
+                    <a href="#install">Instalar en una Pi</a>
+                    <a href="#first-run">Primer arranque</a>
+                    <a href="#everyday">Comandos del día a día</a>
+                    <a href="#update">Actualizaciones y vuelta atrás</a>
+                    <a href="#layout">Dónde vive cada cosa</a>
+                    <a href="#security">Seguridad y TLS</a>
+                    <a href="#troubleshooting">Solución de problemas</a>
+                    <a href="#reference">Glosario y fuentes</a>
+                </nav>
+            </details>
+            <details class="navigation-section" open>
+                <summary>Manuales</summary>
+                <nav aria-label="Manuales">
+                    <a href="KAMSuite.html" aria-current="page">KAM Suite</a>
+                    <a href="KAM.html">Guía de KAM</a>
+                    <a href="KAMmon.html">KAMmon</a>
+                    <a href="../Architecture.html" data-english-only="true">Architecture</a>
+                    <a href="../FeatureStarlark.html" data-english-only="true">Starlark Automations</a>
+                    <a href="../FeatureKissModem.html" data-english-only="true">KISS Modem</a>
+                    <a href="../FeatureRoomServer.html" data-english-only="true">Room Server</a>
+                    <a href="../FeatureMonitorApi.html" data-english-only="true">Backend API</a>
+                </nav>
+            <details class="navigation-section" open>
+                <summary>En línea</summary>
+                <nav aria-label="En línea">
+                    <a href="https://mauricekremer.github.io/kam-suite/" target="_blank" rel="noopener">Leer en línea <span aria-hidden="true">&#8599;</span></a>
+                </nav>
+            </details>
+            </details>
+        </details>
+    </aside>
+    <main id="main-content" tabindex="-1">
+        <header>
+            <span>El conjunto emparejado</span>
+            <h1>KAM Suite</h1>
+            <p>Tres programas en Go para un nodo MeshCore: KAM se ocupa de la radio, KAMmon lo muestra en el navegador y kamstack instala y actualiza la pareja.</p>
+            <p><span class="badge badge-green">Implementado</span><span>Instalar, configurar, estado, registros, doctor, actualizar y volver atrás ya funcionan. Estado comprobado el 29 de noviembre de 2026.</span></p>
+        </header>
+        <article class="prose">
+            <section id="overview">
+                <h2>Qué es la suite</h2>
+                <p>La suite KAM son tres programas pequeños que salen juntos de un mismo repositorio. Un nodo MeshCore tiene tres tareas: escuchar la radio, mostrar lo que oye y mantener la instalación al día. Cada programa se ocupa de una, y ninguno necesita a los otros dos sanos para seguir con la suya.</p>
+                <table>
+                    <thead><tr><th>Programa</th><th>Qué hace</th><th>Dónde se ejecuta</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>kam</strong></td><td>Conecta la radio KISS de MeshCore, descodifica los paquetes, los guarda en SQLite, aloja salas, ejecuta automatizaciones en Starlark y sirve una API REST local.</td><td>En el nodo, junto a la radio.</td></tr>
+                        <tr><td><strong>kammon</strong></td><td>Un monitor web que lee la API REST de KAM y muestra el tráfico, los canales, los anuncios de dispositivos, las salas, los scripts y un registro de auditoría. Guarda el historial solo en memoria.</td><td>En el nodo, o en otro equipo de la LAN que alcance la API de KAM.</td></tr>
+                        <tr><td><strong>kamstack</strong></td><td>Instala la pareja, escribe las unidades de systemd, descubre la radio, informa del estado de salud y actualiza los dos binarios con copia de seguridad y vuelta atrás.</td><td>En una Raspberry Pi (u otra máquina Linux con systemd).</td></tr>
+                    </tbody>
+                </table>
+                <p>Los tres salen en una sola versión etiquetada. La misma etiqueta nombra el código exacto de KAM y de KAMmon, así que la pareja no puede desincronizarse: no hay una versión aparte que fijar.</p>
+                <div class="info-box info-box-blue"><p><strong>KAM está abierto. KAMmon es un cliente.</strong> KAM nunca sabe que KAMmon existe: no guarda estado para él, no lo espera ni depende de él. KAMmon lee la API y lleva su propia memoria a corto plazo. Solo <code>kamstack</code> trata a los dos como una pareja.</p></div>
+            </section>
+
+            <section id="parts">
+                <h2>Las tres piezas</h2>
+                <h3>KAM: el nodo</h3>
+                <p>KAM es dueño de la radio y del registro. Abre el puerto serie, recibe tramas KISS, descodifica lo que puede y escribe los mensajes y el estado de las salas en una base de datos SQLite local. También ejecuta los servidores de sala, los scripts de Starlark y la API REST que leen otros programas locales. KAM funciona sin KAMmon y sin <code>kamstack</code> instalados; es la pieza que tiene que seguir en marcha.</p>
+                <p>Lee la <a href="KAM.html">Guía de KAM</a> para el camino del principiante, desde la radio hasta el mensaje guardado, y <a href="../Architecture.html" data-english-only="true">Architecture</a> (en inglés) para los flujos internos.</p>
+                <h3>KAMmon: las pantallas</h3>
+                <p>KAMmon es la vista en el navegador. Consulta la API de KAM a intervalos, guarda en memoria un historial acotado y arma las páginas que ven los lectores y los administradores con la sesión iniciada. No hay base de datos, y el servidor web es lo único que ejecuta. Si paras KAMmon, KAM sigue recibiendo; si paras KAM, KAMmon marca sus cifras como desfasadas o caídas.</p>
+                <p>Lee el <a href="KAMmon.html">manual de KAMmon</a> para las páginas, los roles y el modo de demostración.</p>
+                <h3>kamstack: el instalador y el actualizador</h3>
+                <p><code>kamstack</code> es una herramienta de línea de comandos, no un demonio. Crea el usuario y los directorios, escribe <code>kam.yml</code> y <code>kammon.yml</code>, genera las contraseñas de KAMmon, instala las unidades de systemd, encuentra la ruta by-id de la radio, imprime un informe de salud y actualiza la pareja a partir del manifiesto de una versión. systemd ejecuta los servicios; <code>kamstack</code> los arranca, los detiene y los informa.</p>
+                <div class="info-box info-box-amber"><p><strong>La pareja solo existe aquí.</strong> Todo lo que tiene que ver con ejecutar KAM y KAMmon juntos vive en <code>kamstack</code>. El código y las guías de KAM nunca mencionan KAMmon; estos manuales compartidos son el sitio donde se describe la suite como un todo.</p></div>
+            </section>
+
+            <section id="requirements">
+                <h2>Qué necesitas</h2>
+                <ul>
+                    <li>Una Raspberry Pi (u otra máquina Linux con systemd) con una compilación admitida de ARM de 64 o 32 bits, o de x86-64. El objetivo previsto es Raspberry Pi OS.</li>
+                    <li>Una radio compatible con MeshCore conectada por USB. La eliges durante el primer arranque; <code>kamstack</code> escribe una ruta estable <code>/dev/serial/by-id/...</code>, nunca un <code>/dev/ttyUSB*</code> renumerado.</li>
+                    <li>Acceso de root para los comandos de instalación, configuración y servicio. Las páginas web y la API de KAM no necesitan root.</li>
+                    <li>Una red que la Pi alcance para la descarga, y un navegador en la misma LAN (o un túnel en el que confíes) para abrir KAMmon.</li>
+                </ul>
+                <p>No necesitas Go en la Pi: la versión publicada trae los binarios ya compilados. Solo lo necesitas si compilas los componentes desde el código fuente.</p>
+            </section>
+
+            <section id="install">
+                <h2>Instalar en una Pi</h2>
+                <p>Ejecuta el script de arranque como root en una máquina recién instalada. Elige la arquitectura correcta, verifica el SHA-256 de la descarga, instala <code>kamstack</code>, ejecuta <code>kamstack setup</code> e instala después el <code>kam</code> y el <code>kammon</code> que corresponden a esa misma versión.</p>
+                <pre><code class="language-bash">curl -fsSL https://github.com/MauriceKremer/kam-suite/releases/latest/download/install.sh | sudo sh</code></pre>
+                <p>El script pide el nombre del nodo e imprime las dos contraseñas generadas de KAMmon <strong>una sola vez</strong>. Apúntalas antes de que el terminal siga avanzando.</p>
+                <table>
+                    <thead><tr><th>Paso</th><th>Qué ocurre</th></tr></thead>
+                    <tbody>
+                        <tr><td>Descarga</td><td>El script elige <code>kamstack_linux_amd64</code>, <code>arm64</code> o <code>armv7</code> y lo comprueba contra el <code>SHA256SUMS</code> de la versión.</td></tr>
+                        <tr><td><code>kamstack setup</code></td><td>Crea el usuario <code>kamstack</code> y los directorios de instalación, configuración y datos; escribe <code>kam.yml</code> y <code>kammon.yml</code>; genera las contraseñas web; escribe y arranca las dos unidades de systemd.</td></tr>
+                        <tr><td><code>kamstack update</code></td><td>Lee el manifiesto de la versión, instala el <code>kam</code> y el <code>kammon</code> que corresponden y pasa la comprobación de salud.</td></tr>
+                    </tbody>
+                </table>
+                <p>La configuración acepta algunas opciones cuando la ejecutas tú:</p>
+                <pre><code class="language-bash">sudo kamstack setup --node-name my-node --port /dev/ttyUSB0 --yes</code></pre>
+                <p><code>--node-name</code> toma por defecto el nombre del equipo. <code>--port</code> toma por defecto <code>/dev/ttyUSB0</code>; cámbialo con <code>kamstack usb</code> después de configurar. <code>--yes</code> acepta los valores por defecto sin preguntar.</p>
+                <h3>Instalar a mano</h3>
+                <p>Si compilas desde el código fuente, compila <code>kamstack</code> desde la raíz del repositorio, instálalo en <code>/opt/kamstack/bin</code> y déjale el resto:</p>
+                <pre><code class="language-bash">go build -o kamstack ./kamstack
+sudo install -d -m 0755 /opt/kamstack/bin
+sudo install -m 0755 kamstack /opt/kamstack/bin/kamstack
+sudo kamstack setup
+sudo kamstack update</code></pre>
+                <p>La configuración se niega a ejecutarse si <code>kam.yml</code> o <code>kammon.yml</code> ya existen. Aparta el fichero antiguo o edítalo; no lo borres.</p>
+            </section>
+
+            <section id="first-run">
+                <h2>Primer arranque</h2>
+                <p>Con la radio conectada, deja que <code>kamstack</code> la encuentre y escriba la ruta estable en la configuración de KAM:</p>
+                <pre><code class="language-bash">sudo kamstack usb</code></pre>
+                <p>Recoge después un informe de salud. Es lo primero que hay que leer cuando algo va mal, y el fichero que se adjunta a un informe de error:</p>
+                <pre><code class="language-bash">sudo kamstack doctor</code></pre>
+                <p>El informe cubre las versiones, las rutas, los dos ficheros de configuración, el dispositivo serie y el enlace con el módem, las unidades de systemd, la API de KAM, las páginas de KAMmon, el espacio libre en disco y las últimas líneas del journal.</p>
+                <p>Abre <code>http://&lt;pi-address&gt;:8080</code> e inicia sesión con uno de los usuarios generados. La propia API de KAM se queda en <code>127.0.0.1:8766</code>; por defecto, KAMmon es lo único a lo que deberías llegar desde la LAN.</p>
+            </section>
+
+            <section id="everyday">
+                <h2>Comandos del día a día</h2>
+                <table>
+                    <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>sudo kamstack status</code></td><td>Muestra en una sola pantalla el estado de las dos unidades, la API de KAM, la página de KAMmon y el enlace con el módem.</td></tr>
+                        <tr><td><code>sudo kamstack start</code></td><td>Arranca los dos servicios.</td></tr>
+                        <tr><td><code>sudo kamstack stop</code></td><td>Detiene los dos servicios.</td></tr>
+                        <tr><td><code>sudo kamstack restart</code></td><td>Reinicia los dos servicios después de un cambio de configuración.</td></tr>
+                        <tr><td><code>sudo kamstack logs -f</code></td><td>Sigue el journal de las dos unidades con <code>journalctl</code>. <code>-n N</code> fija cuántas líneas mostrar.</td></tr>
+                        <tr><td><code>sudo kamstack usb</code></td><td>Lista los dispositivos serie, elige la radio y escribe su ruta by-id en <code>kam.yml</code>.</td></tr>
+                        <tr><td><code>sudo kamstack doctor</code></td><td>Imprime el informe de salud para el informe de error.</td></tr>
+                        <tr><td><code>kamstack version</code></td><td>Imprime la versión de <code>kamstack</code> y las de la pareja instalada.</td></tr>
+                    </tbody>
+                </table>
+                <p><code>kamstack</code> nunca supervisa un proceso ni recoge o rota registros. systemd ejecuta los servicios; <code>journalctl</code> guarda el historial, que lees con <code>journalctl</code> o con <code>kamstack logs</code>.</p>
+            </section>
+
+            <section id="update">
+                <h2>Actualizaciones y vuelta atrás</h2>
+                <p>Primero pregunta y después aplica:</p>
+                <pre><code class="language-bash">sudo kamstack update --check
+sudo kamstack update</code></pre>
+                <p><code>--check</code> imprime la versión instalada y la disponible, y sale con <code>0</code> si estás al día o con <code>2</code> si hay una actualización, así que un script o un temporizador pueden usar el resultado.</p>
+                <p>Una actualización descarga el manifiesto y los dos archivos, verifica cada SHA-256, detiene las dos unidades, guarda una copia de la base de datos y de las claves de las salas, cambia los binarios, arranca la pareja y comprueba durante diez segundos el <code>/v1/status</code> de KAM y la página de KAMmon.</p>
+                <ul>
+                    <li>La copia va a <code>/var/lib/kamstack/backups/</code> y conserva las tres más recientes.</li>
+                    <li>Los binarios anteriores se quedan como <code>kam.prev</code> y <code>kammon.prev</code>.</li>
+                    <li>Si la comprobación de salud falla, se reponen los binarios anteriores y se arrancan otra vez.</li>
+                    <li>Una actualización nunca toca <code>/etc/kamstack/*</code> ni el contenido de la base de datos, y nunca borra <code>kam.db</code>.</li>
+                </ul>
+                <h3>Volver atrás a mano</h3>
+                <p>Después de una actualización correcta puedes volver a los binarios anteriores a propósito:</p>
+                <pre><code class="language-bash">sudo systemctl stop kamstack-kam kamstack-kammon
+sudo mv /opt/kamstack/bin/kam.prev /opt/kamstack/bin/kam
+sudo mv /opt/kamstack/bin/kammon.prev /opt/kamstack/bin/kammon
+sudo systemctl start kamstack-kam kamstack-kammon</code></pre>
+                <p>La copia de la base de datos se queda en <code>/var/lib/kamstack/backups/</code>. Restáurala solo si la versión nueva cambió el esquema y el binario antiguo no puede leerla. No borres <code>kam.db</code> para arreglar un problema; restaura una copia o empieza de cero con un directorio de datos vacío, a propósito.</p>
+            </section>
+
+            <section id="layout">
+                <h2>Dónde vive cada cosa</h2>
+                <table>
+                    <thead><tr><th>Ruta</th><th>Qué hay</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>/opt/kamstack/bin</code></td><td><code>kam</code>, <code>kammon</code>, <code>kamstack</code> y las copias <code>.prev</code>.</td></tr>
+                        <tr><td><code>/etc/kamstack/kam.yml</code></td><td>La configuración de KAM: nombre del nodo, puerto de la radio, canales y salas.</td></tr>
+                        <tr><td><code>/etc/kamstack/kammon.yml</code></td><td>La configuración de KAMmon: usuarios web, contraseñas, dirección de escucha e intervalos de consulta.</td></tr>
+                        <tr><td><code>/var/lib/kamstack/kam.db</code></td><td>La base de datos SQLite de KAM, con sus ficheros WAL.</td></tr>
+                        <tr><td><code>/var/lib/kamstack/rooms/</code></td><td>Las claves de identidad de las salas. Cópialas junto con la base de datos.</td></tr>
+                        <tr><td><code>/var/lib/kamstack/backups/</code></td><td>Copias de las actualizaciones; se conservan las tres más recientes.</td></tr>
+                        <tr><td><code>kamstack-kam.service</code></td><td>El servicio de KAM.</td></tr>
+                        <tr><td><code>kamstack-kammon.service</code></td><td>El servicio de KAMmon.</td></tr>
+                    </tbody>
+                </table>
+                <p>Los secretos están en texto plano en los ficheros YAML a propósito, igual que las claves de canal. <code>kamstack</code> genera las contraseñas web una vez y nunca guarda una segunda copia.</p>
+            </section>
+
+            <section id="security">
+                <h2>Seguridad y TLS</h2>
+                <ul>
+                    <li><strong>La API de KAM escucha solo en loopback por defecto.</strong> Escucha en <code>127.0.0.1:8766</code> y no tiene autenticación propia. No la expongas.</li>
+                    <li><strong>KAMmon sirve la LAN en <code>:8080</code>.</strong> Esa es la instalación doméstica prevista: un inicio de sesión protege las páginas y el operador decide quién alcanza la máquina.</li>
+                    <li><strong>Salir de la LAN exige TLS.</strong> Usa un proxy inverso con HTTPS, o los ajustes <code>tls_cert</code> y <code>tls_key</code> del propio KAMmon, antes de exponer el sitio.</li>
+                    <li><strong>Un administrador lo es desde cualquier sitio.</strong> El rol web viaja con el usuario y no añade condiciones de red; inicia sesión como administrador solo desde una red en la que confíes.</li>
+                </ul>
+            </section>
+
+            <section id="troubleshooting">
+                <h2>Solución de problemas</h2>
+                <h3>La configuración dice que ya existe</h3>
+                <p><code>kamstack setup</code> se niega a sobrescribir <code>/etc/kamstack/kam.yml</code> o <code>kammon.yml</code>. Aparta el fichero existente si quieres uno nuevo, o edítalo en su sitio. Las unidades y los directorios se pueden recrear sin riesgo.</p>
+                <h3>No aparece la radio</h3>
+                <p>Revisa el cable USB y que la placa tenga corriente, y vuelve a ejecutar <code>sudo kamstack usb</code>. La herramienta escribe una ruta by-id para que el puerto no cambie al reconectar. Si no aparece ningún dispositivo válido, confirma que el firmware expone una interfaz serie KISS.</p>
+                <h3>KAMmon no puede guardar un usuario web</h3>
+                <p>Las unidades antiguas ejecutaban KAMmon en solo lectura bajo <code>ProtectSystem=strict</code>. <code>kamstack doctor</code> lo señala. Las instalaciones nuevas traen la unidad corregida; en un nodo antiguo, añade un drop-in con <code>ReadWritePaths=/etc/kamstack</code>, ejecuta <code>sudo systemctl daemon-reload</code> y reinicia la unidad.</p>
+                <h3>El journal dice «no such column»</h3>
+                <p>La base de datos es más antigua que el binario en marcha. No la borres. Restaura una copia anterior a la actualización, o empieza de cero con un directorio de datos vacío, a propósito, después de apartar el antiguo. <code>kamstack doctor</code> nombra este caso en vez de adivinar.</p>
+                <h3>La comprobación dice que hay una versión nueva, pero la actualización falla</h3>
+                <p>Lee el error y el journal. Un checksum que no cuadra significa que la descarga se cortó o que el archivo de la versión cambió; repite la comprobación. Un fallo de la comprobación de salud deja los binarios anteriores en marcha; usa <code>kamstack status</code> y <code>kamstack logs</code> para ver por qué no llegó a arrancar la pareja nueva.</p>
+            </section>
+
+            <section id="reference">
+                <h2>Glosario y fuentes</h2>
+                <table>
+                    <thead><tr><th>Término</th><th>Qué significa en palabras llanas</th></tr></thead>
+                    <tbody>
+                        <tr><td>Suite KAM</td><td>Los tres programas de este repositorio: <code>kam</code>, <code>kammon</code> y <code>kamstack</code>.</td></tr>
+                        <tr><td>Nodo</td><td>El equipo que está junto a la radio y ejecuta KAM.</td></tr>
+                        <tr><td>Pareja a juego</td><td>Una versión de KAM y una de KAMmon instaladas juntas desde la misma etiqueta de versión.</td></tr>
+                        <tr><td>Manifiesto</td><td>El fichero de la versión que nombra el archivo de cada componente, su URL y su SHA-256; <code>kamstack update</code> lo lee.</td></tr>
+                        <tr><td>Comprobación de salud</td><td>La espera de diez segundos tras una actualización para que respondan la API de KAM y la página de KAMmon.</td></tr>
+                        <tr><td>Ruta by-id</td><td>Una ruta de dispositivo serie que nombra la propia radio, no el número de puerto que el núcleo asigne por casualidad.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Adónde ir después</h3>
+                <ul>
+                    <li><a href="KAM.html">Guía de KAM</a>: el nodo, la radio y la primera configuración en palabras llanas.</li>
+                    <li><a href="KAMmon.html">Manual de KAMmon</a>: las páginas, los roles, el modo de demostración y lo que el monitor recuerda.</li>
+                    <li><a href="../Architecture.html" data-english-only="true">Architecture</a> (en inglés): cómo viaja un paquete por las capas y las colas de KAM.</li>
+                    <li><a href="../FeatureMonitorApi.html" data-english-only="true">Backend API</a> (en inglés): qué puede pedirle a KAM KAMmon u otro cliente local.</li>
+                </ul>
+                <h3>Fuentes técnicas</h3>
+                <p>Esta guía sigue el software <code>kamstack</code> publicado. El repositorio guarda los documentos detallados que hay detrás:</p>
+                <ul>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kamstack/README.md">README de kamstack</a>: instalación, primer arranque, actualización, copias de seguridad y TLS.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kamstack/docs/PLAN.md">plan de kamstack</a>: los identificadores de requisito (<code>DST-n</code>) y el orden de construcción.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kamstack/docs/DECISIONS.md">decisiones de kamstack</a>: por qué la herramienta funciona como funciona.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/docs/RELEASING.md">Publicación de versiones</a>: una etiqueta, una versión y los archivos que publica.</li>
+                </ul>
+            </section>
+        </article>
+        <footer>Manual de KAM Suite &middot; Guía de instalación y actualización &middot; Actualizado el 29 de noviembre de 2026</footer>
+    </main>
+</body>
+</html>
