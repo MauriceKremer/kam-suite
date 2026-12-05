@@ -158,7 +158,7 @@ func (s *Server) overview(role config.Role, lang string, rangeKey string) overvi
 		if total > 0 {
 			pct = float64(w.Count[c]) / float64(total) * 100
 		}
-		data.Classes = append(data.Classes, classRow{Key: c.Key(), Name: i18n.Lookup(lang, c.String()), Count: thousands(w.Count[c]), Percent: fmt.Sprintf("%.0f%%", pct)})
+		data.Classes = append(data.Classes, classRow{Key: c.Key(), Name: className(lang, c), Count: thousands(w.Count[c]), Percent: fmt.Sprintf("%.0f%%", pct)})
 	}
 
 	allow := s.viewableChannels()
@@ -310,5 +310,20 @@ func dutyMetric(lang string, st kam.Status, have bool) metric {
 }
 
 func slotWidthText(lang string, d time.Duration) string {
-	return countIn(lang, int(d/time.Minute), "minute")
+	return countIn(lang, int(d/time.Minute), "1 minute", "%d minutes")
+}
+
+// className names a packet class (store.Class) in the request's language. The words are
+// literals, one per class, because a lookup built from c.String() could never be translated.
+func className(lang string, c store.Class) string {
+	switch c {
+	case store.ClassGroupText:
+		return i18n.Lookup(lang, "Group text")
+	case store.ClassAdvert:
+		return i18n.Lookup(lang, "Adverts")
+	case store.ClassRoom:
+		return i18n.Lookup(lang, "Room traffic")
+	default:
+		return i18n.Lookup(lang, "Other")
+	}
 }

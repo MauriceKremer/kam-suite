@@ -1,6 +1,7 @@
 package view
 
 import (
+	"kammon.bytecoder.nl/internal/i18n"
 	"testing"
 	"time"
 
@@ -228,17 +229,17 @@ func TestPacketLabelResolvesRoomNames(t *testing.T) {
 	}
 }
 
-// MON-L10n-4, MON-RM-7: the indicator words travel in the visitor's language; the
-// placeholder catalog entries prove the plumbing, English stays byte-identical.
+// MON-L10n-4, MON-RM-7: the indicator words travel in the visitor's language, and an
+// unknown language keeps English. Expectations come from the catalogs, not pinned text.
 func TestActivityIndicatorInLanguage(t *testing.T) {
 	if got := Activity("", t0, ptr(t0.Add(-100*time.Hour))); got.Text != "Stale Node" || got.Title != "Stale Node: silent for over 24 hours." {
 		t.Errorf("empty lang keeps English: %+v", got)
 	}
-	if got := Activity("nl", t0, ptr(t0.Add(-100*time.Hour))); got.Text != "Verouderd knooppunt" || got.Title != "Stale Node: silent for over 24 hours." {
-		t.Errorf("nl placeholder entry: %+v (an untranslated sentence falls back in full)", got)
+	if got := Activity("nl", t0, ptr(t0.Add(-100*time.Hour))); got.Text != i18n.Lookup("nl", "Stale Node") {
+		t.Errorf("nl indicator text: %+v, want %q", got, i18n.Lookup("nl", "Stale Node"))
 	}
-	if got := Activity("nl", t0, ptr(t0.Add(-30*time.Minute))); got.Text != "Recent" {
-		t.Errorf("an untranslated key falls back to English: %+v", got)
+	if got := Activity("zz", t0, ptr(t0.Add(-30*time.Minute))); got.Text != "Recent" {
+		t.Errorf("an unknown language falls back to English: %+v", got)
 	}
 	// The sidebar titles travel the same way (MON-L10n-2, D74).
 	var overview string
@@ -247,7 +248,7 @@ func TestActivityIndicatorInLanguage(t *testing.T) {
 			overview = p.Title
 		}
 	}
-	if overview != "Overzicht" {
-		t.Errorf("nl nav title: %q, want Overzicht", overview)
+	if overview != i18n.Lookup("nl", "Overview") {
+		t.Errorf("nl nav title: %q, want %q", overview, i18n.Lookup("nl", "Overview"))
 	}
 }

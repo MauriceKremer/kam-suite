@@ -161,7 +161,7 @@ func (s *Server) adverts(r *http.Request) advertsData {
 	data.Metrics = []channelMetric{
 		{Label: i18n.Lookup(lang, "Nodes stored"), Value: thousands(len(list)), Caption: i18n.Lookup(lang, "One row per public key; KAM keeps the newest advert")},
 		{Label: i18n.Lookup(lang, "Advertised a position"), Value: thousands(located), Caption: i18n.Lookup(lang, "Only these nodes are plotted on the map")},
-		{Label: i18n.Lookup(lang, "Repeaters"), Value: thousands(repeaters), Caption: pluralCount(lang, roomServers, "room server")},
+		{Label: i18n.Lookup(lang, "Repeaters"), Value: thousands(repeaters), Caption: pluralCount(lang, roomServers, "1 room server", "%s room servers")},
 		{Label: i18n.Lookup(lang, "Silent over 24 h"), Value: thousands(silent), Caption: i18n.Lookup(lang, "Stale Node: no advert heard in a day")},
 	}
 
@@ -202,12 +202,14 @@ func advertName(lang string, a kam.Advert) string {
 // are the contract's field names, not a single guessed role.
 func advertRoles(lang string, a kam.Advert) string {
 	var roles []string
+	// One literal lookup per flag: a name held in a variable cannot be translated.
 	for _, role := range []struct {
-		on   bool
-		name string
-	}{{a.IsRepeater, "repeater"}, {a.IsRoomServer, "room server"}, {a.IsChatNode, "chat node"}, {a.IsSensor, "sensor"}} {
+		on    bool
+		words string
+	}{{a.IsRepeater, i18n.Lookup(lang, "repeater")}, {a.IsRoomServer, i18n.Lookup(lang, "room server")},
+		{a.IsChatNode, i18n.Lookup(lang, "chat node")}, {a.IsSensor, i18n.Lookup(lang, "sensor")}} {
 		if role.on {
-			roles = append(roles, i18n.Lookup(lang, role.name))
+			roles = append(roles, role.words)
 		}
 	}
 	if len(roles) == 0 {
@@ -221,11 +223,12 @@ func advertRoles(lang string, a kam.Advert) string {
 func advertRoleSummary(lang string, a kam.Advert) string {
 	var roles []string
 	for _, role := range []struct {
-		on   bool
-		name string
-	}{{a.IsRepeater, "Repeater"}, {a.IsRoomServer, "Room Server"}, {a.IsChatNode, "Client"}, {a.IsSensor, "Sensor"}} {
+		on    bool
+		words string
+	}{{a.IsRepeater, i18n.Lookup(lang, "Repeater")}, {a.IsRoomServer, i18n.Lookup(lang, "Room Server")},
+		{a.IsChatNode, i18n.Lookup(lang, "Client")}, {a.IsSensor, i18n.Lookup(lang, "Sensor")}} {
 		if role.on {
-			roles = append(roles, i18n.Lookup(lang, role.name))
+			roles = append(roles, role.words)
 		}
 	}
 	if len(roles) == 0 {
@@ -245,15 +248,15 @@ func hopsText(lang string, hops int) string {
 	if hops == 0 {
 		return i18n.Lookup(lang, "direct")
 	}
-	return countIn(lang, hops, "hop")
+	return countIn(lang, hops, "1 hop", "%d hops")
 }
 
 // pluralCount is countIn for a count written with thousands' separators.
-func pluralCount(lang string, n int, singular string) string {
+func pluralCount(lang string, n int, one, many string) string {
 	if i18n.PluralForm(lang, n) == "one" {
-		return i18n.Lookup(lang, "1 "+singular)
+		return i18n.Lookup(lang, one)
 	}
-	return fmt.Sprintf(i18n.Lookup(lang, "%s "+singular+"s"), thousands(n))
+	return fmt.Sprintf(i18n.Lookup(lang, many), thousands(n))
 }
 
 func driftText(seconds int64) string {

@@ -152,7 +152,16 @@ func (s *Server) resolveLang(r *http.Request) string {
 // templateFor returns the template set of the request's resolved language
 // (MON-L10n-2): render selects the set, every set shares one structure.
 func (s *Server) templateFor(r *http.Request, name string) *template.Template {
-	return s.tmpl[s.resolveLang(r)][name]
+	set := s.tmpl[s.resolveLang(r)]
+	if set == nil {
+		set = s.tmpl["en"]
+	}
+	if tmpl := set[name]; tmpl != nil {
+		return tmpl
+	}
+	// A page name with no template must not panic in ExecuteTemplate; the caller
+	// renders a 500 through writeError instead.
+	return nil
 }
 
 func (s *Server) routes() []route {
@@ -415,8 +424,13 @@ func (s *Server) languageChoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	target := "/"
-	if u, err := url.Parse(r.Referer()); err == nil && u.Path != "" {
-		target = u.Path // the page the visitor came from, not the host or query
+	// Return to the page the visitor came from, on this host only: a path that starts
+	// with // or names another host would make the redirect point off-site.
+	if u, err := url.Parse(r.Referer()); err == nil && u.Host == r.Host && strings.HasPrefix(u.Path, "/") && !strings.HasPrefix(u.Path, "//") {
+		target = u.Path
+		if u.RawQuery != "" {
+			target += "?" + u.RawQuery // keep ?room=, ?channel= and ?script=
+		}
 	}
 	lang := r.PostForm.Get("lang")
 	if slices.Contains(i18n.Shipped(), lang) {
@@ -784,7 +798,16 @@ func (s *Server) placeholder(key string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		lang := s.resolveLang(r)
 		ph := placeholders[key]
-		ph.Text = i18n.Lookup(lang, ph.Text)
+		// Literal keys, one per placeholder (MON-L10n-3): a lookup built from ph.Text
+		// at run time could never be translated.
+		switch key {
+		case "channels":
+			ph.Text = i18n.Lookup(lang, "Channel activity and decoded messages.")
+		case "rooms":
+			ph.Text = i18n.Lookup(lang, "Room activity, remembered clients and posts.")
+		case "modem":
+			ph.Text = i18n.Lookup(lang, "KISS modem snapshot, queries and radio settings.")
+		}
 		s.render(w, r, http.StatusOK, "placeholder", s.pageFor(r, key, i18n.Lookup(lang, p.Title), i18n.Lookup(lang, "Not built yet"), ph))
 	}
 }
@@ -796,6 +819,11 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, name
 // execute renders into a buffer first so a template error never sends half a page.
 func (s *Server) execute(w http.ResponseWriter, status int, t *template.Template, name string, data any) {
 	var buf bytes.Buffer
+	// A missing page template must answer 500, not panic in ExecuteTemplate.
+	if t == nil {
+		http.Error(w, "Template error.", http.StatusInternalServerError)
+		return
+	}
 	if err := t.ExecuteTemplate(&buf, name, data); err != nil {
 		http.Error(w, "Template error.", http.StatusInternalServerError)
 		return

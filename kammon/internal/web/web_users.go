@@ -109,7 +109,7 @@ func (m *userManager) delete(name string) error {
 }
 
 type webUsersData struct {
-	Users   []config.User
+	Users   []shownUser
 	Form    userForm
 	Editing bool
 	Demo    bool
@@ -123,14 +123,31 @@ type userForm struct {
 	Role string
 }
 
+// shownUsers pairs every stored account with its role word in the page's language.
+func shownUsers(lang string, users []config.User) []shownUser {
+	out := make([]shownUser, 0, len(users))
+	for _, u := range users {
+		out = append(out, shownUser{User: u, RoleText: i18n.Lookup(lang, string(u.Role))})
+	}
+	return out
+}
+
+// shownUser is one table row: the stored account plus its role word in the page's
+// language, so the badge reads like the form's select (MON-L10n-6 keeps the name verbatim).
+type shownUser struct {
+	config.User
+	RoleText string
+}
+
 func (s *Server) webUsersPage(w http.ResponseWriter, r *http.Request) {
 	editName := r.URL.Query().Get("edit")
 	users := s.userMgr.list()
 
+	lang := s.resolveLang(r)
 	data := webUsersData{
-		Users: users,
-		Demo:  s.demo,
+		Demo: s.demo,
 	}
+	data.Users = shownUsers(lang, users)
 
 	if editName != "" {
 		for _, u := range users {
@@ -142,7 +159,6 @@ func (s *Server) webUsersPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	lang := s.resolveLang(r)
 	s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
 }
 
@@ -161,9 +177,8 @@ func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
 	err := s.userMgr.save(origName, name, role, password)
 	if err != nil {
 		s.recordUserChange(r, origName, name, role, before, password, err)
-		users := s.userMgr.list()
 		data := webUsersData{
-			Users:   users,
+			Users:   shownUsers(s.resolveLang(r), s.userMgr.list()),
 			Demo:    s.demo,
 			Editing: origName != "",
 			Form:    userForm{Name: name, Role: string(role)},
@@ -192,7 +207,7 @@ func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
 	if warn != "" {
 		// Show the warning in place instead of redirecting, so the admin sees it (MON-AT-19).
 		lang := s.resolveLang(r)
-		data := webUsersData{Users: s.userMgr.list(), Demo: s.demo, Warn: warn}
+		data := webUsersData{Users: shownUsers(lang, s.userMgr.list()), Demo: s.demo, Warn: warn}
 		s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
 		return
 	}
@@ -223,7 +238,7 @@ func (s *Server) webUsersDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := webUsersData{
-		Users: s.userMgr.list(),
+		Users: shownUsers(s.resolveLang(r), s.userMgr.list()),
 		Demo:  s.demo,
 		Warn:  warn,
 	}

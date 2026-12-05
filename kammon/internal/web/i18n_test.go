@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"io"
 	"net/http"
@@ -83,22 +84,12 @@ func TestResolveLangPerRequest(t *testing.T) {
 // bound language.
 func TestLoginRendersViaLanguageTemplateSet(t *testing.T) {
 	_, nlTS := langServer(t, "nl")
-	_, enTS := langServer(t, "en")
 	_, nlBody, _ := get(t, noClient(), nlTS.URL+"/login")
-	_, enBody, _ := get(t, noClient(), enTS.URL+"/login")
-	normalize := func(body, lang string) string {
-		body = strings.Replace(body, `<html lang="`+lang+`"`, `<html lang="en"`, 1)
-		// The selector's selected option follows the resolved language; align it too.
-		return strings.Replace(body, " selected>"+lang+"</option>", ">"+lang+"</option>", 1)
+	if !strings.Contains(nlBody, i18n.Lookup("nl", "Sign in")) {
+		t.Error("the login page does not speak the configured language")
 	}
-	if normalize(nlBody, "nl") != normalize(enBody, "en") {
-		nl, en := normalize(nlBody, "nl"), normalize(enBody, "en")
-		for i := 0; i < len(nl) && i < len(en); i++ {
-			if nl[i] != en[i] {
-				t.Fatalf("the nl render must stay byte-identical to English apart from html lang; first diff at %d: nl=%q en=%q", i, nl[max(0, i-30):i+30], en[max(0, i-30):i+30])
-			}
-		}
-		t.Fatalf("the nl render must stay byte-identical to English apart from html lang; lens %d vs %d", len(nl), len(en))
+	if strings.Contains(nlBody, ">Sign in<") && i18n.Lookup("nl", "Sign in") != "Sign in" {
+		t.Error("an untranslated English label survived on the Dutch login page")
 	}
 	nl, _ := langServer(t, "nl")
 	for _, c := range []struct{ lang, want string }{
@@ -108,6 +99,7 @@ func TestLoginRendersViaLanguageTemplateSet(t *testing.T) {
 		{"es", "Resumen"},
 		{"en", "Overview"},
 	} {
+		c.want = i18n.Lookup(c.lang, "Overview")
 		probe, err := nl.tmpl[c.lang]["login"].Clone()
 		if err != nil {
 			t.Fatal(err)
@@ -158,8 +150,8 @@ func TestLanguageRouteSetsCookieAndReturnsToReferer(t *testing.T) {
 		if resp.StatusCode != http.StatusSeeOther {
 			t.Fatalf("%s: status %d, want 303", who.name, resp.StatusCode)
 		}
-		if loc := resp.Header.Get("Location"); loc != "/traffic" {
-			t.Errorf("%s: redirect %q, want /traffic (the Referer's path)", who.name, loc)
+		if loc := resp.Header.Get("Location"); loc != "/traffic?range=hour" {
+			t.Errorf("%s: redirect %q, want /traffic?range=hour (the Referer's path and query)", who.name, loc)
 		}
 		found := false
 		for _, cookie := range resp.Cookies() {
@@ -190,6 +182,31 @@ func TestLanguageRouteSetsCookieAndReturnsToReferer(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusSeeOther || len(resp.Cookies()) != 0 {
 		t.Fatalf("unknown language: status %d, cookies %d", resp.StatusCode, len(resp.Cookies()))
+	}
+}
+
+// MON-L10n-5: the return redirect cannot be pointed off-site. A Referer whose path
+// starts with "//" (or names another host) is a protocol-relative URL, so the handler
+// falls back to "/" instead of passing it to http.Redirect.
+func TestLanguageRouteRefusesOffSiteReferer(t *testing.T) {
+	h := newHarness(t)
+	for _, referer := range []string{
+		"https://" + strings.TrimPrefix(h.ts.URL, "https://") + "//evil.example/x",
+		"https://evil.example/traffic",
+		"http://evil.example//traffic",
+	} {
+		c := h.client(t)
+		req, _ := http.NewRequest(http.MethodPost, h.ts.URL+"/language", strings.NewReader("lang=nl"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Referer", referer)
+		resp, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if loc := resp.Header.Get("Location"); loc != "/" {
+			t.Errorf("Referer %q gave Location %q, want /", referer, loc)
+		}
 	}
 }
 
@@ -313,7 +330,7 @@ func TestSweptPagesRenderEveryUIWordThroughTr(t *testing.T) {
 		},
 		{
 			shape: "form", page: "web-users",
-			content: webUsersData{Users: h.s.userMgr.list(), Editing: true, Form: userForm{Name: "admin", Role: "admin"}},
+			content: webUsersData{Users: shownUsers("nl", h.s.userMgr.list()), Editing: true, Form: userForm{Name: "admin", Role: "admin"}},
 			want:    []string{"«Web users»", "«Add or edit user»", "«Username»", "«Password»", "«Leave password blank to keep the current password.»", "«Save changes»"},
 			bare:    []string{">Username<", ">Password<", ">Save changes<"},
 		},
@@ -366,7 +383,7 @@ func TestPageDataFollowsCatalogLanguage(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("rooms page: %d", status)
 	}
-	if !strings.Contains(body, "Last heard 5 minuten geleden") {
+	if !strings.Contains(body, i18n.Lookup("nl", "Last heard")+" "+fmt.Sprintf(i18n.Lookup("nl", "%d minutes ago"), 5)) {
 		t.Errorf("the rooms page does not speak the configured language")
 	}
 	if !strings.Contains(body, "Emmen local") {

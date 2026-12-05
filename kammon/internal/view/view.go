@@ -98,10 +98,24 @@ var pages = []Page{
 // Pages lists the sidebar entries a role may use (MON-AX-12). The manuals link (D38) is not a page: it lists with every role and has no route.
 // Titles travel in the visitor's language; an empty or unknown lang keeps the English title (MON-L10n-4).
 func Pages(role config.Role, lang string) []Page {
+	// The titles are looked up through literals so the key extractor can see them
+	// (MON-L10n-3); a lookup built from p.Title at run time could never be translated.
+	titles := map[string]string{
+		"overview":    i18n.Lookup(lang, "Overview"),
+		"traffic":     i18n.Lookup(lang, "Traffic"),
+		"adverts":     i18n.Lookup(lang, "Adverts"),
+		"channels":    i18n.Lookup(lang, "Channels"),
+		"rooms":       i18n.Lookup(lang, "Rooms"),
+		"web-users":   i18n.Lookup(lang, "Web users"),
+		"audit":       i18n.Lookup(lang, "Audit trail"),
+		"automations": i18n.Lookup(lang, "Automations"),
+	}
 	out := make([]Page, 0, len(pages))
 	for _, p := range pages {
 		if !p.Admin || role == config.RoleAdmin {
-			p.Title = i18n.Lookup(lang, p.Title)
+			if title := titles[p.Key]; title != "" {
+				p.Title = title
+			}
 			out = append(out, p)
 		}
 	}

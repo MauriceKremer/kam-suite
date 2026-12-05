@@ -9,24 +9,24 @@ import (
 	"kammon.bytecoder.nl/internal/i18n"
 )
 
-// agoIn words one count: the "one" form carries the literal singular wording,
-// the "other" form is the "%d <unit>s ago" key (D75) with the count substituted
-// after lookup. English stays byte-identical ("1 minute ago" has no unit doubling).
-func agoIn(lang string, n int, unit string) string {
+// agoIn words one count: the "one" form carries the literal singular wording, the
+// "other" form the "%d <unit>s ago" key (D75) with the count substituted after lookup.
+// Both keys are literals supplied by the caller, never built from parts: a composed key
+// can never be translated, because no catalog can hold what the code invents at run time.
+func agoIn(lang string, n int, one, other string) string {
 	if i18n.PluralForm(lang, n) == "one" {
-		return i18n.Lookup(lang, "1 "+unit+" ago")
+		return i18n.Lookup(lang, one)
 	}
-	return fmt.Sprintf(i18n.Lookup(lang, "%d "+unit+"s ago"), n)
+	return fmt.Sprintf(i18n.Lookup(lang, other), n)
 }
 
-// countIn words one count and its unit, for example "1 hop" or "2 hops" (D75). The
-// "one" form carries the literal singular wording, the "other" form is the
-// "%d <unit>s" key with the count substituted after lookup.
-func countIn(lang string, n int, unit string) string {
+// countIn words one count and its unit, for example "1 hop" or "2 hops" (D75).
+// Literal one/other keys, as agoIn does.
+func countIn(lang string, n int, one, other string) string {
 	if i18n.PluralForm(lang, n) == "one" {
-		return i18n.Lookup(lang, "1 "+unit)
+		return i18n.Lookup(lang, one)
 	}
-	return fmt.Sprintf(i18n.Lookup(lang, "%d "+unit+"s"), n)
+	return fmt.Sprintf(i18n.Lookup(lang, other), n)
 }
 
 // ago turns an age into words for screens, for example "2 minutes ago".
@@ -35,13 +35,13 @@ func ago(lang string, d time.Duration) string {
 	case d < 2*time.Second:
 		return i18n.Lookup(lang, "just now")
 	case d < time.Minute:
-		return agoIn(lang, int(d/time.Second), "second")
+		return agoIn(lang, int(d/time.Second), "1 second ago", "%d seconds ago")
 	case d < time.Hour:
-		return agoIn(lang, int(d/time.Minute), "minute")
+		return agoIn(lang, int(d/time.Minute), "1 minute ago", "%d minutes ago")
 	case d < 48*time.Hour:
-		return agoIn(lang, int(d/time.Hour), "hour")
+		return agoIn(lang, int(d/time.Hour), "1 hour ago", "%d hours ago")
 	default:
-		return agoIn(lang, int(d/(24*time.Hour)), "day")
+		return agoIn(lang, int(d/(24*time.Hour)), "1 day ago", "%d days ago")
 	}
 }
 

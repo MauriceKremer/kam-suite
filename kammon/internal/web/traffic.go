@@ -151,9 +151,9 @@ func routeText(lang string, ev kam.Event) string {
 	case ev.Route == "" && ev.Hops == 0:
 		return "—"
 	case ev.Route == "":
-		return countIn(lang, ev.Hops, "hop")
+		return countIn(lang, ev.Hops, "1 hop", "%d hops")
 	case ev.Hops > 0:
-		return ev.Route + " · " + countIn(lang, ev.Hops, "hop")
+		return ev.Route + " · " + countIn(lang, ev.Hops, "1 hop", "%d hops")
 	default:
 		return ev.Route
 	}

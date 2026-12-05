@@ -239,7 +239,7 @@ func mapFrameNote(lang string, hasHome bool, homeLat float64, located int) strin
 	case hasHome:
 		words = fmt.Sprintf(i18n.Lookup(lang, "The map opens on a %s km radius around your node, from location in kammon.yml."), thousands(int(viewRadiusKm)))
 	case located > 0:
-		words = fmt.Sprintf(i18n.Lookup(lang, "The map opens on a %s km radius around the centre of the %s that advertised a position."), thousands(int(viewRadiusKm)), pluralCount(lang, located, "node"))
+		words = fmt.Sprintf(i18n.Lookup(lang, "The map opens on a %s km radius around the centre of the %s that advertised a position."), thousands(int(viewRadiusKm)), pluralCount(lang, located, "1 node", "%s nodes"))
 	default:
 		words = i18n.Lookup(lang, "The map opens on a whole-world view; add location (latitude, longitude) to kammon.yml to open on your node.")
 	}

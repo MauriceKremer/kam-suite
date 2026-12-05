@@ -16,7 +16,9 @@
     // Icon from the vendored sprite (web/static/icons.md); the text stays the accessible name.
     var icon = '<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#' +
       (theme === "light" ? "moon" : "sun") + '"></use></svg>';
-    var text = theme === "light" ? "Dark mode" : "Light mode";
+    var text = theme === "light"
+      ? (window.i18n && window.i18n("darkMode", "Dark mode"))
+      : (window.i18n && window.i18n("lightMode", "Light mode"));
     if (button.innerHTML !== icon + text) {
       button.innerHTML = icon + text;
     }

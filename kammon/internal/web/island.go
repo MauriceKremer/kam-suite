@@ -16,6 +16,8 @@ type islandJSON = template.JS
 // when untranslated (MON-L10n-4).
 type island struct {
 	Copied               string `json:"copied"`
+	LightMode            string `json:"lightMode"`
+	DarkMode             string `json:"darkMode"`
 	CopyFailed           string `json:"copyFailed"`
 	PressedCtrlC         string `json:"selectedPressCtrlC"`
 	Resume               string `json:"resume"`
@@ -37,6 +39,8 @@ type island struct {
 func islandFor(lang string) template.JS {
 	b, err := json.Marshal(island{
 		Copied:               i18n.Lookup(lang, "Copied"),
+		LightMode:            i18n.Lookup(lang, "Light mode"),
+		DarkMode:             i18n.Lookup(lang, "Dark mode"),
 		CopyFailed:           i18n.Lookup(lang, "Copy failed"),
 		PressedCtrlC:         i18n.Lookup(lang, "Selected — press Ctrl+C"),
 		Resume:               i18n.Lookup(lang, "Resume"),

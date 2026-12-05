@@ -12,10 +12,6 @@ import (
 	"strings"
 )
 
-var shipped = []string{"de", "en", "es", "fr", "nl"}
-
-// catalogs holds the translation catalog per shipped language, keyed by the
-// English string. English is the source of truth; its catalog stays empty.
 var catalogs = map[string]map[string]string{
 	"en": {},
 	"nl": nlCatalog,
@@ -23,6 +19,17 @@ var catalogs = map[string]map[string]string{
 	"fr": frCatalog,
 	"es": esCatalog,
 }
+
+// shipped is derived from catalogs so the two lists cannot drift apart: every
+// catalog KAMmon holds is a language it offers.
+var shipped = func() []string {
+	codes := make([]string, 0, len(catalogs))
+	for code := range catalogs {
+		codes = append(codes, code)
+	}
+	slices.Sort(codes)
+	return codes
+}()
 
 // Shipped returns the language codes KAMmon serves, sorted (MON-L10n-1).
 func Shipped() []string {
@@ -75,11 +82,29 @@ func bestFromHeader(header string) string {
 		}
 		q := 1.0
 		if hasParams {
-			value, err := strconv.ParseFloat(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(params)), "q="), 64)
-			if err != nil || value <= 0 || value > 1 {
-				continue // malformed or excluded entry; skip it without an error (MON-L10n-2)
+			// Only the q parameter matters; other parameters (charset, level) are
+			// ignored rather than making a valid entry count as malformed.
+			q = 1.0
+			found := false
+			for _, param := range strings.Split(params, ";") {
+				name, value, ok := strings.Cut(strings.TrimSpace(strings.ToLower(param)), "=")
+				if !ok || strings.TrimSpace(name) != "q" {
+					continue
+				}
+				found = true
+				parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+				if err != nil || parsed <= 0 || parsed > 1 {
+					q = -1 // malformed or excluded (q=0); skip this entry
+					break
+				}
+				q = parsed
 			}
-			q = value
+			if !found {
+				q = 1.0 // parameters without q carry no ranking
+			}
+			if q < 0 {
+				continue
+			}
 		}
 		if primary := strings.ToLower(strings.SplitN(tag, "-", 2)[0]); known(primary) && q > bestQ {
 			best, bestQ = primary, q

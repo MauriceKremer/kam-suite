@@ -134,7 +134,7 @@ func (s *Server) messageSummary(lang, code string) messageView {
 	}
 	v.Received = msg.ReceivedAt.Local().Format("2006-01-02 15:04:05")
 	v.Hops = msg.HopCount
-	v.HopsText = countIn(lang, v.Hops, "hop")
+	v.HopsText = countIn(lang, v.Hops, "1 hop", "%d hops")
 	if !fresh {
 		v.Note = i18n.Lookup(lang, "Showing a cached copy; it may be out of date.")
 	}
