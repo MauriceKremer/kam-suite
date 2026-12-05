@@ -84,7 +84,6 @@ func bestFromHeader(header string) string {
 		if hasParams {
 			// Only the q parameter matters; other parameters (charset, level) are
 			// ignored rather than making a valid entry count as malformed.
-			q = 1.0
 			found := false
 			for _, param := range strings.Split(params, ";") {
 				name, value, ok := strings.Cut(strings.TrimSpace(strings.ToLower(param)), "=")

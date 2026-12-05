@@ -402,11 +402,12 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renderLogin(w http.ResponseWriter, r *http.Request, status int, message string) {
-	data := loginData{Theme: themeOf(r), Lang: s.resolveLang(r), Error: message, GuestAccess: s.cfg.GuestAccess, StaticVersion: AssetVersion, Langs: i18n.Shipped()}
+	lang := s.resolveLang(r)
+	data := loginData{Theme: themeOf(r), Lang: lang, Error: message, GuestAccess: s.cfg.GuestAccess, StaticVersion: AssetVersion, Langs: i18n.Shipped()}
 	if s.demo {
-		data.Hint = i18n.Lookup(data.Lang, "Demo mode: admin / admin or viewer / viewer.")
+		data.Hint = i18n.Lookup(lang, "Demo mode: admin / admin or viewer / viewer.")
 		if s.cfg.GuestAccess {
-			data.Hint += " " + i18n.Lookup(data.Lang, "Or continue as Guest.")
+			data.Hint += " " + i18n.Lookup(lang, "Or continue as Guest.")
 		}
 	}
 	s.execute(w, status, s.templateFor(r, "login"), "login", data)
@@ -457,7 +458,7 @@ func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		s.slowdown.Fail(auth.RemoteHost(r), s.now())
 		// A failed sign-in is recorded with the name that was typed, never the password (MON-AT-22).
 		s.auditSignIn(r, "login.failed", r.PostForm.Get("name"), "", audit.Failed, "Wrong name or password.")
-		s.renderLogin(w, r, http.StatusUnauthorized, "Wrong name or password.")
+		s.renderLogin(w, r, http.StatusUnauthorized, i18n.Lookup(s.resolveLang(r), "Wrong name or password."))
 		return
 	}
 	s.auditSignIn(r, "login.success", user.Name, string(user.Role), audit.OK, "Signed in.")
@@ -808,7 +809,7 @@ func (s *Server) placeholder(key string) http.HandlerFunc {
 		case "modem":
 			ph.Text = i18n.Lookup(lang, "KISS modem snapshot, queries and radio settings.")
 		}
-		s.render(w, r, http.StatusOK, "placeholder", s.pageFor(r, key, i18n.Lookup(lang, p.Title), i18n.Lookup(lang, "Not built yet"), ph))
+		s.render(w, r, http.StatusOK, "placeholder", s.pageFor(r, key, p.Title, i18n.Lookup(lang, "Not built yet"), ph))
 	}
 }
 

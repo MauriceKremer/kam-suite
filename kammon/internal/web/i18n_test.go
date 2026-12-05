@@ -21,7 +21,7 @@ import (
 )
 
 // langServer is a server whose node default language is lang. An empty lang
-// means no configured language (D72).
+// means no configured language (D73).
 func langServer(t *testing.T, lang string) (*Server, *httptest.Server) {
 	t.Helper()
 	cfg := config.Demo()
@@ -40,7 +40,7 @@ func noClient() *http.Client {
 	return &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 
-// MON-L10n-2, D72: resolution per request — the cookie wins over the node's
+// MON-L10n-2, D73: resolution per request — the cookie wins over the node's
 // configured language, the configured language wins over Accept-Language, and
 // with neither the browser header decides among shipped languages.
 func TestResolveLangPerRequest(t *testing.T) {
@@ -78,7 +78,7 @@ func TestResolveLangPerRequest(t *testing.T) {
 	}
 }
 
-// D76 smoke: with language set, the login page renders through the nl template set. The
+// D73 smoke: with language set, the login page renders through the nl template set. The
 // catalogs still hold only the spot-check entries, so the render stays byte-identical to
 // English apart from <html lang>. A probe template proves each set's tr func speaks its
 // bound language.

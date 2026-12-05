@@ -15,7 +15,7 @@
     <input id="name" name="name" autocomplete="username" required autofocus>
     <label for="password">{{tr "Password"}}</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required>
-    {{if .Error}}<p class="error" role="alert">{{tr .Error}}</p>{{end}}
+    {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
     <div class="login-actions">
       <button class="primary" type="submit">{{tr "Sign in"}}</button>
       {{if .GuestAccess}}<button type="submit" formaction="/login/guest" formnovalidate>{{tr "Guest"}}</button>{{end}}

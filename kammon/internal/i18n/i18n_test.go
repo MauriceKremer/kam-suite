@@ -16,7 +16,7 @@ func TestShippedIsSortedLaunchSet(t *testing.T) {
 	if len(got) != 5 || got[0] != "de" || got[1] != "en" || got[2] != "es" || got[3] != "fr" || got[4] != "nl" {
 		t.Fatalf("Shipped() = %v", got)
 	}
-	// Mutating the answer must not touch the package state (D72 callers are concurrent).
+	// Mutating the answer must not touch the package state (D73 callers are concurrent).
 	got[0] = "zz"
 	if Shipped()[0] != "de" {
 		t.Fatal("Shipped() leaked its backing array")
@@ -54,7 +54,7 @@ func TestLookupFallsBackToEnglish(t *testing.T) {
 	}
 }
 
-// D72, MON-L10n-2: cookie beats config beats Accept-Language beats en;
+// D73, MON-L10n-2: cookie beats config beats Accept-Language beats en;
 // unknown, empty and malformed values are skipped, never errors.
 func TestResolvePrecedenceMatrix(t *testing.T) {
 	cases := []struct {
@@ -132,7 +132,7 @@ func TestPluralFormPerFamily(t *testing.T) {
 	}
 }
 
-// D76: every shipped non-English catalog has the same key set as the others,
+// D77, MON-L10n-3: every shipped non-English catalog has the same key set as the others,
 // and no entry renders empty — a language ships complete or not at all.
 func TestCatalogsMatchEnglishKeysAndAreComplete(t *testing.T) {
 	en := Shipped() // sorted; en sits second

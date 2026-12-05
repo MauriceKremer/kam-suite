@@ -127,9 +127,20 @@ type userForm struct {
 func shownUsers(lang string, users []config.User) []shownUser {
 	out := make([]shownUser, 0, len(users))
 	for _, u := range users {
-		out = append(out, shownUser{User: u, RoleText: i18n.Lookup(lang, string(u.Role))})
+		out = append(out, shownUser{User: u, RoleText: roleWord(lang, u.Role)})
 	}
 	return out
+}
+
+// roleWord names a role in the page's language. The words are literals, one per role,
+// because a lookup built from the stored role would never reach a catalog (D77).
+func roleWord(lang string, role config.Role) string {
+	switch role {
+	case config.RoleAdmin:
+		return i18n.Lookup(lang, "admin")
+	default:
+		return i18n.Lookup(lang, "viewer")
+	}
 }
 
 // shownUser is one table row: the stored account plus its role word in the page's

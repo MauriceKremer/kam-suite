@@ -241,7 +241,7 @@ func TestActivityIndicatorInLanguage(t *testing.T) {
 	if got := Activity("zz", t0, ptr(t0.Add(-30*time.Minute))); got.Text != "Recent" {
 		t.Errorf("an unknown language falls back to English: %+v", got)
 	}
-	// The sidebar titles travel the same way (MON-L10n-2, D74).
+	// The sidebar titles travel the same way (MON-L10n-2, D73).
 	var overview string
 	for _, p := range Pages(config.RoleViewer, "nl") {
 		if p.Key == "overview" {

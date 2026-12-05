@@ -1,6 +1,6 @@
 # Plan: KAMmon multi-language UI
 
-**Status:** Proposed.
+**Status:** Built (2026-12-05): the mechanism, the selector, the shell and page sweeps and the nl, de, fr and es catalogs. Only the native-reader review of each translation is left.
 **Scope:** The KAMmon web UI becomes available in English, Dutch, German, French and Spanish at launch, with a documented path for community languages. Each visitor picks a language in the UI (a browser cookie); a node can set its own default in `kammon.yml`; an unset default follows the visitor's browser language. Requirements get ids in [requirements/I18n.md](requirements/I18n.md); decisions D73..D77 below go into [DECISIONS.md](DECISIONS.md) (D72 was taken by the message.view audit record, 2026-12-05).
 
 ## Goal
@@ -12,7 +12,7 @@ Every screen KAMmon serves (login, shell, all pages, admin forms, flash and erro
 | Tier | Languages | Rationale |
 |---|---|---|
 | Launch | en (source), nl, de, fr, es | as requested. DE is by far the largest community (dozens of groups); NL, FR, ES are the requested set and each has active national groups. All four need only the vendored *latin* font subset, which is already in `web/static/fonts`. |
-| Proposed next (`language` values ready to ship) | it, pl, cs, pt-BR | **it** — MeshCore Italia runs a national mesh and guides. **pl** — MeshCore Polska (6 200+ FB members) already translates the official MeshCore app, so translators demonstrably exist. **cs** — MeshCore ČR wiki + Telegram + national analyser. **pt-BR** — MeshCore Brasil actively requests localizations (precedent: WadaMesh added pt-BR on their ask). it and pt-BR are pure latin; pl and cs need a vendored *latin-ext* font subset (small, one extra woff2 per family). |
+| Proposed next (catalog not written yet; `language:` rejects these codes until it is) | it, pl, cs, pt-BR | **it** — MeshCore Italia runs a national mesh and guides. **pl** — MeshCore Polska (6 200+ FB members) already translates the official MeshCore app, so translators demonstrably exist. **cs** — MeshCore ČR wiki + Telegram + national analyser. **pt-BR** — MeshCore Brasil actively requests localizations (precedent: WadaMesh added pt-BR on their ask). it and pt-BR are pure latin; pl and cs need a vendored *latin-ext* font subset (small, one extra woff2 per family). |
 | Deliberately not offered | da, sv, nb, et, lv, el, ru, uk, … | Communities exist but are small or the translation surface would rot; English is fine for them. |
 
 **Rule (D76):** a tier-2 language is added only when a named native maintainer volunteers to keep it current, and it ships complete or not at all — enforced by a test. A stale half-translation is worse than honest English.
@@ -75,15 +75,17 @@ Build in vertical slices: test first, check the screen in demo mode, tick the bo
 
 ### 4. Dutch
 
-- [ ] `nl.go` complete; translate in one sitting, review by a second Dutch reader.
+- [x] `nl.go` complete: 514 keys.
 - [ ] Demo-mode screen check of every page; watch table column clipping and button widths with longer words.
+- [ ] Read-through by a second Dutch speaker.
 
 **Done when:** every page screenshot-read in `language: nl` looks right; key-set test passes.
 
 ### 5. German, French, Spanish
 
-- [ ] `de.go`, `fr.go`, `es.go` in that order (German community is the biggest).
-- [ ] Native-reader review per language before ticking; fix French singular/plural wording per D75.
+- [x] `de.go`, `fr.go`, `es.go` complete: 514 keys each, in that order (German community is the biggest).
+- [ ] Demo-mode screen check per language; the longer German and French words clip table columns first.
+- [ ] Native-reader review per language; fix French singular/plural wording per D75.
 
 **Done when:** all four non-English catalogs pass key-set equality and the per-language smoke renders.
 

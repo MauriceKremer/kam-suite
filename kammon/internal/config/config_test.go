@@ -166,7 +166,7 @@ func TestUserLogValueHidesPassword(t *testing.T) {
 }
 
 // MON-L10n-1: the language setting takes the shipped codes, and absence or empty
-// means follow the visitor's browser (D72).
+// means follow the visitor's browser (D73).
 func TestLanguageAcceptsShippedAndEmpty(t *testing.T) {
 	for _, lang := range i18n.Shipped() {
 		cfg, err := Load(write(t, "language: "+lang+"\nusers:\n  - {name: a, password: p, role: viewer}\n"))
@@ -191,7 +191,7 @@ func TestLanguageAcceptsShippedAndEmpty(t *testing.T) {
 	}
 }
 
-// MON-L10n-1: an unknown language is a config error, fail-closed per D75 —
+// MON-L10n-1: an unknown language is a config error, fail-closed per D76 —
 // tier-2 languages validate only once their catalog ships.
 func TestLanguageRejectsUnknownValue(t *testing.T) {
 	for _, lang := range []string{"it", "pl", "NL", "klingon"} {
