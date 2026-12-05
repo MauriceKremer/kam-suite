@@ -38,6 +38,7 @@ Left sidebar (224 px), top bar, page heading. Page patterns: metric strip plus s
 
 - "Remembered clients", not "online". "Last heard", not "last seen online".
 - "Estimated airtime". "Observed packet airtime", not "occupancy".
+- New UI strings are written as English text and translated in the same slice as the feature ([PLAN-I18n.md](../kammon/docs/PLAN-I18n.md)).
 - "Echo matches", not "verified".
 - **Stale Node** means silent for over 24 hours; the session has not expired. **Unknown** means no time is recorded.
 

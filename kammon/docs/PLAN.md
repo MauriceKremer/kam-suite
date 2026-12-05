@@ -88,6 +88,10 @@ Status legend: `[x]` done in this scaffold, `[ ]` open.
 
 Removed (D23, 2026-10-18): the manuals, their public `/manuals/` route and the sidebar Help section left the interface; the app sidebar carries only its navigation list (one plain list, D26), and the pinned copies of KAM's manuals went with them.
 
+## Slice 12: Multi-language UI
+
+- [ ] Requirements, decisions and links first, then the mechanism, the shell sweep, the page sweep and the `nl`, `de`, `fr`, `es` catalogs: see [PLAN-I18n.md](PLAN-I18n.md) (MON-L10n-1..8, D73..D77)
+
 ## Open points
 
 - Replace the hand-written phase-2 text fixtures with recorded KAM responses when available.
