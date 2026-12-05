@@ -69,7 +69,7 @@
         <article class="prose">
             <section id="origins">
                 <h2>Het verhaal van KAM</h2>
-                <p>De naam <strong>KAM</strong> staat voor <strong>KickAss Meshcore</strong>. Het project begon tijdens de "May Month Meshcore Month" van 2026, toen de community aan regionale dekking bouwde en het gereedschap voor hobbyisten nog dun gezaaid was. Maurice Kremer, lid van Hackerspace Drenthe, wilde een kamerserver en een monitor als metgezel, om mee te helpen aan de regionale noodruggengraat die MeshCore mogelijk maakt.</p>
+                <p>De naam <strong>KAM</strong> staat voor <strong>KickAss Meshcore</strong>. Het project begon tijdens de "May Month Meshcore Month" van 2026, toen de community aan regionale dekking bouwde en het gereedschap voor hobbyisten nog dun gezaaid was. Maurice Kremer, lid van Hackerspace Drenthe, wilde een kamerserver en een monitor als metgezel, om mee te helpen aan het regionale noodnet dat MeshCore mogelijk maakt.</p>
                 <p>MeshCore stuurt pakketten door de lucht en vergeet ze daarna. KAM vangt die pakketten op, geeft ze een geheugen in SQLite en draait er Starlark-automatisering bovenop. De radio zendt en ontvangt; KAM is het deel dat onthoudt en reageert.</p>
                 <p><em class="disclaimer-note">KAM begon bij Hackerspace Drenthe maar is een zelfstandig project. Het vertegenwoordigt de hackerspace niet officieel.</em></p>
             </section>
@@ -92,7 +92,7 @@
                     </tbody>
                 </table>
                 <p>KAM is geen chatprogramma, geen vervanging van radiofirmware en geen repeater. De bewaarde geschiedenis is niet automatisch een prikbord dat andere radio's kunnen ophalen.</p>
-                <div class="info-box info-box-amber"><p><strong>Gebruik het als hulpmiddel.</strong> Radioberichten kunnen gemist worden, en KAM kan geen aflevering of een volledig archief garanderen. Gebruik het niet als je enige manier van noodcommunicatie.</p></div>
+                <div class="info-box info-box-amber"><p><strong>Gebruik het als hulpmiddel.</strong> Radioberichten kunnen gemist worden, en KAM kan geen bezorging of een volledig archief garanderen. Gebruik het niet als je enige manier van noodcommunicatie.</p></div>
             </section>
 
             <section id="meshcore">
@@ -191,7 +191,7 @@
                 </div>
                 <p class="text-sm">Figuur 1. De reis van één ontvangen bericht. Doorgetrokken pijlen zijn overdrachten; de gestippelde pijl is een later effect. Grijze kaders vallen buiten KAM, en het gestippelde kader is optioneel omdat scripts geïnstalleerd moeten zijn. De genummerde stappen horen bij de lijst hierboven. De volledige kaart van onderdelen en wachtrijen staat in de <a href="../Architecture.html" data-english-only="true">Architecture manual</a>, die in het Engels is.</p>
                 <p>Een binnenkomend bericht bewaren, een antwoord sturen en een ander dat antwoord zien ontvangen zijn aparte gebeurtenissen. Geen ervan bewijst dat de andere gebeurd zijn.</p>
-                <p><strong>RSSI</strong> is de ontvangen signaalsterkte; <strong>SNR</strong> is de signaal-ruisverhouding, hoeveel het signaal afsteekt tegen de achtergrondruis. Beide zeggen iets over de ontvangst bij de aangesloten radio, niet over de kwaliteit van elke hop of over bevestiging van aflevering.</p>
+                <p><strong>RSSI</strong> is de ontvangen signaalsterkte; <strong>SNR</strong> is de signaal-ruisverhouding, hoeveel het signaal afsteekt tegen de achtergrondruis. Beide zeggen iets over de ontvangst bij de aangesloten radio, niet over de kwaliteit van elke hop of over bevestiging van bezorging.</p>
             </section>
 
             <section id="requirements">
@@ -214,7 +214,7 @@
                 <p>Controleer dat de geïnstalleerde Go-versie minstens 1.25 is en bouw dan KAM:</p>
                 <pre><code class="language-bash">go version
 go build -o kam .</code></pre>
-                <p>Een geslaagde build maakt het programma <code>kam</code> in deze map en print soms helemaal niets. Mislukt hij, los dan eerst de gemelde fout in de toolchain of in een afhankelijkheid op voordat je verdergaat.</p>
+                <p>Een geslaagde build maakt het programma <code>kam</code> in deze map. Dat de build niets print, betekent niet dat hij mislukt is. Mislukt hij wel, los dan eerst de gemelde fout in de toolchain of in een afhankelijkheid op voordat je verdergaat.</p>
                 <h3>2. Maak je eigen instellingenbestand</h3>
                 <p>Kopieer de meegeleverde configuratie één keer, voordat je hem aanpast. Bestaat <code>kam.local.yml</code> al, houd dat bestand dan en overschrijf je eigen instellingen niet.</p>
                 <pre><code class="language-bash">cp kam.yml kam.local.yml</code></pre>

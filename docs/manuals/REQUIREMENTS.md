@@ -24,7 +24,7 @@
 | DOC-MAN-01 | The reader manuals — `KAMSuite.html`, `KAM.html`, `KAMmon.html` — exist per language in `docs/manuals/<code>/`, with English at the current paths (MONO-09). | MUST |
 | DOC-MAN-02 | A translated page carries the same section order and the same anchor ids as its English original; a missing anchor is a defect. | MUST |
 | DOC-MAN-03 | `html lang` matches the directory, and each page names the language versions that exist for it with `rel="alternate" hreflang`. | MUST |
-| DOC-MAN-04 | A language switcher in the manual chrome lists only the languages that have the page being read; the choice is remembered per browser and applies to the next manual opened. | MUST |
+| DOC-MAN-04 | A language switcher in the manual chrome lists the languages that have the page being read; the choice is remembered per browser and applies to the next manual opened by pointing that page's manual links at the same tree. No page ever redirects on load. | MUST |
 | DOC-MAN-05 | A translated guide links into its own tree, and to the English reference pages only where it marks them as English (`data-english-only`). | MUST |
 | DOC-MAN-06 | Never translated: code blocks, commands, configuration keys, API paths, file names, units, and the product names KAM, KAMmon, kamstack, MeshCore, LoRa, KISS and Starlark. | MUST |
 | DOC-MAN-07 | A translated manual follows [skills/kam-manuals-style.md](../../skills/kam-manuals-style.md) in its own language: beginner-first, terms expanded on first use, plain words, no new markup, no new CSS. | MUST |

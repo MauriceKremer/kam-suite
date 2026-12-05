@@ -70,7 +70,7 @@ func TestManualsLinkOpenToEveryRole(t *testing.T) {
 				continue
 			}
 			got = true
-			if !p.External || p.Admin || p.Path != "https://mauricekremer.github.io/kam-suite/" {
+			if !p.External || p.Admin || p.Path != "https://mauricekremer.github.io/kam-suite/manuals/KAMSuite.html" {
 				t.Errorf("the manuals entry is not the external link: %+v", p)
 			}
 		}
@@ -256,14 +256,16 @@ func TestActivityIndicatorInLanguage(t *testing.T) {
 // DOC-MAN-01, D38: the manuals link follows the visitor's language tree when the
 // tree exists, and stays on the English root otherwise.
 func TestManualsLinkFollowsLanguage(t *testing.T) {
+	// Pages publishes docs/, so the manual lives under manuals/ and no tree has an
+	// index page: the link names KAMSuite.html (review finding, DOC-MAN-01).
 	for lang, want := range map[string]string{
-		"nl": "https://mauricekremer.github.io/kam-suite/nl/",
-		"de": "https://mauricekremer.github.io/kam-suite/de/",
-		"fr": "https://mauricekremer.github.io/kam-suite/fr/",
-		"es": "https://mauricekremer.github.io/kam-suite/es/",
-		"en": "https://mauricekremer.github.io/kam-suite/",
-		"":   "https://mauricekremer.github.io/kam-suite/",
-		"it": "https://mauricekremer.github.io/kam-suite/",
+		"nl": "https://mauricekremer.github.io/kam-suite/manuals/nl/KAMSuite.html",
+		"de": "https://mauricekremer.github.io/kam-suite/manuals/de/KAMSuite.html",
+		"fr": "https://mauricekremer.github.io/kam-suite/manuals/fr/KAMSuite.html",
+		"es": "https://mauricekremer.github.io/kam-suite/manuals/es/KAMSuite.html",
+		"en": "https://mauricekremer.github.io/kam-suite/manuals/KAMSuite.html",
+		"":   "https://mauricekremer.github.io/kam-suite/manuals/KAMSuite.html",
+		"it": "https://mauricekremer.github.io/kam-suite/manuals/KAMSuite.html",
 	} {
 		var got string
 		for _, p := range Pages(config.RoleViewer, lang) {

@@ -74,7 +74,7 @@
                     <thead><tr><th>Programme</th><th>Ce qu'il fait</th><th>Où il tourne</th></tr></thead>
                     <tbody>
                         <tr><td><strong>kam</strong></td><td>Branche la radio KISS MeshCore, décode les paquets, les stocke dans SQLite, héberge les serveurs de salon, exécute les automatisations Starlark et expose une API REST locale.</td><td>Sur le nœud, à côté de la radio.</td></tr>
-                        <tr><td><strong>kammon</strong></td><td>Un moniteur web qui lit l'API REST de KAM et montre le trafic, les canaux, les annonces, les salons, les scripts et la trace des actions. Il garde son historique en mémoire uniquement.</td><td>Sur le nœud, ou sur un autre appareil du réseau local qui joint l'API de KAM.</td></tr>
+                        <tr><td><strong>kammon</strong></td><td>Un moniteur web qui lit l'API REST de KAM et montre le trafic, les canaux, les annonces, les salons, les scripts et le journal d'audit. Il garde son historique en mémoire uniquement.</td><td>Sur le nœud, ou sur un autre appareil du réseau local qui joint l'API de KAM.</td></tr>
                         <tr><td><strong>kamstack</strong></td><td>Installe le duo, écrit les unités systemd, détecte la radio, rapporte l'état de santé et met à jour les deux binaires avec copie de sauvegarde et retour arrière.</td><td>Sur un Raspberry Pi (ou une autre machine Linux avec systemd).</td></tr>
                     </tbody>
                 </table>
@@ -119,7 +119,7 @@
                         <tr><td><code>kamstack update</code></td><td>Lit le manifeste de version, installe <code>kam</code> et <code>kammon</code> assortis, puis lance le contrôle d'état.</td></tr>
                     </tbody>
                 </table>
-                <p>La configuration accepte quelques options quand vous la lancez vous-même :</p>
+                <p><code>kamstack setup</code> accepte quelques options quand vous le lancez vous-même :</p>
                 <pre><code class="language-bash">sudo kamstack setup --node-name my-node --port /dev/ttyUSB0 --yes</code></pre>
                 <p><code>--node-name</code> prend par défaut le nom de l'hôte. <code>--port</code> vaut <code>/dev/ttyUSB0</code> par défaut ; remplacez-le ensuite avec <code>kamstack usb</code>. <code>--yes</code> accepte les valeurs par défaut sans rien demander.</p>
                 <h3>Installer à la main</h3>
@@ -129,7 +129,7 @@ sudo install -d -m 0755 /opt/kamstack/bin
 sudo install -m 0755 kamstack /opt/kamstack/bin/kamstack
 sudo kamstack setup
 sudo kamstack update</code></pre>
-                <p>La configuration refuse de s'exécuter si <code>kam.yml</code> ou <code>kammon.yml</code> existe déjà. Déplacez l'ancien fichier ou modifiez-le, plutôt que de le supprimer.</p>
+                <p><code>kamstack setup</code> refuse de s'exécuter si <code>kam.yml</code> ou <code>kammon.yml</code> existe déjà. Déplacez l'ancien fichier ou modifiez-le, plutôt que de le supprimer.</p>
             </section>
 
             <section id="first-run">
@@ -212,7 +212,7 @@ sudo systemctl start kamstack-kam kamstack-kammon</code></pre>
 
             <section id="troubleshooting">
                 <h2>Dépannage</h2>
-                <h3>La configuration existe déjà</h3>
+                <h3><code>kamstack setup</code> dit que la configuration existe déjà</h3>
                 <p><code>kamstack setup</code> refuse d'écraser <code>/etc/kamstack/kam.yml</code> ou <code>kammon.yml</code>. Déplacez le fichier existant si vous en voulez un neuf, ou modifiez-le sur place. Les fichiers d'unité et les dossiers, eux, peuvent être recréés sans risque.</p>
                 <h3>La radio n'est pas trouvée</h3>
                 <p>Vérifiez le câble USB et l'alimentation de la carte, puis relancez <code>sudo kamstack usb</code>. L'outil écrit un chemin by-id pour que le port reste stable d'un rebranchement à l'autre. Si aucun appareil correct n'apparaît, vérifiez que le firmware expose bien une interface série KISS.</p>

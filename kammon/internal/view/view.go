@@ -125,17 +125,18 @@ func Pages(role config.Role, lang string) []Page {
 	return out
 }
 
-// manualsRoot is the published manuals site (D38); the language trees live under it
-// (MONO-09, DOC-MAN-01).
-const manualsRoot = "https://mauricekremer.github.io/kam-suite/"
+// manualsRoot is the published manuals site (D38): Pages publishes docs/, so the
+// English reader manual sits at manuals/KAMSuite.html and each language tree at
+// manuals/<code>/KAMSuite.html (MONO-09, DOC-MAN-01). No tree has an index page.
+const manualsRoot = "https://mauricekremer.github.io/kam-suite/manuals/KAMSuite.html"
 
-// manualsPath sends the visitor to the manuals in their own language when that tree
-// exists, and to the English root otherwise. Only the three reader manuals are
+// manualsPath sends the visitor to the reader manual in their own language when that
+// tree exists, and to the English one otherwise. Only the three reader manuals are
 // translated (MONO-10), so English and the four trees are the known set here.
 func manualsPath(lang string) string {
 	switch lang {
 	case "nl", "de", "fr", "es":
-		return manualsRoot + lang + "/"
+		return "https://mauricekremer.github.io/kam-suite/manuals/" + lang + "/KAMSuite.html"
 	default:
 		return manualsRoot
 	}

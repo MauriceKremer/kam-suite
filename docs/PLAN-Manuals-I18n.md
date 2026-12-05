@@ -20,6 +20,18 @@ A reader whose language is Dutch, German, French or Spanish finds the three manu
 | `FeatureKissModem.html` | 488 | no | Reference |
 | `FeatureMonitorApi.html` | 395 | no | Reference; the API contract in [kam-api/](kam-api/) stays English too |
 
+### Maintainers
+
+DOC-MAN-08 asks for a named native maintainer and a read-through before a tree is
+released. Neither exists yet, so the table says so instead of inventing a name.
+
+| Code | Language | Pages | Maintainer | Native read-through |
+|---|---|---|---|---|
+| `nl` | Dutch | KAM Suite, KAM, KAMmon | unassigned | pending |
+| `de` | German | KAM Suite, KAM, KAMmon | unassigned | pending |
+| `fr` | French | KAM Suite, KAM, KAMmon | unassigned | pending |
+| `es` | Spanish | KAM Suite, KAM, KAMmon | unassigned | pending |
+
 **830 lines translate; 2,572 stay English.** Translating API reference prose four times is work nobody maintains, and an English reference next to a translated guide is the norm for hobbyist software. Every translated guide links to the English reference pages and says they are English.
 
 ## Boundaries
@@ -27,7 +39,7 @@ A reader whose language is Dutch, German, French or Spanish finds the three manu
 - **English keeps its paths.** `docs/manuals/KAM.html` stays where it is, so every share link, bookmark and the KAMmon sidebar link (D38) keeps working. Translations live in `docs/manuals/{nl,de,fr,es}/`.
 - **One tree per language, hand-maintained.** No generator, no build step, no new dependency: Pages already uploads `docs/` wholesale, so a subdirectory is a published tree. The chrome (head, sidebar, switcher) is duplicated in every file; that cost is accepted and recorded (MONO-11), with a generator named as the escape hatch if a third language lands.
 - **Anchors are identical to English.** `#installation` is `#installation` in every language, so deep links and cross-manual links survive translation. Slice 3 enforces it.
-- **Translated guides link into their own tree**, and to `../Architecture.html` (and the other reference pages) when the target is English-only. Never to another language's tree.
+- **Translated guides link into their own tree**, and to `../Architecture.html` (and the other reference pages) when the target is English-only. A *navigation* link never goes into another language's tree; a `<link rel="alternate" hreflang>` is the one exception, because naming the other languages of a page is its job (the check knows this).
 - **Never translated**: code blocks, command names, configuration keys (`hostaddress`, `kammon.yml`, `kam.yml`), API paths, file names, units, product names (KAM, KAMmon, kamstack, MeshCore, LoRa, KISS, Starlark), and the vendored font files.
 - **The style guide travels with the translation.** [skills/kam-manuals-style.md](../skills/kam-manuals-style.md) governs tone, reading level, spacing and typography in every language: beginner-first, glossary term expanded on first use, plain words. A translated manual must not invent new markup, new CSS or new layout.
 - **No JavaScript-only navigation.** The switcher is a plain `<select>` that navigates; the sidebar stays server-rendered HTML so it works with scripts disabled, as `manuals.js` already assumes.
@@ -83,7 +95,7 @@ Vertical slices: change one thing, check it in a browser, tick it.
 
 - [x] Translate `KAMSuite.html` and `KAM.html` into `nl/`.
 - [x] The `docs/index.html` landing page gets the same switcher, and its manual list links into the chosen tree.
-- [x] KAMmon's sidebar "Manuals" link (D38) carries the visitor's resolved language — `…/kam-suite/nl/` when the tree has the page, the English root otherwise.
+- [x] KAMmon's sidebar "Manuals" link (D38) carries the visitor's resolved language — `…/kam-suite/manuals/<code>/KAMSuite.html` when that tree exists, `…/kam-suite/manuals/KAMSuite.html` otherwise (Pages publishes `docs/`, so the manuals live under `manuals/` and no tree has an index page).
 
 **Done when:** a Dutch reader can go from the landing page through the suite overview into KAM and KAMmon without meeting an English word except the intentional reference pages.
 

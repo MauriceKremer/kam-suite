@@ -63,13 +63,13 @@
         <header>
             <span>De webmonitor</span>
             <h1>KAMmon</h1>
-            <p>Een rustige console voor één KAM-knooppunt: wat de radio hoort, hoe het kanaal gebruikt wordt, en wat de kanalen, kamers en scripts doen.</p>
+            <p>Een rustige console voor één KAM-knooppunt: wat de radio hoort, hoe het kanaal gebruikt wordt, en wat de kanalen, rooms en scripts doen.</p>
             <p><span class="badge badge-green">Werkende monitor</span><span>Voor beheerders en beginners. De demomodus, het inloggen en de pagina's Overzicht, Verkeer, Kanalen, Rooms en Automatiseringen zijn er; de pagina's KISS modem en Accounts zijn plaatshouders voor hun slices.</span></p>
         </header>
         <article class="prose">
             <section id="overview">
                 <h2>Wat KAMmon is</h2>
-                <p>KAMmon is een website die één KAM-knooppunt aan het werk laat zien. Het draait op dezelfde computer als KAM en leest KAM's lokale REST-API. Via die API vraagt het wat de radio hoorde, hoe druk het kanaal is, wie de clients van de kamers zijn en welke scripts er geïnstalleerd staan. Jij leest de schermen. Als beheerder verander je er ook dingen mee.</p>
+                <p>KAMmon is een website die één KAM-knooppunt aan het werk laat zien. Het draait op dezelfde computer als KAM en leest KAM's lokale REST-API. Via die API vraagt het wat de radio hoorde, hoe druk het kanaal is, wie de clients van de rooms zijn en welke scripts er geïnstalleerd staan. Jij leest de schermen. Als beheerder verander je er ook dingen mee.</p>
                 <p><strong>KAM doet het radiowerk. KAMmon levert de webinterface.</strong> KAM start, ontvangt, bewaart berichten en draait scripts zonder KAMmon. Het meldt KAMmon nergens als client aan, kijkt niet of KAMmon nog leeft en wacht niet tot KAMmon iets leest. Een gestopte of trage KAMmon verandert voor KAM niets.</p>
                 <p>De schermen zijn voor hobbyisten geschreven en zeggen wat een cijfer echt betekent: "Onthouden clients" is niet "online", en "Echo komt overeen" is niet "gecontroleerd". Als KAM een tijd niet antwoordt, zeggen de pagina's dat, in plaats van oude cijfers als actueel te tonen.</p>
                 <table>
@@ -91,7 +91,7 @@
                 <h3>Rustig en compact</h3>
                 <p>De interface is een stille console in houtskooltinten. Kleine letters, geen kaarten en geen versiering: regels van één pixel scheiden de delen, en de hiërarchie komt uit lettergrootte en witruimte. De koppen gebruiken een breed lettertype en blijven kort. Donker is de standaard; een knop schakelt naar licht, en een eerste bezoek volgt de voorkeur van de computer.</p>
                 <h3>Eerlijke labels</h3>
-                <p>Elk scherm zegt wat een cijfer betekent. <strong>Onthouden clients</strong> telt kamerclients die KAM nog kent, ook de stille — het is niet "online". <strong>Laatst gehoord</strong> is het laatste verzoek dat dit knooppunt van een client kreeg, geen bewijs dat die nu luistert. <strong>Geschatte zendtijd</strong> komt uit een formule, niet uit de radio. <strong>Echo komt overeen</strong> betekent dat de modem de waarde teruggaf die hij kreeg; de radiochip kan hem alsnog hebben afgewezen. Een legenda met stippen legt de activiteitstoestanden uit waar ze voorkomen.</p>
+                <p>Elk scherm zegt wat een cijfer betekent. <strong>Onthouden clients</strong> telt roomclients die KAM nog kent, ook de stille — het is niet "online". <strong>Laatst gehoord</strong> is het laatste verzoek dat dit knooppunt van een client kreeg, geen bewijs dat die nu luistert. <strong>Geschatte zendtijd</strong> komt uit een formule, niet uit de radio. <strong>Echo komt overeen</strong> betekent dat de modem de waarde teruggaf die hij kreeg; de radiochip kan hem alsnog hebben afgewezen. Een legenda met stippen legt de activiteitstoestanden uit waar ze voorkomen.</p>
                 <h3>Eerst lezen, dan wijzigen</h3>
                 <p>Elke pagina werkt als alleen-lezen weergave voor een ingelogde meekijker. Knoppen die iets wijzigen zie je alleen als beheerder, en de server weigert die routes voor andere rollen in plaats van alleen de knoppen te verstoppen. Alles wat de radio raakt, gaat via een voorbeeldvenster dat de exacte opdrachten toont voordat ze verstuurd worden, met Annuleren en Toepassen; de tekst van het voorbeeld komt van KAM, want KAM beheert het protocol.</p>
                 <h3>Met opzet eenvoudig</h3>
@@ -103,16 +103,16 @@
                 <table>
                     <thead><tr><th>Pagina</th><th>Wie mag lezen</th><th>Wat het toont</th></tr></thead>
                     <tbody>
-                        <tr><td>Overzicht</td><td>Elke ingelogde rol</td><td>Een rij kerncijfers (pakketten, zendtijd, kamers, gezondheid van de automatisering), een grafiek van het kanaalgebruik met gezondheidszones en een uitstelgrens, de pakketmix, en recente pakketten, kamers en scripts in een zijkolom.</td></tr>
+                        <tr><td>Overzicht</td><td>Elke ingelogde rol</td><td>Een rij kerncijfers (pakketten, zendtijd, rooms, gezondheid van de automatisering), een grafiek van het kanaalgebruik met gezondheidszones en een uitstelgrens, de pakketmix, en recente pakketten, rooms en scripts in een zijkolom.</td></tr>
                         <tr><td>Verkeer</td><td>Elke ingelogde rol</td><td>Een filterbare tabel uit de event-ring: pakkettype, tijd, kanaal en route, met per rij een detailregel. Tekst verschijnt alleen als jouw rol dat kanaal mag lezen. De tabel kan naar CSV exporteren.</td></tr>
                         <tr><td>Kanalen</td><td>Elke ingelogde rol</td><td>De geconfigureerde kanalen met de namen van hun sleutels, of KAM ze kan ontsleutelen, het aantal berichten en een schatting van de zendtijd.</td></tr>
-                        <tr><td>Rooms</td><td>Beheerders</td><td>Elke kamerserver met onthouden clients, protocolrollen, activiteitstoestanden en tijdstippen van laatst gehoord; rollen die alleen mogen lezen, en de knop om een client te verwijderen.</td></tr>
+                        <tr><td>Rooms</td><td>Beheerders</td><td>Elke roomserver met onthouden clients, protocolrollen, activiteitstoestanden en tijdstippen van laatst gehoord; rollen die alleen mogen lezen, en de knop om een client te verwijderen.</td></tr>
                         <tr><td>Automatiseringen</td><td>Beheerders</td><td>Geïnstalleerde Starlark-scripts met hun status, een editor die niet-opgeslagen tekst beschermt, valideren, aanzetten, herstellen en verwijderen, en een proefloop om te testen.</td></tr>
                         <tr><td>Accounts</td><td>Beheerders</td><td>Een plaatshouder tot de functie voor webgebruikersaccounts er is; webgebruikers staan vandaag in <code>kammon.yml</code>.</td></tr>
                         <tr><td>KISS modem</td><td>Beheerders</td><td>Een plaatshouder voor de slice van de modem: geplande uitlezingen, een formulier voor de radioinstellingen, een opdrachtvoorbeeld en een opdrachtlogboek.</td></tr>
                     </tbody>
                 </table>
-                <div class="info-box info-box-blue"><p><strong>Inloggen staat los van de radio.</strong> Een weblogin is een KAMmon-account. Een login van een kamerclient, een kanaalsleutel en een script zijn allemaal KAM-dingen. Een webrol verandert nooit een radiorol.</p></div>
+                <div class="info-box info-box-blue"><p><strong>Inloggen staat los van de radio.</strong> Een weblogin is een KAMmon-account. Een login van een roomclient, een kanaalsleutel en een script zijn allemaal KAM-dingen. Een webrol verandert nooit een radiorol.</p></div>
                 <p>De zijbalk houdt een klein blok over het knooppunt bij: de naam, de linkstatus, een samenvatting van de radio en de uptime. Beheerders zien ook serverstatistieken — het geheugen en de looptijd van de computer waarop KAMmon zelf draait, niet die van KAM.</p>
             </section>
 
@@ -126,12 +126,12 @@
 
             <section id="roles">
                 <h2>Meekijkers en beheerders</h2>
-                <p>Gebruikers staan in het instellingenbestand, elk met een rol. <strong>Meekijker</strong> betekent dat de pagina's als alleen-lezen weergave antwoorden: aantallen, zendtijd, pakkettypen, activiteitstijden, sleutels en radiostatus. <strong>Beheerder</strong> betekent elke pagina plus alles wat een meekijker ziet — kanaaltekst, kamerposts, clientlabels en elke knop.</p>
+                <p>Gebruikers staan in het instellingenbestand, elk met een rol. <strong>Meekijker</strong> betekent dat de pagina's als alleen-lezen weergave antwoorden: aantallen, zendtijd, pakkettypen, activiteitstijden, sleutels en radiostatus. <strong>Beheerder</strong> betekent elke pagina plus alles wat een meekijker ziet — kanaaltekst, roomposts, clientlabels en elke knop.</p>
                 <ul>
                     <li>Een rol hoort bij de gebruiker, en beheerdersrechten vragen niets meer dan dat. KAMmon voegt geen eigen transportregels toe: een beheerder logt in vanaf welk adres dan ook en houdt die macht.</li>
                     <li>Een meekijker ziet alleen kanalen die KAM als <em>zichtbaar</em> markeert; andere kanalen zijn volledig verborgen en hun pakketten verschijnen als <q>Onbekend kanaal</q>, net als berichten die KAM niet kan ontsleutelen. Je kiest dat per kanaal in KAM's <code>kam.yml</code> met <code>admin_only: true</code> of <code>false</code>; laat je het weg, dan zijn kanalen met een geheime sleutel alleen voor beheerders en zijn <code>#public</code> en van de naam afgeleide kanalen dat niet. Beheerders zien elk kanaal.</li>
                     <li>De server beslist. Elke route kent de rol die ervoor nodig is, en een verzoek van een meekijker aan een beheerderspagina krijgt een antwoord "alleen voor beheerders", geen verstopt knopje.</li>
-                    <li>Protocolrollen in een kamer zijn alleen-lezen. Een kamerclient verwijderen wist zijn sessie; die client is pas weg als KAM dat bevestigt. Een verwijderde client kan zich volgens de regels van de kamer opnieuw aanmelden, want zijn inloggegevens zijn nooit gewist.</li>
+                    <li>Protocolrollen in een room zijn alleen-lezen. Een roomclient verwijderen wist zijn sessie; die client is pas weg als KAM dat bevestigt. Een verwijderde client kan zich volgens de regels van de room opnieuw aanmelden, want zijn inloggegevens zijn nooit gewist.</li>
                     <li>Herhaaldelijk mislukte logins vanaf één adres worden afgeremd; sessies verlopen na een tijd zonder activiteit en leven alleen in het geheugen, dus een herstart logt iedereen uit.</li>
                 </ul>
             </section>
@@ -147,7 +147,7 @@
                     <thead><tr><th>Instelling</th><th>Betekenis en wat je doet</th></tr></thead>
                     <tbody>
                         <tr><td><code>users</code></td><td>De webaccounts. Kies echte wachtwoorden; de <code>change-me</code> uit het voorbeeld is geen wachtwoord om te houden. Wachtwoorden staan als platte tekst in het bestand, net als KAM's kanaalsleutels in <code>kam.yml</code>.</td></tr>
-                        <tr><td><code>listen</code></td><td>Het adres waarop KAMmon serveert, standaard <code>:8080</code>. Een dubbele punt vooraan betekent elk netwerkinterface — beperk het tot <code>127.0.0.1:8080</code> als alleen deze computer de site mag bereiken.</td></tr>
+                        <tr><td><code>listen</code></td><td>Het adres waarop KAMmon serveert, standaard <code>:8080</code>. Een dubbele punt vooraan betekent elke netwerkinterface — beperk het tot <code>127.0.0.1:8080</code> als alleen deze computer de site mag bereiken.</td></tr>
                         <tr><td><code>kam_monitor_url</code></td><td>Waar KAM's API luistert, standaard <code>http://127.0.0.1:8766</code>. KAM en KAMmon delen meestal één machine, dus het loopbackadres is goed.</td></tr>
                                                 <tr><td><code>poll</code></td><td>Hoe vaak KAMmon KAM per gegevenssoort vraagt, de time-out van elke uitlezing, en hoe lang het wacht na een 404-antwoord voordat het opnieuw vraagt. Laat je een regel weg, dan blijft de standaardwaarde gelden.</td></tr>
                         <tr><td><code>freshness</code></td><td>Wanneer een uitlezing niet meer als vers telt: <code>stale_after</code> voegt een opmerking "antwoordt traag" toe, <code>down_after</code> markeert KAM als down.</td></tr>
@@ -164,7 +164,7 @@
 
             <section id="memory">
                 <h2>Wat KAMmon onthoudt</h2>
-                <p>KAMmon houdt geen database bij. Grafieken, geschiedenis en kamertabellen worden in het geheugen opgebouwd met harde grenzen: een begrensde event-ring en buckets per kamer per minuut, in het beste geval ongeveer een dag. De geschiedenis is gelabeld waar hij korter is ("Geschiedenis begint bij 14:03"), want een grafiek die midden in een uur begint mag niet doen alsof dat niet zo is.</p>
+                <p>KAMmon houdt geen database bij. Grafieken, geschiedenis en roomtabellen worden in het geheugen opgebouwd met harde grenzen: een begrensde event-ring en buckets per room per minuut, in het beste geval ongeveer een dag. De geschiedenis is gelabeld waar hij korter is ("Geschiedenis begint bij 14:03"), want een grafiek die midden in een uur begint mag niet doen alsof dat niet zo is.</p>
                 <p>Een herstart, of een periode waarin KAM down was, laat gaten achter. KAMmon vult aan wat het kan uit KAM's eigen event-ring en zet markeringen waar zijn geschiedenis begint of waar data ontbreekt. De cijfers op het scherm zijn een uitlezing van wat dit knooppunt zag: KAM hoort alleen wat zijn antenne bereikt.</p>
                 <div class="info-box info-box-amber"><p><strong>Een momentopname kan traag of down zijn.</strong> Als KAM niet binnen de grenzen voor versheid antwoordt, toont elke pagina een balk — "antwoordt traag", dan "down" — en houdt de laatste cijfers zichtbaar met het tijdstip erbij waarop ze zijn opgehaald.</p></div>
             </section>
@@ -178,13 +178,13 @@
             <section id="limits">
                 <h2>Privacy en grenzen</h2>
                 <ul>
-                    <li><strong>Wachtwoorden staan als platte tekst.</strong> Webgebruikers staan, net als kanaalsleutels en kamerwachtwoorden, in leesbare instellingenbestanden. Bescherm de machine en de bestanden; het formaat verbergt niets.</li>
+                    <li><strong>Wachtwoorden staan als platte tekst.</strong> Webgebruikers staan, net als kanaalsleutels en roomwachtwoorden, in leesbare instellingenbestanden. Bescherm de machine en de bestanden; het formaat verbergt niets.</li>
                     <li><strong>Een beheerder is overal beheerder.</strong> De webrol reist met de gebruiker mee en voegt geen netwerkvoorwaarden toe. Log alleen als beheerder in vanaf een computer en een netwerk die je vertrouwt.</li>
                     <li><strong>KAM's eigen API heeft geen authenticatie.</strong> Hij luistert op loopback, en elk lokaal programma kan lezen of wijzigen wat hij serveert. KAMmon's login beschermt zijn eigen schermen, niet KAM.</li>
                     <li><strong>Meekijkers worden op de server gefilterd, niet bij KAM.</strong> KAM geeft volledige data aan KAMmon; de toelatingslijst bepaalt wat elke browser ziet, dus een meekijker kan beperkte tekst niet lezen door de pagina aan te passen.</li>
                     <li><strong>Radiostekst is ongecontroleerde invoer.</strong> Berichtteksten en afzenders komen uit de lucht; de site escapet ze bij het weergeven en vertrouwt ze nooit als structuur.</li>
                     <li><strong>De console toont één hop.</strong> Signaalsterkte staat niet bij de verkeerslijsten: die zegt iets over de hop waarop gemeten is, meestal een repeater in de buurt, niet over de verbinding van de oorspronkelijke zender.</li>
-                    <li><strong>De geschiedenis is kort met opzet.</strong> Geschiedenis in het geheugen eindigt bij het proces. Voor een blijvend archief gebruik je KAM's SQLite-database; voor een bord dat je kunt delen zijn <a href="../FeatureRoomServer.html" data-english-only="true">KAM's kamerservers</a> het gereedschap, in een Engelstalige pagina.</li>
+                    <li><strong>De geschiedenis is kort met opzet.</strong> Geschiedenis in het geheugen eindigt bij het proces. Voor een blijvend archief gebruik je KAM's SQLite-database; voor een bord dat je kunt delen zijn <a href="../FeatureRoomServer.html" data-english-only="true">KAM's roomservers</a> het gereedschap, in een Engelstalige pagina.</li>
                 </ul>
             </section>
 
@@ -215,7 +215,7 @@
                         <tr><td>Zichtbaar</td><td>Een instelling per kanaal in KAM's <code>kam.yml</code>: of een webmeekijker dat kanaal überhaupt mag zien.</td></tr>
                         <tr><td>Opdrachtvoorbeeld</td><td>Het venster dat de exacte modemopdrachten toont voordat ze verstuurd worden, met Annuleren en Toepassen.</td></tr>
                         <tr><td>Demomodus</td><td>De start met <code>-demo</code> die een KAM nabootst met gegenereerd verkeer, om de schermen te proberen.</td></tr>
-                        <tr><td>Onthouden client</td><td>Een kamerclient waarvoor KAM nog een sessie kent, of die recent gehoord is of niet.</td></tr>
+                        <tr><td>Onthouden client</td><td>Een roomclient waarvoor KAM nog een sessie kent, of die recent gehoord is of niet.</td></tr>
                         <tr><td>Uitstelgrens</td><td>De markering op 25 % in de grafiek van de zendtijd waarop het zenden langzamer gaat.</td></tr>
                     </tbody>
                 </table>

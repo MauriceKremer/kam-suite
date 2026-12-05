@@ -64,7 +64,7 @@
             <span>Le moniteur web</span>
             <h1>KAMmon</h1>
             <p>Une console calme pour un nœud KAM : ce que la radio entend, comment le canal est utilisé, et ce que font les canaux, les salons et les scripts.</p>
-            <p><span class="badge badge-green">Moniteur fonctionnel</span><span>Pour les opérateurs et les débutants. Le mode démo, la connexion et les pages Aperçu, Trafic, Canaux, Salons et Automatisations sont en place ; les pages modem KISS et Comptes sont des emplacements réservés à leurs tranches.</span></p>
+            <p><span class="badge badge-green">Moniteur fonctionnel</span><span>Pour les opérateurs et les débutants. Le mode démo, la connexion et les pages Aperçu, Trafic, Canaux, Salons et Automatisations sont en place ; les pages modem KISS et Comptes sont des emplacements réservés à leurs lots.</span></p>
         </header>
         <article class="prose">
             <section id="overview">
@@ -79,7 +79,7 @@
                         <tr><td>Connexion web avec deux rôles, des sessions, et un ralentissement après plusieurs échecs de connexion</td><td>Implémenté ; les mots de passe sont dans <code>kammon.yml</code></td></tr>
                         <tr><td>Pages Aperçu, Trafic et Canaux</td><td>Implémenté ; chaque rôle connecté peut les lire</td></tr>
                         <tr><td>Pages Salons et Automatisations, avec les outils qui modifient les choses</td><td>Implémenté pour les administrateurs ; les autres rôles sont refusés</td></tr>
-                        <tr><td>Pages modem KISS et Comptes</td><td>Emplacements réservés à leurs tranches prévues ; la page modem KISS attend ses outils, Comptes attend la fonction de compte utilisateur web</td></tr>
+                        <tr><td>Pages modem KISS et Comptes</td><td>Emplacements réservés à leurs lots prévus ; la page modem KISS attend ses outils, Comptes attend la fonction de compte utilisateur web</td></tr>
                     </tbody>
                 </table>
                 <p>KAMmon n'est pas une archive de messages, ni une messagerie, ni une deuxième copie de KAM. Il n'a pas de base de données : son historique vit en mémoire et repart de zéro après un redémarrage. Écrire dans <code>kam.yml</code>, la radio, les canaux et la base restent le travail de KAM.</p>
@@ -91,7 +91,7 @@
                 <h3>Calme et dense</h3>
                 <p>L'interface est une console anthracite, sans bruit. Texte petit, pas de cartes, pas d'ornements : des filets d'un pixel séparent les zones, et la hiérarchie vient de la taille des caractères et de l'espace. Les titres utilisent une police large et restent courts. Le sombre est la valeur par défaut ; un bouton bascule en clair, et la première visite suit la préférence de la machine.</p>
                 <h3>Des libellés honnêtes</h3>
-                <p>Chaque écran dit ce que veut dire un chiffre. <strong>Clients mémorisés</strong> compte les clients de salon que KAM connaît encore, y compris ceux qui ne donnent plus signe de vie : ce n'est pas « en ligne ». <strong>Dernière réception</strong> est la dernière requête que ce nœud a reçue d'un client, pas la preuve qu'il écoute maintenant. <strong>Temps d'antenne estimé</strong> vient d'une formule, pas de la radio. <strong>L'écho correspond</strong> veut dire que le modem a renvoyé la valeur qu'on lui avait envoyée ; la puce radio a peut-être quand même refusé. Une légende à points explique les états d'activité partout où ils apparaissent.</p>
+                <p>Chaque écran dit ce que veut dire un chiffre. <strong>Clients mémorisés</strong> compte les clients de salon que KAM connaît encore, y compris ceux qui ne donnent plus signe de vie : ce n'est pas « en ligne ». <strong>Dernière réception</strong> est la dernière requête que ce nœud a reçue d'un client, pas la preuve qu'il écoute maintenant. <strong>Temps d'antenne estimé</strong> vient d'une formule, pas de la radio. <strong>L'écho correspond</strong> veut dire que le modem a renvoyé la valeur qu'on lui avait envoyée ; la puce radio a peut-être quand même rejeté cette valeur. Une légende à points explique les états d'activité partout où ils apparaissent.</p>
                 <h3>Lire d'abord, modifier ensuite</h3>
                 <p>Chaque page fonctionne en lecture seule pour un lecteur connecté. Les contrôles qui modifient quelque chose n'apparaissent que pour les administrateurs, et le serveur refuse ces routes aux autres rôles au lieu de se contenter de cacher les boutons. Tout ce qui touche à la radio passe par une fenêtre d'aperçu qui montre les commandes exactes avant l'envoi, avec Annuler et Appliquer ; le texte de l'aperçu vient de KAM, parce que le protocole appartient à KAM.</p>
                 <h3>Simple à dessein</h3>
@@ -109,7 +109,7 @@
                         <tr><td>Salons</td><td>Administrateurs</td><td>Chaque serveur de salon avec ses clients mémorisés, les rôles du protocole, les états d'activité et les dernières réceptions ; les rôles ne sont pas modifiables, et un contrôle permet de retirer un client.</td></tr>
                         <tr><td>Automatisations</td><td>Administrateurs</td><td>Les scripts Starlark installés et leur état, un éditeur qui protège le texte non enregistré, valider, activer, relancer et supprimer, plus un essai à blanc.</td></tr>
                         <tr><td>Comptes</td><td>Administrateurs</td><td>Un emplacement réservé jusqu'à l'arrivée de la fonction de compte utilisateur web ; aujourd'hui, les utilisateurs web sont listés dans <code>kammon.yml</code>.</td></tr>
-                        <tr><td>modem KISS</td><td>Administrateurs</td><td>Un emplacement réservé pour la tranche du modem : relevés prévus, formulaire de réglages radio, aperçu et journal des commandes.</td></tr>
+                        <tr><td>modem KISS</td><td>Administrateurs</td><td>Un emplacement réservé pour le lot du modem : relevés prévus, formulaire de réglages radio, aperçu et journal des commandes.</td></tr>
                     </tbody>
                 </table>
                 <div class="info-box info-box-blue"><p><strong>La connexion web est séparée de la radio.</strong> Une connexion web est un compte KAMmon. Une connexion de client de salon, une clé de canal et un script sont des choses de KAM. Un rôle web ne change jamais un rôle radio.</p></div>
@@ -232,7 +232,7 @@
                     <li><a href="https://github.com/MauriceKremer/kam-suite">Dépôt KAMmon</a> : les sections « Essayer » et « Lancer contre un vrai KAM » se trouvent dans le README.</li>
                     <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kammon/docs/DESIGN.md">Conception de KAMmon</a> : principes, système visuel, comportement et liste des libellés en mots simples.</li>
                     <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/docs/kam-api/FeatureKamApi.md">Contrat de l'API KAM</a> : les points d'entrée sur lesquels cette version de KAMmon est construite.</li>
-                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kammon/docs/PLAN.md">Plan de construction</a> : ce qui est construit et quelles tranches restent ouvertes.</li>
+                    <li><a href="https://github.com/MauriceKremer/kam-suite/blob/main/kammon/docs/PLAN.md">Plan de construction</a> : ce qui est construit et quels lots restent ouverts.</li>
                 </ul>
             </section>
         </article>

@@ -49,3 +49,18 @@ if (languageSelect) {
         location.href = languageSelect.value;
     });
 }
+
+// The remembered language applies to the next manual opened, without ever redirecting
+// (MONO-13): on the landing page the manual links point at the same page in the
+// remembered tree, so a reader who picked Dutch stays in Dutch.
+let remembered = 'en';
+try { remembered = localStorage.getItem('kam-manual-lang') || 'en'; } catch {}
+
+if (remembered !== 'en') {
+    const reader = /^manuals\/(KAM|KAMSuite|KAMmon)\.html$/;
+    for (const link of document.querySelectorAll('a[href^="manuals/"]')) {
+        if (reader.test(link.getAttribute('href'))) {
+            link.setAttribute('href', `manuals/${remembered}/${link.getAttribute('href').split('/')[1]}`);
+        }
+    }
+}

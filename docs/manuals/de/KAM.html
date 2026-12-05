@@ -80,11 +80,11 @@
                 <p><strong>MeshCore</strong> ist ein Funknetz-Projekt: passende Geräte tauschen kurze Nachrichten aus, ohne auf das Internet angewiesen zu sein. KAM arbeitet neben diesem Netz. Es liefert Speicher und Automatisierung auf dem Rechner, während das angeschlossene Funkgerät über die Luft sendet und empfängt.</p>
                 <p>Eine lokale Funkgruppe könnte KAM zum Beispiel auf einem dauerhaft laufenden Rechner betreiben, um die Kanalnachrichten mitzuschreiben, die ihr Funkgerät hört. Später installiert der Betreiber ein Skript, das auf eine bestimmte Testnachricht antwortet. Beides braucht keine Cloud-Datenbank.</p>
                 <h3>Zweck und weitere Richtung</h3>
-                <p>KAM ist für Verständigung in der Nachbarschaft gebaut, wenn Internet oder Mobilfunk ausfallen. Die weitere Richtung umfasst Betriebsmeldungen, tiefer gehende Auswertungen und Berichte zum Zustand des Netzes. Diese Ziele prägen den Entwurf, sind aber nicht alle fertig. Manches geht schon per Skript: Das mitgelieferte Beispiel holt per Timer eine Wetter-API über HTTPS und schreibt eine Zeile in einen Raum. Das ist ein Beispielskript, kein eingebauter Wetterdienst.</p>
+                <p>KAM ist für Verständigung in der Gemeinschaft gebaut, wenn Internet oder Mobilfunk ausfallen. Die weitere Richtung umfasst Betriebsmeldungen, tiefer gehende Auswertungen und Berichte zum Zustand des Netzes. Diese Ziele prägen den Entwurf, sind aber nicht alle fertig. Manches geht schon per Skript: Das mitgelieferte Beispiel holt per Timer eine Wetter-API über HTTPS und schreibt eine Zeile in einen Raum. Das ist ein Beispielskript, kein eingebauter Wetterdienst.</p>
                 <table>
                     <thead><tr><th>Möglichkeit</th><th>Stand</th></tr></thead>
                     <tbody>
-                        <tr><td>Gerätemeldungen und Nachrichten auf eingerichteten Kanälen entschlüsseln; Einträge lokal speichern</td><td>Umgesetzt</td></tr>
+                        <tr><td>Gerätemeldungen und Nachrichten auf eingerichteten Kanälen dekodieren; Einträge lokal speichern</td><td>Umgesetzt</td></tr>
                         <tr><td>Installierte Starlark-Skripte ausführen: auf Kanalnachrichten reagieren, per Timer laufen und in Räume oder vertrauenswürdige HTTP(S)-Dienste schreiben</td><td>Umgesetzt; Skripte müssen installiert und aktiviert sein. Das mitgelieferte Wetter-Beispiel nutzt alles davon: einen Timer, einen HTTPS-Abruf und einen Beitrag in einen Raum</td></tr>
                         <tr><td>Ein KISS-Funkmodem einstellen und abfragen</td><td>Im Code umgesetzt; Rauchtest und Messungen der Zeitabläufe an echter Hardware fehlen noch</td></tr>
                         <tr><td>MeshCore-Raum-Server betreiben (Nachrichtenbrett, an dem sich MeshCore-Apps anmelden)</td><td>Umgesetzt und in Software getestet; Prüfung an echter Hardware steht aus. Optional und aus, bis Sie eine Liste <code>rooms:</code> anlegen</td></tr>
@@ -130,7 +130,7 @@
                 <h3>Ein Besitzer für ein knappes Funkgerät</h3>
                 <p>Nur KAMs Funkverwaltung benutzt die serielle Verbindung. Sie koordiniert Befehle und ausgehende Nachrichten, damit Skripte und andere Teile das Modem nicht unabhängig überrennen. Das ist wichtig, weil das Modem nur begrenzt offene Aufträge hält und nicht jede Antwort mit einer eigenen Anforderungsnummer markieren kann.</p>
                 <h3>Optionales Verhalten austauschbar halten</h3>
-                <p><strong>Starlark</strong> ist eine kleine, Python-ähnliche Skriptsprache. Sie installieren ein Skript, das auf eine entschlüsselte Kanalnachricht reagiert oder per Timer läuft – so wie das mitgelieferte Skript alle 15 Minuten das aktuelle Wetter in einen Raum schreibt. So oder so muss KAM nicht neu gebaut werden. Skripte laufen mit eingeschränkten Rechten: Sie antworten über KAM, schreiben in KAMs eigene Räume und holen HTTP(S)-URLs, die sie mit <code>rest_get</code> nennen. Auf Dateien, das Internet oder Betriebssystembefehle haben sie keinen allgemeinen Zugriff.</p>
+                <p><strong>Starlark</strong> ist eine kleine, Python-ähnliche Skriptsprache. Sie installieren ein Skript, das auf eine dekodierte Kanalnachricht reagiert oder per Timer läuft – so wie das mitgelieferte Skript alle 15 Minuten das aktuelle Wetter in einen Raum schreibt. So oder so muss KAM nicht neu gebaut werden. Skripte laufen mit eingeschränkten Rechten: Sie antworten über KAM, schreiben in KAMs eigene Räume und holen HTTP(S)-URLs, die sie mit <code>rest_get</code> nennen. Auf Dateien, das Internet oder Betriebssystembefehle haben sie keinen allgemeinen Zugriff.</p>
                 <p>Ein Skript startet für jedes Ereignis und jeden Timer-Lauf mit frischem Zustand. Ein Zeitlimit begrenzt, wie lange es laufen darf; ein Skript, das es überschreitet, wird als <code>FROZEN</code> markiert und braucht den Betreiber. Optionale Automatisierung bleibt getrennt von der Kernaufgabe, Verkehr zu empfangen und zu speichern.</p>
                 <h3>Einstellungen und Daten klar trennen</h3>
                 <p><strong>YAML</strong> ist das lesbare Format mit Einrückung, in dem <code>kam.yml</code> geschrieben ist. Die Datei hält Knoten-, Funk- und Kanaleinstellungen. SQLite hält die empfangenen Daten und die installierten Skripte. Diese Trennung sagt Ihnen, was Sie bearbeiten und was Sie sichern müssen.</p>
@@ -143,49 +143,49 @@
                     <li>Das angeschlossene Funkgerät empfängt ein MeshCore-Paket, direkt oder nachdem andere Geräte es weitergegeben haben.</li>
                     <li>Das Modem schickt das Paket über USB in einem KISS-Frame an KAM, dem Paketbehälter des Protokolls.</li>
                     <li>KAM erkennt ein unterstütztes Gruppentext-Paket und versucht, es mit seinen aktiven Kanalschlüsseln zu entschlüsseln.</li>
-                    <li>Eine entschlüsselte Nachricht geht in die Warteschlange für die lokale Speicherung. Liegen Signalinformationen vor, hängt KAM sie an den Eintrag.</li>
-                    <li>Aktive Skripte bekommen die entschlüsselte Nachricht über eine eigene Warteschlange. Ein Skript kann über dieselbe Funkverwaltung eine Antwort anfordern. Skripte mit Timer werden zusätzlich in ihrem Intervall aufgerufen, unabhängig vom Funkverkehr.</li>
+                    <li>Eine dekodierte Nachricht geht in die Warteschlange für die lokale Speicherung. Liegen Signalinformationen vor, hängt KAM sie an den Eintrag.</li>
+                    <li>Aktive Skripte bekommen die dekodierte Nachricht über eine eigene Warteschlange. Ein Skript kann über dieselbe Funkverwaltung eine Antwort anfordern. Skripte mit Timer werden zusätzlich in ihrem Intervall aufgerufen, unabhängig vom Funkverkehr.</li>
                 </ol>
                 <div class="mermaid arch-diagram">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 424" role="img" aria-labelledby="flow-title flow-description">
-                        <title id="flow-title">A received message's journey through KAM</title>
-                        <desc id="flow-description">Five numbered steps. A packet arrives over the air at your radio, directly or relayed. The KISS modem passes the packet over USB inside a KISS frame. KAM recognizes the packet type and decrypts it with the enabled channel keys. The decoded message is queued, and a background writer saves it in batches to the SQLite file, with signal data when present. Installed scripts receive the message through a separate queue, and a script's optional reply travels back through KAM and the modem to the mesh. Grey boxes are outside KAM; the scripts box is dashed because scripts are optional.</desc>
+                        <title id="flow-title">Der Weg einer empfangenen Nachricht durch KAM</title>
+                        <desc id="flow-description">Fünf nummerierte Schritte. Ein Paket erreicht Ihr Funkgerät über die Luft, direkt oder weitergegeben. Das KISS-Modem gibt es über USB in einem KISS-Frame weiter. KAM erkennt den Pakettyp und entschlüsselt ihn mit den aktiven Kanalschlüsseln. Die dekodierte Nachricht geht in die Warteschlange, und im Hintergrund speichert KAM sie in Stapeln in der SQLite-Datei, mit Signaldaten, wenn sie vorliegen. Installierte Skripte bekommen die Nachricht über eine eigene Warteschlange, und die optionale Antwort eines Skripts läuft über KAM und das Modem zurück ins Mesh. Graue Kästen liegen außerhalb von KAM; der Skript-Kasten ist gestrichelt, weil Skripte optional sind.</desc>
                         <defs>
                             <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker>
                         </defs>
 
 <!-- Actors -->
-                        <text class="caption" x="296" y="14">Inside KAM: one Go program</text>
+                        <text class="caption" x="296" y="14">In KAM: ein Go-Programm</text>
                         <rect class="frame" x="296" y="20" width="508" height="78" rx="12"/>
-                        <g><rect class="box box-outside" x="6" y="40" width="132" height="50" rx="8"/><text class="name mid" x="72" y="58">MeshCore network</text><text class="note mid" x="72" y="76">radios over the air</text></g>
-                        <g><rect class="box box-outside" x="156" y="40" width="132" height="50" rx="8"/><text class="name mid" x="222" y="58">KISS modem</text><text class="note mid" x="222" y="76">radio board on USB</text></g>
-                        <g><rect class="box" x="306" y="40" width="150" height="50" rx="8"/><text class="name mid" x="381" y="58">Decode</text><text class="note mid" x="381" y="76">checks keys, decrypts</text></g>
-                        <g><rect class="box" x="474" y="40" width="150" height="50" rx="8"/><text class="name mid" x="549" y="58">Save records</text><text class="note mid" x="549" y="76">batched writes</text></g>
-                        <g><rect class="box box-optional" x="642" y="40" width="150" height="50" rx="8"/><text class="name mid" x="717" y="58">Installed scripts</text><text class="note mid" x="717" y="76">optional; off by default</text></g>
-                        <g><rect class="box box-outside" x="810" y="40" width="142" height="50" rx="8"/><text class="name mid" x="881" y="58">SQLite file</text><text class="note mid" x="881" y="76">one file, no server</text></g>
+                        <g><rect class="box box-outside" x="6" y="40" width="132" height="50" rx="8"/><text class="name mid" x="72" y="58">MeshCore-Netzwerk</text><text class="note mid" x="72" y="76">Geräte über Funk</text></g>
+                        <g><rect class="box box-outside" x="156" y="40" width="132" height="50" rx="8"/><text class="name mid" x="222" y="58">KISS-Modem</text><text class="note mid" x="222" y="76">Funkplatine an USB</text></g>
+                        <g><rect class="box" x="306" y="40" width="150" height="50" rx="8"/><text class="name mid" x="381" y="58">Dekodieren</text><text class="note mid" x="381" y="76">prüft Schlüssel, entschlüsselt</text></g>
+                        <g><rect class="box" x="474" y="40" width="150" height="50" rx="8"/><text class="name mid" x="549" y="58">Einträge speichern</text><text class="note mid" x="549" y="76">schreibt in Stapeln</text></g>
+                        <g><rect class="box box-optional" x="642" y="40" width="150" height="50" rx="8"/><text class="name mid" x="717" y="58">Installierte Skripte</text><text class="note mid" x="717" y="76">optional; standardmäßig aus</text></g>
+                        <g><rect class="box box-outside" x="810" y="40" width="142" height="50" rx="8"/><text class="name mid" x="881" y="58">SQLite-Datei</text><text class="note mid" x="881" y="76">eine Datei, kein Server</text></g>
 
 <!-- Journey -->
                         <path class="link" d="M72 130H222"/>
                         <circle class="step" cx="88" cy="130" r="9"/><text class="step-text mid" x="88" y="134">1</text>
-                        <text class="note" x="104" y="122">a packet arrives over the air, directly or relayed</text>
+                        <text class="note" x="104" y="122">ein Paket kommt über die Luft, direkt oder weitergegeben</text>
                         <path class="link" d="M222 164H381"/>
                         <circle class="step" cx="238" cy="164" r="9"/><text class="step-text mid" x="238" y="168">2</text>
-                        <text class="note" x="254" y="156">the packet arrives over USB inside a KISS frame</text>
+                        <text class="note" x="254" y="156">das Paket kommt über USB in einem KISS-Frame an</text>
                         <rect class="seq-note" x="314" y="192" width="272" height="62" rx="8"/>
                         <circle class="step" cx="314" cy="192" r="9"/><text class="step-text mid" x="314" y="196">3</text>
-                        <text class="note" x="330" y="212">KAM recognizes the packet type and</text>
-                        <text class="note" x="330" y="228">decrypts it with the enabled</text>
-                        <text class="note" x="330" y="244">channel keys you configured.</text>
+                        <text class="note" x="330" y="212">KAM erkennt den Pakettyp und</text>
+                        <text class="note" x="330" y="228">entschlüsselt ihn mit den aktiven</text>
+                        <text class="note" x="330" y="244">Kanalschlüsseln, die Sie aktiviert haben.</text>
                         <path class="link" d="M381 290H881"/>
                         <circle class="step" cx="397" cy="290" r="9"/><text class="step-text mid" x="397" y="294">4</text>
-                        <text class="note" x="413" y="282">the decoded message is queued for storage</text>
-                        <text class="caption" x="413" y="308">a background writer saves records in batches, with signal data when present</text>
+                        <text class="note" x="413" y="282">die dekodierte Nachricht geht in die Warteschlange</text>
+                        <text class="caption" x="413" y="308">im Hintergrund werden Einträge in Stapeln gespeichert, mit Signaldaten, wenn vorhanden</text>
                         <path class="link" d="M381 348H717"/>
                         <circle class="step" cx="397" cy="348" r="9"/><text class="step-text mid" x="397" y="352">5</text>
-                        <text class="note" x="413" y="340">installed scripts receive the message through a separate queue</text>
-                        <text class="caption" x="413" y="366">scripts are optional; without them KAM just receives and stores</text>
+                        <text class="note" x="413" y="340">installierte Skripte bekommen die Nachricht über eine eigene Warteschlange</text>
+                        <text class="caption" x="413" y="366">Skripte sind optional; ohne sie empfängt und speichert KAM nur</text>
                         <path class="link link-soft" d="M717 404H222"/>
-                        <text class="note" x="238" y="396">a script's reply travels back through KAM and the modem</text>
+                        <text class="note" x="238" y="396">die Antwort eines Skripts läuft über KAM und das Modem zurück</text>
                         <text class="caption end" x="707" y="396">reply()</text>
                     </svg>
                 </div>
@@ -228,7 +228,7 @@ go build -o kam .</code></pre>
                         <tr><td><code>radio.baud</code></td><td>Die Übertragungsrate der seriellen USB-Strecke. Das KISS-Protokoll nennt 115200 Baud; richten Sie sich nach Ihrem Modem.</td></tr>
                         <tr><td><code>radio.frequency_hz</code></td><td>Die Frequenz des Funkgeräts in Hertz. Richten Sie sich nach Ihrem lokalen Netz und dem erlaubten Band.</td></tr>
                         <tr><td><code>radio.bandwidth_hz</code>, <code>spreading_factor</code>, <code>coding_rate</code></td><td>LoRa-Signaleinstellungen. Die Bandbreite ist die Frequenzbreite des Signals; Spreizfaktor und Codierrate bestimmen, wie die Daten kodiert werden. Richten Sie sich nach dem lokalen Netz, statt zu raten.</td></tr>
-                        <tr><td><code>channels</code></td><td>Die Kanalnamen, die Schlüsselwahl und die aktiven Zustände, mit denen KAM Gruppennachrichten entschlüsselt, dazu je Kanal optional <code>admin_only</code> (siehe Schritt 3).</td></tr>
+                        <tr><td><code>channels</code></td><td>Die Kanalnamen, die Schlüsselwahl und die aktiven Zustände, mit denen KAM Gruppennachrichten dekodiert, dazu je Kanal optional <code>admin_only</code> (siehe Schritt 3).</td></tr>
                         <tr><td><code>adverts.keep_days</code>, <code>adverts.max_kept</code></td><td>Wie viel Advert-Verlauf die Datenbank behält: so viele Tage nicht gehört, und höchstens so viele Einträge (Vorgaben 30 und 10000). Die Beispieldatei lässt beides weg, KAM nutzt also die Vorgaben; 0 behält alles.</td></tr>
                     </tbody>
                 </table>
@@ -251,7 +251,7 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
                 <h3>4. KAM starten und den Empfang prüfen</h3>
                 <pre><code class="language-bash">./kam -config kam.local.yml</code></pre>
                 <p>KAM öffnet den lokalen Speicher, spricht das Modem an, setzt die Funkeinstellungen und gibt Informationen zum Start aus. Es läuft in diesem Terminal weiter, ein Terminal ohne Eingabeaufforderung ist also normal. Ein Fehler bei serieller Schnittstelle oder Modem ist kein erfolgreicher Start.</p>
-                <p>Was das Modem an Funkeinstellungen zurückmeldet, ist ein Echo der angefragten Werte und kein eigener Beleg, dass der Funkchip sie übernommen hat. Testen Sie den Empfang mit einem bekannten, passenden Gerät. Schicken Sie eine harmlose Nachricht auf einem eingerichteten Kanal und prüfen Sie, ob KAM einen entschlüsselten Gruppentext protokolliert hat und ob ein Eintrag in der Datenbank angekommen ist.</p>
+                <p>Was das Modem an Funkeinstellungen zurückmeldet, ist ein Echo der angefragten Werte und kein eigener Beleg, dass der Funkchip sie übernommen hat. Testen Sie den Empfang mit einem bekannten, passenden Gerät. Schicken Sie eine harmlose Nachricht auf einem eingerichteten Kanal und prüfen Sie, ob KAM einen dekodierten Gruppentext protokolliert hat und ob ein Eintrag in der Datenbank angekommen ist.</p>
                 <p>Ist das SQLite-Kommandozeilenwerkzeug installiert, führen Sie diese Abfrage in einem zweiten Terminal im selben Ordner aus, während KAM läuft. Sie nennt die Zahl der gespeicherten Gruppentext-Einträge; eine Chat-Oberfläche zeigt sie nicht.</p>
                 <pre><code class="language-bash">sqlite3 kam.db 'SELECT COUNT(*) FROM group_texts;'</code></pre>
                 <p>Vergleichen Sie die Zahl vor und nach dem Test und lassen Sie den Schreibvorgängen im Hintergrund Zeit. Ist Ihr Datenbankpfad ein anderer, nehmen Sie diesen. Eine höhere Zahl zeigt gespeicherte Nachrichten, in einem belebten Netz nicht unbedingt nur Ihre Testnachricht. Ändert sich nichts, prüfen Sie Funkeinstellungen, Kanalschlüssel und Logs.</p>
@@ -277,12 +277,12 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
                 <h2>Datenschutz und Grenzen</h2>
                 <ul>
                     <li>Der Schlüssel von <code>#public</code> ist öffentlich bekannt; Verschlüsselung mit einem Schlüssel, den alle haben, ist keine vertrauliche Nachricht.</li>
-                    <li>KAM speichert entschlüsselten Nachrichteninhalt, und der bleibt auf der Platte lesbar. Schützen Sie Rechner, Datenbank, Konfiguration und Sicherungen mit den Zugriffsrechten des Betriebssystems. Die Kanalverschlüsselung schützt diese Dateien nicht.</li>
+                    <li>KAM speichert dekodierten Nachrichteninhalt, und der bleibt auf der Platte lesbar. Schützen Sie Rechner, Datenbank, Konfiguration und Sicherungen mit den Zugriffsrechten des Betriebssystems. Die Kanalverschlüsselung schützt diese Dateien nicht.</li>
                     <li>Ein Absendername ist kein Identitätsnachweis. Ein Name im Gruppentext ist nicht dasselbe wie eine geprüfte Advert-Signatur; trauen Sie einer heiklen Anweisung nicht, nur weil ein vertrauter Name darüber steht.</li>
                     <li>Lokal heißt nicht angemeldet. Die API zur Skriptverwaltung kennt keine Anmeldung. Halten Sie sie auf Loopback und veröffentlichen Sie sie nicht über einen Proxy oder Tunnel. Nur vertraute Personen sollten diesen Rechner benutzen.</li>
                     <li>Raumpasswörter stehen im Klartext in <code>kam.yml</code>, wie Kanalschlüssel. Der private Identitätsschlüssel eines Raums liegt als eigene Datei im Verzeichnis <code>rooms</code>; sichern Sie ihn mit der Datenbank.</li>
                     <li>Reichweite und Sendezeit sind begrenzt. Sendezeit ist die Zeit, die eine Aussendung den Funkkanal belegt. Lange Nachrichten und häufige automatische Antworten verbrauchen eine gemeinsame Ressource und können andere stören.</li>
-                    <li>Ein gespeicherter Eintrag ist kein Zustellnachweis. KAM schreibt nur unterstützten Verkehr mit, den sein Funkgerät empfängt und entschlüsselt. Störungen, unpassende Einstellungen, fehlende Schlüssel und volle Warteschlangen hinterlassen Lücken.</li>
+                    <li>Ein gespeicherter Eintrag ist kein Zustellnachweis. KAM schreibt nur unterstützten Verkehr mit, den sein Funkgerät empfängt und dekodiert. Störungen, unpassende Einstellungen, fehlende Schlüssel und volle Warteschlangen hinterlassen Lücken.</li>
                     <li>Planen Sie Wartung ein. Funkgerät und Rechner brauchen beide Strom. Die Datenbankdateien wachsen mit dem Verkehr: Die Einstellungen unter <code>adverts:</code> in <code>kam.yml</code> begrenzen den Advert-Verlauf, gespeicherte Kanalnachrichten haben keine solche Grenze. KAM verbindet sich derzeit nach einem Abbruch der seriellen Verbindung nicht selbst neu.</li>
                 </ul>
                 <p>Das <a href="../FeatureRoomServer.html" data-english-only="true">Room Server</a>-Handbuch (englische Seite) erklärt, wie sich Funkgeräte an einem Nachrichtenbrett von KAM anmelden. Nur Beiträge in einem Raum landen dort, getrennt vom Kanalverlauf, und KAM teilt diese Datenbank nicht über das Mesh. Auch Wetterabfragen sind nicht eingebaut: Ein Skript holt das Wetter selbst über HTTPS mit <code>rest_get</code>, wie das <a href="../FeatureStarlark.html#periodic" data-english-only="true">Starlark Automations</a>-Handbuch beschreibt (englische Seite).</p>
@@ -293,9 +293,9 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
                 <h3>KAM öffnet das Funkgerät nicht</h3>
                 <p>Prüfen Sie das USB-Datenkabel, den Gerätenamen, die Rechte auf die serielle Schnittstelle und ob ein anderes Programm den Anschluss offen hält. Prüfen Sie außerdem, ob das Funkgerät KISS-Modem-Firmware ausführt. Eine Platine mit Strom und ein sichtbarer USB-Anschluss genügen nicht.</p>
                 <h3>KAM startet, aber es erscheinen keine Nachrichten</h3>
-                <p>Prüfen Sie, ob Geräte in der Nähe Frequenz, Bandbreite, Spreizfaktor und Codierrate gleich eingestellt haben. Prüfen Sie, ob der Kanal aktiv ist und sein Schlüssel passt. Testen Sie mit einem bekannten Absender in der Nähe und sehen Sie dann im Terminal nach Fehlern beim Entschlüsseln oder Speichern. Ein stilles Terminal kann auch heißen, dass keine unterstützten Pakete ankommen.</p>
+                <p>Prüfen Sie, ob Geräte in der Nähe Frequenz, Bandbreite, Spreizfaktor und Codierrate gleich eingestellt haben. Prüfen Sie, ob der Kanal aktiv ist und sein Schlüssel passt. Testen Sie mit einem bekannten Absender in der Nähe und sehen Sie dann im Terminal nach Fehlern beim Dekodieren oder Speichern. Ein stilles Terminal kann auch heißen, dass keine unterstützten Pakete ankommen.</p>
                 <h3>Ein Skript antwortet nicht</h3>
-                <p>Prüfen Sie zuerst, ob die eingehende Nachricht entschlüsselt wurde. Dann, ob das Skript installiert, aktiv und im Zustand <code>READY</code> ist. <code>BROKEN</code> heißt: Der gespeicherte Quelltext ließ sich nicht übersetzen oder prüfen; <code>FROZEN</code> heißt: Das Skript hat sein Zeitlimit überschritten. Der <a href="../FeatureStarlark.html#troubleshooting" data-english-only="true">Starlark Automations</a>-Abschnitt zur Fehlersuche beschreibt den Ausweg (englische Seite).</p>
+                <p>Prüfen Sie zuerst, ob die eingehende Nachricht dekodiert wurde. Dann, ob das Skript installiert, aktiv und im Zustand <code>READY</code> ist. <code>BROKEN</code> heißt: Der gespeicherte Quelltext ließ sich nicht übersetzen oder prüfen; <code>FROZEN</code> heißt: Das Skript hat sein Zeitlimit überschritten. Der <a href="../FeatureStarlark.html#troubleshooting" data-english-only="true">Starlark Automations</a>-Abschnitt zur Fehlersuche beschreibt den Ausweg (englische Seite).</p>
                 <h3>Das Modem wird gezogen oder antwortet nicht mehr</h3>
                 <p>KAM erkennt Ausfälle der seriellen Verbindung und stoppt den laufenden Knoten. Stellen Sie die Verbindung wieder her und starten Sie KAM erneut; gehen Sie nicht davon aus, dass es sich selbst neu verbunden hat. Ein Firmware-Reset ist etwas anderes als ein gezogener Stecker: Die regelmäßige Zustandsprüfung kann einen Reset bemerken und versuchen, die Starteinstellungen erneut zu setzen.</p>
                 <h3>Sie brauchen mehr Informationen zur Diagnose</h3>
@@ -315,7 +315,7 @@ find /dev -name 'ttyUSB*' -o -name 'ttyACM*'</code></pre>
                         <tr><td>Empfangen / RX; Senden / TX</td><td>Auf eingehenden Funkverkehr hören; ausgehenden Funkverkehr senden.</td></tr>
                         <tr><td>Paket / Frame</td><td>Eine Einheit von Netzwerkdaten; ein Behälter, der diese Daten über eine Verbindung wie KISS trägt.</td></tr>
                         <tr><td>Firmware / Rechner</td><td>Das Programm auf der Funkplatine; der Computer, auf dem KAM läuft.</td></tr>
-                        <tr><td>Warteschlange</td><td>Eine begrenzte Warteliste zwischen Aufgaben wie Entschlüsseln und Schreiben auf die Platte.</td></tr>
+                        <tr><td>Warteschlange</td><td>Eine begrenzte Warteliste zwischen Aufgaben wie Dekodieren und Schreiben auf die Platte.</td></tr>
                         <tr><td>SQLite / YAML</td><td>KAMs lokale Datenbank; das Textformat seiner Einstellungen.</td></tr>
                         <tr><td>Loopback / API</td><td>Eine Netzwerkadresse, die auf diesen Rechner zeigt; eine Schnittstelle für Anfragen von Programmen.</td></tr>
                         <tr><td>Starlark</td><td>Die eingeschränkte Skriptsprache für KAMs Antwortende und Timer-Skripte.</td></tr>

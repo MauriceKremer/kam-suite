@@ -74,7 +74,7 @@
                     <thead><tr><th>Programa</th><th>Qué hace</th><th>Dónde se ejecuta</th></tr></thead>
                     <tbody>
                         <tr><td><strong>kam</strong></td><td>Conecta la radio KISS de MeshCore, descodifica los paquetes, los guarda en SQLite, aloja salas, ejecuta automatizaciones en Starlark y sirve una API REST local.</td><td>En el nodo, junto a la radio.</td></tr>
-                        <tr><td><strong>kammon</strong></td><td>Un monitor web que lee la API REST de KAM y muestra el tráfico, los canales, los anuncios de dispositivos, las salas, los scripts y un rastro de auditoría. Guarda el historial solo en memoria.</td><td>En el nodo, o en otro equipo de la LAN que alcance la API de KAM.</td></tr>
+                        <tr><td><strong>kammon</strong></td><td>Un monitor web que lee la API REST de KAM y muestra el tráfico, los canales, los anuncios de dispositivos, las salas, los scripts y un registro de auditoría. Guarda el historial solo en memoria.</td><td>En el nodo, o en otro equipo de la LAN que alcance la API de KAM.</td></tr>
                         <tr><td><strong>kamstack</strong></td><td>Instala la pareja, escribe las unidades de systemd, descubre la radio, informa del estado de salud y actualiza los dos binarios con copia de seguridad y vuelta atrás.</td><td>En una Raspberry Pi (u otra máquina Linux con systemd).</td></tr>
                     </tbody>
                 </table>
@@ -231,7 +231,7 @@ sudo systemctl start kamstack-kam kamstack-kammon</code></pre>
                     <tbody>
                         <tr><td>Suite KAM</td><td>Los tres programas de este repositorio: <code>kam</code>, <code>kammon</code> y <code>kamstack</code>.</td></tr>
                         <tr><td>Nodo</td><td>El equipo que está junto a la radio y ejecuta KAM.</td></tr>
-                        <tr><td>Pareja emparejada</td><td>Una versión de KAM y una de KAMmon instaladas juntas desde la misma etiqueta de versión.</td></tr>
+                        <tr><td>Pareja a juego</td><td>Una versión de KAM y una de KAMmon instaladas juntas desde la misma etiqueta de versión.</td></tr>
                         <tr><td>Manifiesto</td><td>El fichero de la versión que nombra el archivo de cada componente, su URL y su SHA-256; <code>kamstack update</code> lo lee.</td></tr>
                         <tr><td>Comprobación de salud</td><td>La espera de diez segundos tras una actualización para que respondan la API de KAM y la página de KAMmon.</td></tr>
                         <tr><td>Ruta by-id</td><td>Una ruta de dispositivo serie que nombra la propia radio, no el número de puerto que el núcleo asigne por casualidad.</td></tr>

@@ -116,7 +116,9 @@ KAMmon's used-key test: it fails the pull request that staled a translation.
 
 **Outcome.** A switcher in each manual's chrome plus `hreflang` alternates. The
 choice is remembered in `localStorage` as `kam-manual-lang`, the way
-`manuals.js` remembers `kam-theme`. There is no automatic redirect.
+`manuals.js` remembers `kam-theme`, and the landing page's manual links follow it
+so the next manual a reader opens is in that language. No page ever redirects on
+load.
 
 **Why.** The manuals are static files with no server to ask, and a reader who
 arrives from a search result must land on the page it named, not be bounced to

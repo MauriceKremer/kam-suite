@@ -129,7 +129,7 @@ sudo install -d -m 0755 /opt/kamstack/bin
 sudo install -m 0755 kamstack /opt/kamstack/bin/kamstack
 sudo kamstack setup
 sudo kamstack update</code></pre>
-                <p>Instellen weigert te draaien als <code>kam.yml</code> of <code>kammon.yml</code> al bestaat. Zet het oude bestand opzij of pas het aan in plaats van het te verwijderen.</p>
+                <p><code>kamstack setup</code> weigert te draaien als <code>kam.yml</code> of <code>kammon.yml</code> al bestaat. Zet het oude bestand opzij of pas het aan in plaats van het te verwijderen.</p>
             </section>
 
             <section id="first-run">
@@ -212,7 +212,7 @@ sudo systemctl start kamstack-kam kamstack-kammon</code></pre>
 
             <section id="troubleshooting">
                 <h2>Problemen oplossen</h2>
-                <h3>Instellen zegt dat de configuratie al bestaat</h3>
+                <h3><code>kamstack setup</code> zegt dat de configuratie al bestaat</h3>
                 <p><code>kamstack setup</code> weigert <code>/etc/kamstack/kam.yml</code> of <code>kammon.yml</code> te overschrijven. Zet het bestaande bestand opzij als je een verse configuratie wilt, of pas het ter plekke aan. De unitbestanden en mappen kun je veilig opnieuw aanmaken.</p>
                 <h3>De radio wordt niet gevonden</h3>
                 <p>Controleer de USB-kabel en of het board stroom heeft, en draai <code>sudo kamstack usb</code> opnieuw. Het programma schrijft een by-id-pad, zodat de poort hetzelfde blijft als je de stekker eruit haalt en er weer in steekt. Verschijnt er geen geschikt apparaat, controleer dan of de firmware een KISS seriële interface heeft.</p>

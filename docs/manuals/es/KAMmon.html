@@ -71,7 +71,7 @@
                 <h2>Qué es KAMmon</h2>
                 <p>KAMmon es un sitio web que muestra un nodo KAM en marcha. Corre en el mismo equipo que KAM y lee la API REST local de KAM. Por esa API pregunta qué oyó la radio, qué tan ocupado está el canal, quiénes son los clientes de las salas y qué scripts hay instalados. Tú lees las pantallas. Como administrador, también cambias cosas desde ellas.</p>
                 <p><strong>KAM hace el trabajo de radio. KAMmon pone la interfaz web.</strong> KAM arranca, recibe, guarda mensajes y ejecuta scripts sin KAMmon. No registra a KAMmon como cliente, no comprueba si está vivo ni espera a que lea nada. Un KAMmon parado o lento no cambia nada para KAM.</p>
-                <p>Las pantallas están escritas para aficionados y dicen qué significa de verdad cada número: «Clientes recordados» no es «en línea», y «Echo matches» no es «verificado». Cuando KAM lleva un rato sin responder, las páginas lo dicen en vez de enseñar cifras viejas como si fueran actuales.</p>
+                <p>Las pantallas están escritas para aficionados y dicen qué significa de verdad cada número: «Clientes recordados» no es «en línea», y «Coincidencia de eco» no es «verificado». Cuando KAM lleva un rato sin responder, las páginas lo dicen en vez de enseñar cifras viejas como si fueran actuales.</p>
                 <table>
                     <thead><tr><th>Capacidad</th><th>Estado actual</th></tr></thead>
                     <tbody>
@@ -91,7 +91,7 @@
                 <h3>Tranquilo y denso</h3>
                 <p>La interfaz es una consola tranquila en gris carbón. Texto pequeño, sin tarjetas ni adornos: unas líneas de un píxel separan las zonas, y la jerarquía sale del tamaño de letra y del espaciado. Los títulos usan una tipografía ancha y se quedan cortos. El modo oscuro es el predeterminado; un botón cambia al claro, y la primera visita sigue la preferencia del propio equipo.</p>
                 <h3>Etiquetas honestas</h3>
-                <p>Cada pantalla dice qué significa un número. <strong>Clientes recordados</strong> cuenta los clientes de sala que KAM todavía conoce, incluidos los que se han callado; no es «en línea». <strong>Última escucha</strong> es la última petición que este nodo recibió de un cliente, no la prueba de que esté escuchando ahora. <strong>Tiempo de antena estimado</strong> sale de una fórmula, no de la radio. <strong>Echo matches</strong> significa que el módem devolvió el valor que se le envió; puede que el chip de radio lo haya rechazado igualmente. Una leyenda de puntos explica los estados de actividad allí donde aparecen.</p>
+                <p>Cada pantalla dice qué significa un número. <strong>Clientes recordados</strong> cuenta los clientes de sala que KAM todavía conoce, incluidos los que se han callado; no es «en línea». <strong>Última escucha</strong> es la última petición que este nodo recibió de un cliente, no la prueba de que esté escuchando ahora. <strong>Tiempo de antena estimado</strong> sale de una fórmula, no de la radio. <strong>Coincidencia de eco</strong> significa que el módem devolvió el valor que se le envió; puede que el chip de radio lo haya rechazado igualmente. Una leyenda de puntos explica los estados de actividad allí donde aparecen.</p>
                 <h3>Primero leer, después cambiar</h3>
                 <p>Cada página funciona como vista de solo lectura para un lector con sesión iniciada. Los controles que cambian algo aparecen solo para administradores, y el servidor rechaza esas rutas al resto de roles en vez de limitarse a esconder los botones. Todo lo que toca la radio pasa por un diálogo de vista previa que muestra los comandos exactos antes de enviarlos, con Cancelar y Aplicar; el texto de la vista previa viene de KAM, porque KAM es dueño del protocolo.</p>
                 <h3>Simple a propósito</h3>
@@ -103,7 +103,7 @@
                 <table>
                     <thead><tr><th>Página</th><th>Quién puede leerla</th><th>Qué muestra</th></tr></thead>
                     <tbody>
-                        <tr><td>Resumen</td><td>Cualquier rol con sesión iniciada</td><td>Una tira de métricas (paquetes, tiempo de antena, salas, salud de la automatización), una gráfica de uso del canal con zonas de salud y una línea de freno, la mezcla de paquetes y, en una columna lateral, los paquetes, salas y scripts recientes.</td></tr>
+                        <tr><td>Visión general</td><td>Cualquier rol con sesión iniciada</td><td>Una tira de métricas (paquetes, tiempo de antena, salas, salud de la automatización), una gráfica de uso del canal con zonas de salud y una línea de margen, la mezcla de paquetes y, en una columna lateral, los paquetes, salas y scripts recientes.</td></tr>
                         <tr><td>Tráfico</td><td>Cualquier rol con sesión iniciada</td><td>Una tabla filtrable del anillo de eventos: tipo de paquete, hora, canal y ruta, con una línea de detalle por fila. El texto aparece solo si tu rol puede leer ese canal. La tabla se puede exportar a CSV.</td></tr>
                         <tr><td>Canales</td><td>Cualquier rol con sesión iniciada</td><td>Los canales configurados con los nombres de sus claves, si KAM puede descifrarlos, cuántos mensajes tienen y las estimaciones de tiempo de antena.</td></tr>
                         <tr><td>Salas</td><td>Administradores</td><td>Cada servidor de sala con sus clientes recordados, roles de protocolo, estados de actividad y horas de última escucha; roles de solo lectura y el control para quitar un cliente.</td></tr>
@@ -126,7 +126,7 @@
 
             <section id="roles">
                 <h2>Lectores y administradores</h2>
-                <p>Los usuarios se escriben en el fichero de ajustes, cada uno con un rol. <strong>Viewer</strong> significa que las páginas responden como vistas de solo lectura: cuentas, tiempo de antena, tipos de paquete, horas de actividad, claves y estado de la radio. <strong>Admin</strong> significa todas las páginas y todo lo que ve un lector: el texto de los mensajes de canal, las publicaciones de las salas, las etiquetas de los clientes y todos los controles.</p>
+                <p>Los usuarios se escriben en el fichero de ajustes, cada uno con un rol. <strong>Lector</strong> significa que las páginas responden como vistas de solo lectura: cuentas, tiempo de antena, tipos de paquete, horas de actividad, claves y estado de la radio. <strong>Admin</strong> significa todas las páginas y todo lo que ve un lector: el texto de los mensajes de canal, las publicaciones de las salas, las etiquetas de los clientes y todos los controles.</p>
                 <ul>
                     <li>El rol pertenece al usuario, y el poder de administrador no necesita nada más. KAMmon no añade reglas de transporte propias: un administrador inicia sesión desde cualquier dirección y conserva ese poder.</li>
                     <li>Un lector solo ve los canales que KAM marca como <em>visibles</em>; el resto quedan ocultos del todo y sus paquetes aparecen como <q>Canal desconocido</q>, igual que los mensajes que KAM no puede descifrar. Eliges esto por canal en el <code>kam.yml</code> de KAM con <code>admin_only: true</code> o <code>false</code>; si lo omites, los canales con clave secreta son solo para administradores y los <code>#public</code> y los derivados del nombre no. Los administradores ven todos los canales.</li>
@@ -216,7 +216,7 @@
                         <tr><td>Vista previa de comandos</td><td>El diálogo que lista los comandos exactos del módem antes de enviarlos, con Cancelar y Aplicar.</td></tr>
                         <tr><td>Modo de demostración</td><td>El arranque con <code>-demo</code> que finge un KAM con tráfico generado para probar las pantallas.</td></tr>
                         <tr><td>Cliente recordado</td><td>Un cliente de sala para el que KAM todavía mantiene una sesión, se le haya oído hace poco o no.</td></tr>
-                        <tr><td>Línea de freno</td><td>La marca del 25 % en la gráfica de tiempo de antena donde la emisión empieza a ir más despacio.</td></tr>
+                        <tr><td>Línea de margen</td><td>La marca del 25 % en la gráfica de tiempo de antena donde la emisión empieza a ir más despacio.</td></tr>
                     </tbody>
                 </table>
                 <h3>Adónde ir después</h3>
