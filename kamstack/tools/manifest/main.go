@@ -3,7 +3,7 @@
 // three binaries, so the kam and kammon entries point at the same release.
 //
 // It runs after GoReleaser in the release workflow and fails loudly when a
-// target archive or checksum is missing (PLAN.md DST-25).
+// target archive or checksum is missing (DESIGN.md DST-25).
 package main
 
 import (

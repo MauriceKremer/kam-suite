@@ -1,7 +1,7 @@
 # KAMmon Requirements: In-Memory Data Store and Poller
 
 **Status:** Built: the store and the poller, with the limits and behaviours below; the `system` snapshot of the status poll (D33) rides along. The modem snapshot and the command log wait for the KISS modem page.
-**Scope:** How KAMmon keeps the data it shows, so that its pages never depend on KAM's API speed or on SQLite. Design context: [DESIGN.md](../DESIGN.md). KAM side: [docs/kam-api/FeatureKamApi.md](../../docs/kam-api/FeatureKamApi.md) (`API-EV-*`, `API-ST-1`).
+**Scope:** How KAMmon keeps the data it shows, so that its pages never depend on KAM's API speed or on SQLite. Design context: [DESIGN.md](../DESIGN.md). KAM side: [docs/kam-api/FeatureKamApi.md](../../../docs/kam-api/FeatureKamApi.md) (`API-EV-*`, `API-ST-1`).
 
 ## 1. Summary
 

@@ -1,5 +1,5 @@
 // Package stack turns verified release assets into the manifest kamstack
-// installs from (PLAN.md DST-24, DST-25). The monorepo tags kam, kammon and
+// installs from (DESIGN.md DST-24, DST-25). The monorepo tags kam, kammon and
 // kamstack together, so one tag already guarantees a matched pair.
 package stack
 

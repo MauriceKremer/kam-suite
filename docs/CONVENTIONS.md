@@ -53,12 +53,12 @@ documentation that describes more than one component (MONO-08).
 
 ## Documentation
 
-- Shared documentation lives in root `docs/`; component plans, requirements and
+- Shared documentation lives in root `docs/`; component design, feature docs and
   decisions live in `<component>/docs/`.
 - Do not link to sibling repositories with absolute GitHub URLs. Use relative
   paths inside this repository.
-- Every new feature updates its component `PLAN.md` and, if user-facing,
-  `docs/manuals/`.
+- Every new feature updates its feature doc under `<component>/docs/requirements/`
+  (KAM: `<component>/docs/Feature*.md`) and, if user-facing, `docs/manuals/`.
 - Every operational procedure an agent should follow gets a skill in `skills/`.
 - Manuals follow [skills/kam-manuals-style.md](../skills/kam-manuals-style.md).
 

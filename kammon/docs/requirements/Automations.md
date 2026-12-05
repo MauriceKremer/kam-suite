@@ -1,7 +1,7 @@
 # KAMmon Requirements: Automations (Starlark Workspace)
 
 **Status:** Built (2026-10-23): the list, the editor, validate, save, enable, disable, recover and delete (MON-AU-1..14, 21..23). The page is for administrators only since D34 (2026-11-08). The dry run and the run object wait for KAM API phase 5; a KAM without the dry-run route leaves the button out and says "Needs a newer KAM." (MON-AU-20, D30). KAM ships periodic scripts, `rest_get` and `room_post` since 2026-11-06 (§10); KAMmon's reference panel describes them, the screens themselves are unchanged.
-**Scope:** Creating, testing, saving and managing the Starlark scripts that KAM runs when it hears a channel message or on a timer. Design: [DESIGN.md](../DESIGN.md) §4.2 (master-detail). KAM side: [docs/kam-api/FeatureKamApi.md](../../docs/kam-api/FeatureKamApi.md) §7.6. Language and runtime: [docs/FeatureStarlark.md](../../../kam/docs/FeatureStarlark.md); periodic posts: [docs/FeatureStarlarkPeriodicPosts.md](../../../kam/docs/FeatureStarlarkPeriodicPosts.md).
+**Scope:** Creating, testing, saving and managing the Starlark scripts that KAM runs when it hears a channel message or on a timer. Design: [DESIGN.md](../DESIGN.md) §4.2 (master-detail). KAM side: [docs/kam-api/FeatureKamApi.md](../../../docs/kam-api/FeatureKamApi.md) §7.6. Language and runtime: [docs/FeatureStarlark.md](../../../kam/docs/FeatureStarlark.md); periodic posts: [docs/FeatureStarlarkPeriodicPosts.md](../../../kam/docs/FeatureStarlarkPeriodicPosts.md).
 
 ## 1. Summary
 

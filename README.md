@@ -78,8 +78,8 @@ Component-specific plans and decisions stay with their component:
 | Component | Plans and decisions |
 |---|---|
 | KAM | [kam/docs/](kam/docs/) (feature plans, system design, API details) |
-| KAMmon | [kammon/docs/PLAN.md](kammon/docs/PLAN.md), [DESIGN.md](kammon/docs/DESIGN.md), [DECISIONS.md](kammon/docs/DECISIONS.md) |
-| kamstack | [kamstack/docs/PLAN.md](kamstack/docs/PLAN.md), [DECISIONS.md](kamstack/docs/DECISIONS.md) |
+| KAMmon | [kammon/docs/DESIGN.md](kammon/docs/DESIGN.md), [requirements/](kammon/docs/requirements/), [DECISIONS.md](kammon/docs/DECISIONS.md) |
+| kamstack | [kamstack/docs/DESIGN.md](kamstack/docs/DESIGN.md), [DECISIONS.md](kamstack/docs/DECISIONS.md) |
 
 ## Development
 

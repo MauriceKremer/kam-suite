@@ -92,7 +92,7 @@ jobs:
           cat SHA256SUMS
 
       # One tag guarantees the matched pair, so the manifest's kam and kammon
-      # archives come from this same release (PLAN.md DST-25).
+      # archives come from this same release (kamstack/docs/DESIGN.md DST-25).
       - name: Generate manifest
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

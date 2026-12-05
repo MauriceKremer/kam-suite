@@ -15,7 +15,7 @@ import (
 
 // The paths and service names a packaged install uses. They are fields on app
 // rather than bare constants so tests can point them at a temporary tree
-// (PLAN.md DST-16).
+// (DESIGN.md DST-16).
 const (
 	defaultBinDir    = "/opt/kamstack/bin"
 	defaultConfigDir = "/etc/kamstack"
