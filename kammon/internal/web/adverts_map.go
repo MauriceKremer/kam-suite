@@ -12,17 +12,17 @@ import (
 	"kammon.bytecoder.nl/internal/view"
 )
 
-// advertMapNotes is what the map says below itself, in words: what the dots are, how the opening
-// view is chosen, and what the map left out. Reset is the label the client's reset button shows.
-// The camera values ride the map container's data attributes; none of them is radio text.
+// advertMapNotes is what the map says about itself: the configured node, the reset label the
+// client's button shows and the located dots by activity. The camera values ride the map
+// container's data attributes; none of them is radio text.
 type advertMapNotes struct {
-	Map, Frame, Home, Skip, Reset string
-	Active, Silent                int // located dots, by activity
-	Anchor                        string
-	CenterLat, CenterLon          float64
-	HasCenter                     bool
-	HomeLat, HomeLon              float64
-	HasHome                       bool
+	Reset                string
+	Active, Silent       int // located dots, by activity
+	Anchor               string
+	CenterLat, CenterLon float64
+	HasCenter            bool
+	HomeLat, HomeLon     float64
+	HasHome              bool
 }
 
 // mapPoint is a latitude and longitude, as adverts and kammon.yml give them.
@@ -86,12 +86,10 @@ func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (st
 	}
 
 	var located []locatedNode
-	noFix, unlocated := 0, 0
 	for i, advert := range list {
 		if advert.HasLocation && advert.Latitude != nil && advert.Longitude != nil {
 			if math.Abs(*advert.Latitude) <= noFixDegrees && math.Abs(*advert.Longitude) <= noFixDegrees {
-				noFix++ // an advert without a fix, not a place (MON-AD-6, D43)
-				continue
+				continue // an advert without a fix, not a place (MON-AD-6, D43)
 			}
 			located = append(located, locatedNode{
 				lat: *advert.Latitude, lon: *advert.Longitude, number: i + 1,
@@ -99,9 +97,8 @@ func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (st
 				name:  advertName(lang, advert),
 				key:   advert.PublicKey, hops: advert.HopStations,
 			})
-			continue
 		}
-		unlocated++ // no advertised position: kept in the table, never guessed onto the map
+		// No advertised position: kept in the table, never guessed onto the map (MON-AD-7, D48).
 	}
 
 	// Resolve each advert's hop path once every position is known, so a hop can match any located
@@ -110,9 +107,7 @@ func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (st
 		located[i].route, located[i].routeNodes = hopRoute(located[i], located, home)
 	}
 
-	notes := advertMapNotes{
-		Map: i18n.Lookup(lang, "Solid dots are advertised positions. Nodes that advertised no position are not plotted, so every dot is a coordinate the node itself chose. Nearby dots group into a numbered cluster: click it to zoom in, and overlapping dots fan out at the closest zoom. Draw Line to Base follows the advert's hop hashes through the nodes that advertised a position to your node and shows only those nodes; hop hashes can collide, so the line is a probable path, not a proven one."),
-	}
+	notes := advertMapNotes{}
 	notes.Active, notes.Silent = 0, 0
 	for _, node := range located {
 		if node.fresh == "stale" {
@@ -126,7 +121,6 @@ func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (st
 	// none, which the client draws as a whole-world view (MON-AD-15, D50).
 	if home != nil {
 		notes.HomeLat, notes.HomeLon, notes.HasHome = home.lat, home.lon, true
-		notes.Home = fmt.Sprintf(i18n.Lookup(lang, "Your node: %.5f, %.5f (from kammon.yml)."), home.lat, home.lon)
 		notes.CenterLat, notes.CenterLon, notes.HasCenter = home.lat, home.lon, true
 		notes.Anchor = fmt.Sprintf("home|%.5f|%.5f|%.0f", home.lat, home.lon, viewRadiusKm)
 	} else if len(located) > 0 {
@@ -142,16 +136,12 @@ func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (st
 		notes.Anchor = fmt.Sprintf("world|0|0|%.0f", viewRadiusKm)
 	}
 	if len(located) == 0 {
-		notes.Map = i18n.Lookup(lang, "No node has advertised a position, so there is nothing to place on the map. The table and plan still list every node.")
-	}
-	notes.Frame = mapFrameNote(lang, notes.HasHome, notes.HomeLat, len(located))
-	notes.Reset = i18n.Lookup(lang, "Reset view")
-	if notes.HasHome {
+		notes.Reset = i18n.Lookup(lang, "Reset view")
+	} else if notes.HasHome {
 		notes.Reset = fmt.Sprintf(i18n.Lookup(lang, "Reset to the %s km view around your node"), thousands(int(viewRadiusKm)))
 	} else if len(located) > 0 {
 		notes.Reset = fmt.Sprintf(i18n.Lookup(lang, "Reset to the %s km view"), thousands(int(viewRadiusKm)))
 	}
-	notes.Skip = mapSkipNote(lang, noFix, unlocated)
 	return advertGeoJSON(located), len(list) > 0, notes
 }
 
@@ -230,44 +220,4 @@ func hopRoute(node locatedNode, located []locatedNode, home *mapPoint) ([][2]flo
 		return nil, nil // a single point is not a line
 	}
 	return route, nodes
-}
-
-// mapFrameNote says how the opening view was chosen and what the scale bar means.
-func mapFrameNote(lang string, hasHome bool, homeLat float64, located int) string {
-	var words string
-	switch {
-	case hasHome:
-		words = fmt.Sprintf(i18n.Lookup(lang, "The map opens on a %s km radius around your node, from location in kammon.yml."), thousands(int(viewRadiusKm)))
-	case located > 0:
-		words = fmt.Sprintf(i18n.Lookup(lang, "The map opens on a %s km radius around the centre of the %s that advertised a position."), thousands(int(viewRadiusKm)), pluralCount(lang, located, "1 node", "%s nodes"))
-	default:
-		words = i18n.Lookup(lang, "The map opens on a whole-world view; add location (latitude, longitude) to kammon.yml to open on your node.")
-	}
-	words += i18n.Lookup(lang, " Drag to pan, scroll or pinch to zoom, and the buttons on the map step the zoom and reset the view.")
-	if hasHome {
-		dir := "N"
-		if homeLat < 0 {
-			dir = "S"
-		}
-		words += fmt.Sprintf(i18n.Lookup(lang, " The scale bar is exact at %.1f°%s."), math.Abs(homeLat), dir)
-	}
-	return words
-}
-
-// mapSkipNote counts what the map left out, so the drawing cannot quietly drop a node.
-func mapSkipNote(lang string, noFix, unlocated int) string {
-	var parts []string
-	switch {
-	case noFix == 1:
-		parts = append(parts, i18n.Lookup(lang, "1 advert sits within ±0.01° of 0°N 0°E: an advert without a GPS fix, so not plotted."))
-	case noFix > 1:
-		parts = append(parts, fmt.Sprintf(i18n.Lookup(lang, "%s adverts sit within ±0.01° of 0°N 0°E: adverts without a GPS fix, so not plotted."), thousands(noFix)))
-	}
-	switch {
-	case unlocated == 1:
-		parts = append(parts, i18n.Lookup(lang, "1 node advertised no position, so it is not plotted."))
-	case unlocated > 1:
-		parts = append(parts, fmt.Sprintf(i18n.Lookup(lang, "%s nodes advertised no position, so they are not plotted."), thousands(unlocated)))
-	}
-	return strings.Join(parts, " ")
 }

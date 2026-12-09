@@ -58,8 +58,7 @@ func TestAdvertsPageShowsInventoryPlanAndCopyableText(t *testing.T) {
 		"Copy plan", `id="advert-plan"`, "KAMmon advert plan",
 		"Nodes, newest heard first", "Hop count is the path length",
 		"https://www.openstreetmap.org/?mlat=52.77920",
-		"kammon.yml", "2 nodes advertised no position, so they are not plotted",
-		"Nearby dots group into a numbered cluster", "Advertised (", "Silent (", "Base Node",
+		"Advertised (", "Silent (", "Base Node",
 		"Click a dot for details", "Copy Public Key", "Draw Line to Base", "Frequency", "Hops from base",
 		"Advertised a position", "Silent over 24 h",
 	} {
@@ -93,7 +92,7 @@ func TestAdvertsUnpositionedPanelListsUnplacedNodes(t *testing.T) {
 		t.Fatal("unclosed unpositioned panel")
 	}
 	panel := rest[:end]
-	for _, want := range []string{"Unpositioned nodes (2)", "Dalen relay", "PA3M", "not on the map"} {
+	for _, want := range []string{"Unpositioned nodes (2)", "Dalen relay", "PA3M"} {
 		if !strings.Contains(panel, want) {
 			t.Errorf("panel misses %q", want)
 		}
@@ -115,8 +114,8 @@ func TestAdvertsMapDropsNoFixPositions(t *testing.T) {
 	h.st.SetAdverts(seed, false, t0)
 	c := h.login(t, "viewer", "viewer")
 	_, body, _ := get(t, c, h.ts.URL+"/adverts")
-	if !strings.Contains(body, "1 advert sits within ±0.01° of 0°N 0°E") {
-		t.Errorf("the no-fix note is missing")
+	if !strings.Contains(body, "Unpositioned nodes (1)") {
+		t.Errorf("the no-fix advert is not listed as unpositioned")
 	}
 	if got := len(mapGeoJSON(t, body).Features); got != 0 {
 		t.Errorf("the no-fix position drew %d dots", got)

@@ -1,8 +1,8 @@
 // The advert map (MON-AD-6/15/17, D57): MapLibre GL JS draws OpenFreeMap's Positron basemap in the
 // browser, and the located adverts ride a clustered GeoJSON source. Only advert positions that KAM
 // stored become features; a node without a position, or with a 0°N 0°E no-fix coordinate, is
-// counted in the notes and never guessed onto the map. Radio names ride as GeoJSON properties and
-// are only ever written as text — never as inner HTML (AGENTS rule 5).
+// listed in the Unpositioned nodes panel and never guessed onto the map. Radio names ride as
+// GeoJSON properties and are only ever written as text — never as inner HTML (AGENTS rule 5).
 //
 // The camera opens on a 100 km radius around the configured node (the located nodes' centre
 // without one, the whole world without either), survives the 60 s live refresh, and persists in

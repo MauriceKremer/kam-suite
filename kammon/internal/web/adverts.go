@@ -52,19 +52,19 @@ type advertsData struct {
 	Metrics  []channelMetric
 	// GeoJSON is the located adverts as a FeatureCollection (D57). It rides an HTML data
 	// attribute, so the template escapes every name; the client parses it and writes names as text.
-	GeoJSON                                                              string
-	MapAnchor                                                            string // what the opening view was fitted to; gates reload restore
-	HasMap, HasCenter, HasHome                                           bool
-	CenterLat, CenterLon                                                 float64
-	HomeLat, HomeLon                                                     float64
-	RadiusKm                                                             float64
-	MapNote, FrameNote, HomeNote, TruncationNote, FreshNote, MapSkipNote string
-	ResetLabel                                                           string
-	Plan                                                                 string
-	EmptyMessage                                                         string
-	LiveURL                                                              string
-	Frequency                                                            string
-	MapActive, MapSilent                                                 int
+	GeoJSON                    string
+	MapAnchor                  string // what the opening view was fitted to; gates reload restore
+	HasMap, HasCenter, HasHome bool
+	CenterLat, CenterLon       float64
+	HomeLat, HomeLon           float64
+	RadiusKm                   float64
+	TruncationNote, FreshNote  string
+	ResetLabel                 string
+	Plan                       string
+	EmptyMessage               string
+	LiveURL                    string
+	Frequency                  string
+	MapActive, MapSilent       int
 }
 
 func (s *Server) advertsPage(w http.ResponseWriter, r *http.Request) {
@@ -171,8 +171,6 @@ func (s *Server) adverts(r *http.Request) advertsData {
 	data.HomeLat, data.HomeLon, data.HasHome = notes.HomeLat, notes.HomeLon, notes.HasHome
 	data.RadiusKm, data.MapAnchor = viewRadiusKm, notes.Anchor
 	data.MapActive, data.MapSilent = notes.Active, notes.Silent
-	data.MapNote, data.FrameNote, data.HomeNote, data.MapSkipNote =
-		notes.Map, notes.Frame, notes.Home, notes.Skip
 	data.ResetLabel = notes.Reset
 
 	if kamTruncated {
