@@ -540,6 +540,9 @@ type page struct {
 	Lang string
 	// Langs are the shipped languages the selector offers (MON-L10n-5).
 	Langs []string
+	// IssueURL is the operator's bug tracker, shown as a bug icon next to the
+	// language selector. Empty means no link.
+	IssueURL string
 	// I18n is the JSON island the static scripts read (D74): a safe JSON value
 	// built by islandFor, no radio data.
 	I18n islandJSON
@@ -560,6 +563,7 @@ func (s *Server) pageFor(r *http.Request, active, title, subtitle string, conten
 		UserName: p.User.Name, Theme: themeOf(r),
 		Lang:          lang,
 		Langs:         i18n.Shipped(),
+		IssueURL:      s.cfg.IssueTrackerURL,
 		I18n:          islandFor(lang),
 		StaticVersion: AssetVersion,
 		Stale:         s.staleBar(lang), Node: s.nodeBlock(lang), Content: content,

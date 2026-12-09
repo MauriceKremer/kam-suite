@@ -336,6 +336,7 @@ kammon/
 listen: ":8080"
 kam_monitor_url: "http://127.0.0.1:8766"
 session_idle_hours: 8
+# issue_tracker_url: https://github.com/your-org/kam-suite/issues  # optional bug icon in the topbar
 poll:
   events: 1s      # how often the poller reads KAM (DataStore.md §5 has the defaults)
   status: 2s

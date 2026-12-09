@@ -149,6 +149,22 @@ func TestWrongPasswordGivesOneGenericMessage(t *testing.T) {
 }
 
 // MON-AX-24: the Guest button appears only when guest_access is on.
+// The issue tracker link is optional: a bug icon next to the language selector when
+// issue_tracker_url is set, and nothing when it is not.
+func TestIssueTrackerLinkFollowsConfig(t *testing.T) {
+	h := newHarness(t)
+	h.s.cfg.IssueTrackerURL = ""
+	c := h.login(t, "viewer", "viewer")
+	if _, body, _ := get(t, c, h.ts.URL+"/"); strings.Contains(body, "icons.svg#bug") {
+		t.Fatal("a bug link was drawn without issue_tracker_url")
+	}
+	h.s.cfg.IssueTrackerURL = "https://example.org/issues"
+	_, body, _ := get(t, c, h.ts.URL+"/")
+	if !strings.Contains(body, `href="https://example.org/issues"`) || !strings.Contains(body, "icons.svg#bug") {
+		t.Fatalf("no bug link with issue_tracker_url set")
+	}
+}
+
 func TestGuestButtonFollowsGuestAccess(t *testing.T) {
 	off := newGuestHarness(t, false)
 	_, body, _ := get(t, off.client(t), off.ts.URL+"/login")
@@ -809,13 +825,13 @@ func TestOverviewRoomsClientsAndAutomation(t *testing.T) {
 	now := *h.now
 	clients := map[string][]kam.RoomClient{"lobby": {
 		{PublicKey: "key-mid", LastActivityAt: ptr(now.Add(-30 * time.Minute))},
-		{PublicKey: "key-new", LastActivityAt: ptr(now.Add(-12 * time.Second)), Label: ptr("Maurice")},
+		{PublicKey: "key-new", LastActivityAt: ptr(now.Add(-12 * time.Second)), Label: ptr("Sanne")},
 		{PublicKey: "key-old", LastActivityAt: ptr(now.Add(-48 * time.Hour))},
 	}}
 	h.st.SetRooms([]kam.Room{{ID: "lobby", Name: "Emmen local", Enabled: true, ClientsRemembered: 9, LastActivityAt: ptr(now.Add(-12 * time.Second))}}, clients, now)
 
 	_, body, _ := get(t, h.login(t, "admin", "admin"), h.ts.URL+"/")
-	for _, want := range []string{"Maurice", "key-mid", "ind fresh", "2 scripts ready", "Queue depth 1 · dropped 0", "1 posts last hour"} {
+	for _, want := range []string{"Sanne", "key-mid", "ind fresh", "2 scripts ready", "Queue depth 1 · dropped 0", "1 posts last hour"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("admin overview is missing %q", want)
 		}
@@ -826,7 +842,7 @@ func TestOverviewRoomsClientsAndAutomation(t *testing.T) {
 
 	viewer := h.login(t, "viewer", "viewer")
 	_, body, _ = get(t, viewer, h.ts.URL+"/")
-	if strings.Contains(body, "Maurice") || strings.Contains(body, "key-mid") {
+	if strings.Contains(body, "Sanne") || strings.Contains(body, "key-mid") {
 		t.Error("a viewer must not receive client names or keys (MON-OV-9)")
 	}
 	if !strings.Contains(body, "Client activity and posts are visible to the administrator.") {

@@ -349,6 +349,7 @@ var frCatalog = map[string]string{
 	"Received + transmitted packets":                                               "Paquets reçus + émis",
 	"Recent":                                                                       "Récent",
 	"Recent packets":                                                               "Paquets récents",
+	"Report an issue":                                                              "Signaler un problème",
 	"Recover":                                                                      "Relancer",
 	"Recover lets KAM run a paused script again. Leave the field as it is to keep this timeout.": "Relancer permet à KAM d'exécuter à nouveau un script en pause. Laissez le champ tel quel pour conserver ce délai.",
 	"Recovered. KAM runs this script again. Revision %s is current.":                             "Relancé. KAM exécute à nouveau ce script. La révision %s est actuelle.",

@@ -349,6 +349,7 @@ var nlCatalog = map[string]string{
 	"Received + transmitted packets":                                               "Ontvangen + verzonden pakketten",
 	"Recent":                                                                       "Recent",
 	"Recent packets":                                                               "Recente pakketten",
+	"Report an issue":                                                              "Meld een probleem",
 	"Recover":                                                                      "Herstellen",
 	"Recover lets KAM run a paused script again. Leave the field as it is to keep this timeout.": "Met Herstellen laat je KAM een gepauzeerd script weer draaien. Laat het veld staan zoals het is om deze timeout te behouden.",
 	"Recovered. KAM runs this script again. Revision %s is current.":                             "Hersteld. KAM draait dit script weer. Revisie %s is actueel.",

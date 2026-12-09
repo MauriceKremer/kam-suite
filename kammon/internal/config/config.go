@@ -82,7 +82,10 @@ type Config struct {
 	// HostAddress is the public base URL of this monitor, used to render the
 	// shareable message-summary links (MON-MS-7). Empty means links are not
 	// rendered; the summary page itself still works by its relative path.
-	HostAddress      string    `yaml:"hostaddress"`
+	HostAddress string `yaml:"hostaddress"`
+	// IssueTrackerURL is the operator's bug tracker. When set, the topbar shows a
+	// bug icon linking to it. Empty means no link.
+	IssueTrackerURL  string    `yaml:"issue_tracker_url"`
 	KamMonitorURL    string    `yaml:"kam_monitor_url"`
 	Poll             Poll      `yaml:"poll"`
 	Freshness        Freshness `yaml:"freshness"`
@@ -120,6 +123,7 @@ func Demo() Config {
 	cfg.HostAddress = "http://127.0.0.1:8080"
 	latitude, longitude := 52.7792, 6.9069 // Emmen
 	cfg.Location = &Location{Latitude: &latitude, Longitude: &longitude}
+	cfg.IssueTrackerURL = "https://github.com/MauriceKremer/kam-suite/issues"
 	cfg.Users = []User{
 		{Name: "admin", Password: "admin", Role: RoleAdmin},
 		{Name: "viewer", Password: "viewer", Role: RoleViewer},
@@ -170,6 +174,13 @@ func (c *Config) normalize() error {
 			return fmt.Errorf("hostaddress must be an http or https URL without a query or fragment, got %q", c.HostAddress)
 		}
 		c.HostAddress = strings.TrimRight(c.HostAddress, "/")
+	}
+	// issue_tracker_url is optional, but when set it must be a plain link.
+	if c.IssueTrackerURL != "" {
+		u, err := url.Parse(c.IssueTrackerURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("issue_tracker_url must be an http or https URL, got %q", c.IssueTrackerURL)
+		}
 	}
 	if c.SessionIdleHours < 1 {
 		return errors.New("session_idle_hours must be at least 1")
@@ -258,6 +269,23 @@ func GuestAccessFrom(path string) bool {
 		return false
 	}
 	return v.GuestAccess
+}
+
+// IssueTrackerURLFrom reads only the issue_tracker_url key from a kammon.yml, so -demo can obey
+// the operator's own tracker. It answers "" when the file is missing, unreadable or the key is
+// absent, and the demo keeps its own link.
+func IssueTrackerURLFrom(path string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var v struct {
+		IssueTrackerURL string `yaml:"issue_tracker_url"`
+	}
+	if err := yaml.Unmarshal(data, &v); err != nil {
+		return ""
+	}
+	return v.IssueTrackerURL
 }
 
 // NormalizeChannel lower-cases a channel name and gives it a leading '#', as KAM does.
