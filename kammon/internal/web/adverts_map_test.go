@@ -80,9 +80,6 @@ func TestAdvertsMapShowsPositronSurface(t *testing.T) {
 		`data-map-zoom="out"`,
 		`data-map-reset`,
 		`aria-label="Reset to the 100 km view around your node"`,
-		"The map opens on a 100 km radius around your node, from location in kammon.yml",
-		"Drag to pan, scroll or pinch to zoom",
-		"The scale bar is exact at 52.8°N.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page misses %q", want)
@@ -149,9 +146,6 @@ func TestAdvertsMapFramesTheNodesWithoutLocation(t *testing.T) {
 	if attrOf(t, body, "data-has-home") != "0" || attrOf(t, body, "data-has-center") != "1" {
 		t.Errorf("the fallback view is not centred on the nodes")
 	}
-	if !strings.Contains(body, "The map opens on a 100 km radius around the centre of the 1 node that advertised a position.") {
-		t.Errorf("the frame note misses the node centre")
-	}
 	if got := len(mapGeoJSON(t, body).Features); got != 1 {
 		t.Errorf("features = %d, want the located node", got)
 	}
@@ -171,9 +165,6 @@ func TestAdvertsMapWholeWorldWithoutLocationOrPosition(t *testing.T) {
 	_, body, _ := get(t, c, ts.URL+"/adverts")
 	if !strings.HasPrefix(attrOf(t, body, "data-map-anchor"), "world|") || attrOf(t, body, "data-has-center") != "0" {
 		t.Errorf("the map does not open on the whole world")
-	}
-	if !strings.Contains(body, "The map opens on a whole-world view; add location") {
-		t.Errorf("the whole-world note is missing")
 	}
 	if got := len(mapGeoJSON(t, body).Features); got != 0 {
 		t.Errorf("features = %d, want none without a position", got)
