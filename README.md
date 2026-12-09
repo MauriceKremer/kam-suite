@@ -35,6 +35,18 @@ cd kammon && go run ./cmd/kammon -demo
 cd kamstack && go run . help
 ```
 
+Or use the Makefile from the repository root:
+
+```sh
+make run     # build, then run KAM and KAMmon together (Ctrl-C stops both)
+make demo    # KAMmon demo mode only
+make test    # vet and test all three modules
+```
+
+`make run` uses `kam/kam.yml` and `kammon/kammon.local.yml` (or `kammon.yml`
+if there is no local copy). Override with `KAM_CONFIG=...` and
+`KAMMON_CONFIG=...`, relative to each module directory.
+
 KAMmon demo mode listens on <http://127.0.0.1:8080>; sign in as `admin` /
 `admin` or `viewer` / `viewer`.
 
