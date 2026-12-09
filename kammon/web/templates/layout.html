@@ -32,6 +32,7 @@
   <div class="topbar">
     <span class="who">{{.UserName}} · {{.RoleLabel}}</span>
     <span class="session">
+      {{if .IssueURL}}<a class="issue-link" href="{{.IssueURL}}" target="_blank" rel="noopener" aria-label="{{tr "Report an issue"}}" title="{{tr "Report an issue"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#bug"></use></svg></a>{{end}}
       <form method="post" action="/language" class="lang-form">
         <select name="lang" data-lang-select aria-label="{{tr "Language"}}">
           {{range .Langs}}<option value="{{.}}"{{if eq . $.Lang}} selected{{end}}>{{.}}</option>{{end}}

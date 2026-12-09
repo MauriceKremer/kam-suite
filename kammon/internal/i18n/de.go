@@ -349,6 +349,7 @@ var deCatalog = map[string]string{
 	"Received + transmitted packets":                                               "Empfangene + gesendete Pakete",
 	"Recent":                                                                       "Kürzlich",
 	"Recent packets":                                                               "Aktuelle Pakete",
+	"Report an issue":                                                              "Problem melden",
 	"Recover":                                                                      "Wiederaufnehmen",
 	"Recover lets KAM run a paused script again. Leave the field as it is to keep this timeout.": "Wiederaufnehmen lässt KAM ein angehaltenes Skript erneut ausführen. Feld unverändert lassen, um diesen Timeout beizubehalten.",
 	"Recovered. KAM runs this script again. Revision %s is current.":                             "Wiederaufgenommen. KAM führt dieses Skript wieder aus. Revision %s ist aktuell.",

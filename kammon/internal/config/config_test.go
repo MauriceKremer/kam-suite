@@ -145,6 +145,33 @@ func TestHostAddressIsOptionalAndNormalized(t *testing.T) {
 	}
 }
 
+func TestIssueTrackerURLIsOptionalAndValidated(t *testing.T) {
+	users := "users:\n  - {name: a, password: p, role: viewer}\n"
+	if cfg, err := Load(write(t, users)); err != nil || cfg.IssueTrackerURL != "" {
+		t.Fatalf("issue_tracker_url must stay optional: %q, %v", cfg.IssueTrackerURL, err)
+	}
+	if _, err := Load(write(t, "issue_tracker_url: ftp://example.org\n"+users)); err == nil {
+		t.Fatal("a non-http issue_tracker_url must be refused")
+	}
+}
+
+// -demo shows its own bug link, and an issue_tracker_url in kammon.yml wins over it.
+func TestIssueTrackerURLFromReadsOnlyThatKey(t *testing.T) {
+	if got := IssueTrackerURLFrom(filepath.Join(t.TempDir(), "nope.yml")); got != "" {
+		t.Fatalf("a missing file must answer empty, got %q", got)
+	}
+	want := "https://example.org/issues"
+	if got := IssueTrackerURLFrom(write(t, "issue_tracker_url: "+want+"\nusers: [oops\n")); got != "" {
+		t.Fatalf("broken YAML must answer empty, got %q", got)
+	}
+	if got := IssueTrackerURLFrom(write(t, "issue_tracker_url: "+want+"\nlanguage: nl\n")); got != want {
+		t.Fatalf("IssueTrackerURLFrom = %q, want %q", got, want)
+	}
+	if Demo().IssueTrackerURL == "" {
+		t.Fatal("the demo must carry a bug link of its own")
+	}
+}
+
 func TestLocationIsOptionalAndValidated(t *testing.T) {
 	cfg, err := Load(write(t, "location: {latitude: 52.7792, longitude: 6.9069}\nusers:\n  - {name: a, password: p, role: viewer}\n"))
 	if err != nil {
