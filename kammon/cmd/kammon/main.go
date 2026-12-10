@@ -65,9 +65,15 @@ func run(configPath string, demo bool) error {
 		// guest_access key from kammon.yml so the Guest button follows the operator's choice
 		// (MON-AX-24).
 		cfg.GuestAccess = config.GuestAccessFrom(configPath)
-		// An issue_tracker_url of your own wins over the demo's link.
+		// An issue_tracker_url, support_url or community_url of your own wins over the demo's links.
 		if u := config.IssueTrackerURLFrom(configPath); u != "" {
 			cfg.IssueTrackerURL = u
+		}
+		if u := config.SupportURLFrom(configPath); u != "" {
+			cfg.SupportURL = u
+		}
+		if u := config.CommunityURLFrom(configPath); u != "" {
+			cfg.CommunityURL = u
 		}
 		kamURL, err := kamfake.Serve(ctx, kamfake.New(time.Now, time.Now().UnixNano()))
 		if err != nil {

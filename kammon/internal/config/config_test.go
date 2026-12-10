@@ -145,30 +145,56 @@ func TestHostAddressIsOptionalAndNormalized(t *testing.T) {
 	}
 }
 
-func TestIssueTrackerURLIsOptionalAndValidated(t *testing.T) {
+// topbarLinks names the three optional topbar keys, the sample value each gets in a test
+// file, and the Config field it lands in.
+var topbarLinks = []struct {
+	key, sample string
+	get         func(Config) string
+}{
+	{"issue_tracker_url", "https://example.org/i", func(c Config) string { return c.IssueTrackerURL }},
+	{"support_url", "https://example.org/s", func(c Config) string { return c.SupportURL }},
+	{"community_url", "https://example.org/c", func(c Config) string { return c.CommunityURL }},
+}
+
+func TestTopbarLinksAreOptionalAndValidated(t *testing.T) {
 	users := "users:\n  - {name: a, password: p, role: viewer}\n"
-	if cfg, err := Load(write(t, users)); err != nil || cfg.IssueTrackerURL != "" {
-		t.Fatalf("issue_tracker_url must stay optional: %q, %v", cfg.IssueTrackerURL, err)
-	}
-	if _, err := Load(write(t, "issue_tracker_url: ftp://example.org\n"+users)); err == nil {
-		t.Fatal("a non-http issue_tracker_url must be refused")
+	for _, link := range topbarLinks {
+		if cfg, err := Load(write(t, users)); err != nil || link.get(cfg) != "" {
+			t.Fatalf("%s must stay optional: %q, %v", link.key, link.get(cfg), err)
+		}
+		if _, err := Load(write(t, link.key+": ftp://example.org\n"+users)); err == nil {
+			t.Fatalf("a non-http %s must be refused", link.key)
+		}
 	}
 }
 
-// -demo shows its own bug link, and an issue_tracker_url in kammon.yml wins over it.
-func TestIssueTrackerURLFromReadsOnlyThatKey(t *testing.T) {
-	if got := IssueTrackerURLFrom(filepath.Join(t.TempDir(), "nope.yml")); got != "" {
-		t.Fatalf("a missing file must answer empty, got %q", got)
+// -demo carries all three links of its own, and each key in kammon.yml wins over its demo
+// value. The readers must also find their key in a file full of nested keys.
+func TestTopbarLinkFromReadsOnlyThatKey(t *testing.T) {
+	readers := map[string]func(string) string{
+		"issue_tracker_url": IssueTrackerURLFrom,
+		"support_url":       SupportURLFrom,
+		"community_url":     CommunityURLFrom,
 	}
-	want := "https://example.org/issues"
-	if got := IssueTrackerURLFrom(write(t, "issue_tracker_url: "+want+"\nusers: [oops\n")); got != "" {
-		t.Fatalf("broken YAML must answer empty, got %q", got)
+	nested := "language: nl\nusers:\n  - {name: a, password: p, role: viewer}\npoll:\n  events: 1s\n"
+	for _, link := range topbarLinks {
+		read := readers[link.key]
+		if got := read(filepath.Join(t.TempDir(), "nope.yml")); got != "" {
+			t.Fatalf("%s: a missing file must answer empty, got %q", link.key, got)
+		}
+		if got := read(write(t, link.key+": "+link.sample+"\nusers: [oops\n")); got != "" {
+			t.Fatalf("%s: broken YAML must answer empty, got %q", link.key, got)
+		}
+		all := nested
+		for _, each := range topbarLinks {
+			all += each.key + ": " + each.sample + "\n"
+		}
+		if got := read(write(t, all)); got != link.sample {
+			t.Fatalf("%s = %q, want %q in a nested file", link.key, got, link.sample)
+		}
 	}
-	if got := IssueTrackerURLFrom(write(t, "issue_tracker_url: "+want+"\nlanguage: nl\n")); got != want {
-		t.Fatalf("IssueTrackerURLFrom = %q, want %q", got, want)
-	}
-	if Demo().IssueTrackerURL == "" {
-		t.Fatal("the demo must carry a bug link of its own")
+	if Demo().IssueTrackerURL == "" || Demo().SupportURL == "" || Demo().CommunityURL == "" {
+		t.Fatal("the demo must carry all three topbar links")
 	}
 }
 

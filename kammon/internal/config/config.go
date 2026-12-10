@@ -85,7 +85,13 @@ type Config struct {
 	HostAddress string `yaml:"hostaddress"`
 	// IssueTrackerURL is the operator's bug tracker. When set, the topbar shows a
 	// bug icon linking to it. Empty means no link.
-	IssueTrackerURL  string    `yaml:"issue_tracker_url"`
+	IssueTrackerURL string `yaml:"issue_tracker_url"`
+	// SupportURL is where visitors can support the project, a Ko-fi page for
+	// example. When set, the topbar shows a coffee icon linking to it.
+	SupportURL string `yaml:"support_url"`
+	// CommunityURL is where visitors talk to the project, a Telegram or Matrix
+	// room for example. When set, the topbar shows a chat icon linking to it.
+	CommunityURL     string    `yaml:"community_url"`
 	KamMonitorURL    string    `yaml:"kam_monitor_url"`
 	Poll             Poll      `yaml:"poll"`
 	Freshness        Freshness `yaml:"freshness"`
@@ -124,6 +130,8 @@ func Demo() Config {
 	latitude, longitude := 52.7792, 6.9069 // Emmen
 	cfg.Location = &Location{Latitude: &latitude, Longitude: &longitude}
 	cfg.IssueTrackerURL = "https://github.com/MauriceKremer/kam-suite/issues"
+	cfg.SupportURL = "https://ko-fi.com/bytecoder"
+	cfg.CommunityURL = "https://t.me/+3uTpMqnKIjE4ZjQ0"
 	cfg.Users = []User{
 		{Name: "admin", Password: "admin", Role: RoleAdmin},
 		{Name: "viewer", Password: "viewer", Role: RoleViewer},
@@ -175,11 +183,17 @@ func (c *Config) normalize() error {
 		}
 		c.HostAddress = strings.TrimRight(c.HostAddress, "/")
 	}
-	// issue_tracker_url is optional, but when set it must be a plain link.
-	if c.IssueTrackerURL != "" {
-		u, err := url.Parse(c.IssueTrackerURL)
+	// The two topbar links are optional, but when set each must be a plain link.
+	for _, link := range []struct{ key, value string }{
+		{"issue_tracker_url", c.IssueTrackerURL}, {"support_url", c.SupportURL},
+		{"community_url", c.CommunityURL},
+	} {
+		if link.value == "" {
+			continue
+		}
+		u, err := url.Parse(link.value)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return fmt.Errorf("issue_tracker_url must be an http or https URL, got %q", c.IssueTrackerURL)
+			return fmt.Errorf("%s must be an http or https URL, got %q", link.key, link.value)
 		}
 	}
 	if c.SessionIdleHours < 1 {
@@ -275,17 +289,30 @@ func GuestAccessFrom(path string) bool {
 // the operator's own tracker. It answers "" when the file is missing, unreadable or the key is
 // absent, and the demo keeps its own link.
 func IssueTrackerURLFrom(path string) string {
+	return topbarLinkFrom(path, "issue_tracker_url")
+}
+
+// SupportURLFrom reads only the support_url key from a kammon.yml, the same way.
+func SupportURLFrom(path string) string {
+	return topbarLinkFrom(path, "support_url")
+}
+
+// CommunityURLFrom reads only the community_url key from a kammon.yml, the same way.
+func CommunityURLFrom(path string) string {
+	return topbarLinkFrom(path, "community_url")
+}
+
+func topbarLinkFrom(path, key string) string {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return ""
 	}
-	var v struct {
-		IssueTrackerURL string `yaml:"issue_tracker_url"`
-	}
+	var v map[string]any
 	if err := yaml.Unmarshal(data, &v); err != nil {
 		return ""
 	}
-	return v.IssueTrackerURL
+	link, _ := v[key].(string)
+	return link
 }
 
 // NormalizeChannel lower-cases a channel name and gives it a leading '#', as KAM does.

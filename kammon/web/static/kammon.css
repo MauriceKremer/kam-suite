@@ -123,9 +123,9 @@ main { min-width: 0; padding: 0 32px 48px; }
    a native select is taller than a button by a couple of pixels on every engine. */
 .topbar .session button, .topbar .session select { height: 34px; padding: 0 12px; }
 .topbar .session select { padding-right: 8px; }
-/* The issue-tracker bug sits in the same row, quiet until hovered. */
-.topbar .session .issue-link { display: inline-flex; align-items: center; padding: 5px 4px; color: var(--text-muted); }
-.topbar .session .issue-link:hover { color: var(--text-primary); }
+/* The support and issue-tracker icons sit in the same row, quiet until hovered. */
+.topbar .session .icon-link { display: inline-flex; align-items: center; padding: 5px 4px; color: var(--text-muted); }
+.topbar .session .icon-link:hover { color: var(--text-primary); }
 .topbar .who { color: var(--text-muted); }
 .heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin: 28px 0 24px; }
 .stale-bar { padding: 8px 0; margin-bottom: 16px; border-bottom: 1px solid var(--border-default); color: var(--warning); font-size: 13px; }
