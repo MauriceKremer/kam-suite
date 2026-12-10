@@ -34,7 +34,6 @@ Keys are secrets. KAMmon never shows them and does not edit channels in version 
 | **Channel list** (left) | One item per channel: name, key type (public, derived, explicit), enabled or disabled, messages in the last hour. |
 | **Detail header** | Channel name, key type, "Decoding enabled" or "Disabled". |
 | **Metric strip** (3) | Decoded messages in the last hour, with a small per-minute chart of that hour; last decoded message ("2 s ago"); received airtime in the last hour. Strip and channel list refresh on their own every 2 s, the message list every 10 s (MON-CH-13). The first page render also asks for the message list once after a one-second delay, so a fresh page does not sit on the loading note until the first poll. A Pause control in the static detail header halts these automatic refreshes and resumes them at once (MON-CH-14). |
-| **Caption** | "Airtime attributed to decoded RX packets, not total radio occupancy. Messages KAM cannot decrypt are not assigned to a channel here." |
 | **Search box** | Sender or message text. The search applies when the field loses focus, as well as on Enter or the Search button. |
 | **Messages** | Newest first: received time, sender, text, hop count. SNR and RSSI are not shown (D19). |
 | **Footnote** | "Channel keys and enabled states live in kam.yml. No key material is shown." |

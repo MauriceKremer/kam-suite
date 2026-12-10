@@ -5,7 +5,6 @@
     {{if .Content.Selected}}
       <div class="section-head"><div><h2>{{.Content.Selected}}</h2><p class="small muted">{{.Content.KeyType}} {{tr "key"}} · {{if eq .Content.State "Enabled"}}{{tr "Decoding enabled"}}{{else}}{{tr "Decoding disabled"}}{{end}}</p></div><button type="button" id="pause" aria-pressed="false" title="{{tr "Pause live refresh"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#pause"></use></svg>{{tr "Pause"}}</button></div>
       {{template "channel-metrics" .Content}}
-      <p class="small muted resource-caption">{{.Content.ActivityNote}}</p>
       <form class="filters resource-search" action="/channels" method="get" role="search" data-apply-on-blur>
         <input type="hidden" name="channel" value="{{.Content.Selected}}">
         <input type="search" name="q" value="{{.Content.Query}}" placeholder="{{tr "Search sender or message"}}" aria-label="{{tr "Search sender or message"}}">

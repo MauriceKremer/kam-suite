@@ -44,7 +44,7 @@ type channelsData struct {
 	Messages                         []messageRow
 	MessageURL, MetricsURL, OlderURL string
 	NextBeforeID                     *int64
-	CacheMessage, ActivityNote       string
+	CacheMessage                     string
 	Unreadable                       int
 }
 
@@ -124,7 +124,6 @@ func (s *Server) channels(r *http.Request) channelsData {
 		{Label: i18n.Lookup(lang, "Last decoded message"), Value: lastText, Caption: i18n.Lookup(lang, "From observed RX events")},
 		{Label: i18n.Lookup(lang, "Estimated airtime · last hour"), Value: fmt.Sprintf("%.1f s", float64(airtime)/1000), Caption: i18n.Lookup(lang, "All attributed RX packets, including repeats")},
 	}
-	data.ActivityNote = i18n.Lookup(lang, "Airtime is attributed to decoded RX packets, not total radio occupancy. Messages KAM cannot decrypt are not assigned to a channel here.")
 	data.MessageURL = channelMessagesURL(data.Selected, data.Query, beforeID)
 	page, _, exists, fresh := s.store.RequestText(store.TextRequest{Kind: "channel", Channel: data.Selected, Limit: 50, BeforeID: beforeID, Query: data.Query}, now)
 	if exists {
