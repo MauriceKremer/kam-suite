@@ -669,8 +669,8 @@ func TestModemRefreshFillsReadingsAndBooksErrors(t *testing.T) {
 		t.Fatalf("at was not advanced by the refresh: %v", snapshot.At)
 	}
 
-	// A transient failure keeps the last successful value, fills the errors
-	// map and does not advance at.
+	// A transient failure keeps the last successful value and fills the errors
+	// map.
 	radio.errs["GetCurrentRSSI"] = context.DeadlineExceeded
 	radio.mu.Lock()
 	radio.rssi = -90
@@ -702,21 +702,29 @@ func TestModemRefreshFillsReadingsAndBooksErrors(t *testing.T) {
 	}
 
 	// A wholly failed refresh keeps the values and freezes at.
-	radio.errs = map[string]error{"Ping": context.DeadlineExceeded, "GetCurrentRSSI": context.DeadlineExceeded, "IsChannelBusy": context.DeadlineExceeded, "NoiseFloor": context.DeadlineExceeded, "GetStats": context.DeadlineExceeded, "MCUTempTenthsCelsius": context.DeadlineExceeded}
+	radio.errs = map[string]error{
+		"Ping":                 context.DeadlineExceeded,
+		"GetCurrentRSSI":       context.DeadlineExceeded,
+		"IsChannelBusy":        context.DeadlineExceeded,
+		"NoiseFloor":           context.DeadlineExceeded,
+		"GetStats":             context.DeadlineExceeded,
+		"BatteryMillivolts":    context.DeadlineExceeded,
+		"MCUTempTenthsCelsius": context.DeadlineExceeded,
+	}
 	atBefore := snapshot.At
 	controller.refresh()
 	snapshot, err = controller.Snapshot(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if snapshot.Readings.RSSIDBm == nil || *snapshot.Readings.RSSIDBm != -90 {
+	if snapshot.Readings.RSSIDBm == nil || *snapshot.Readings.RSSIDBm != -90 || snapshot.Readings.BatteryMV != nil {
 		t.Fatalf("failed refresh wiped readings: %+v", snapshot.Readings)
 	}
 	if !snapshot.At.Equal(atBefore) {
 		t.Fatalf("wholly failed refresh advanced at: %v -> %v", atBefore, snapshot.At)
 	}
-	if !(len(snapshot.Errors) > 0) {
-		t.Fatalf("failed refresh left no errors: %+v", snapshot.Errors)
+	if len(snapshot.Errors) != len(radio.errs) {
+		t.Fatalf("failed refresh errors: got %+v, want %d errors", snapshot.Errors, len(radio.errs))
 	}
 }
 
