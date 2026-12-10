@@ -127,6 +127,7 @@ var deCatalog = map[string]string{
 	"Clock drift (s)":                     "Uhrabweichung (s)",
 	"Clock drift must be a whole number.": "Die Uhrabweichung muss eine ganze Zahl sein.",
 	"Close to the %.1f%% limit":           "Nahe am Limit von %.1f%%",
+	"Community chat":                      "Community-Chat",
 	"Congested":                           "Überlastet",
 	"Copied":                              "Kopiert",
 	"Copy failed":                         "Kopieren fehlgeschlagen",

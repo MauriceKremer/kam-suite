@@ -127,6 +127,7 @@ var frCatalog = map[string]string{
 	"Clock drift (s)":                     "Dérive d'horloge (s)",
 	"Clock drift must be a whole number.": "La dérive d'horloge doit être un nombre entier.",
 	"Close to the %.1f%% limit":           "Proche de la limite de %.1f %%",
+	"Community chat":                      "Discussion de la communauté",
 	"Congested":                           "Saturé",
 	"Copied":                              "Copié",
 	"Copy failed":                         "Échec de la copie",

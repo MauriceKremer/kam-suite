@@ -127,6 +127,7 @@ var nlCatalog = map[string]string{
 	"Clock drift (s)":                     "Klokdrift (s)",
 	"Clock drift must be a whole number.": "Klokdrift moet een heel getal zijn.",
 	"Close to the %.1f%% limit":           "Dicht bij de limiet van %.1f%%",
+	"Community chat":                      "Communitychat",
 	"Congested":                           "Overbelast",
 	"Copied":                              "Gekopieerd",
 	"Copy failed":                         "Kopiëren mislukt",

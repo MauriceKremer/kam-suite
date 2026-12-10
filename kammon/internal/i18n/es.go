@@ -127,6 +127,7 @@ var esCatalog = map[string]string{
 	"Clock drift (s)":                     "Desfase de reloj (s)",
 	"Clock drift must be a whole number.": "El desfase de reloj debe ser un número entero.",
 	"Close to the %.1f%% limit":           "Cerca del límite del %.1f%%",
+	"Community chat":                      "Chat de la comunidad",
 	"Congested":                           "Congestionado",
 	"Copied":                              "Copiado",
 	"Copy failed":                         "Error al copiar",

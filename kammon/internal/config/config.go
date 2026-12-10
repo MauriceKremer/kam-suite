@@ -88,7 +88,10 @@ type Config struct {
 	IssueTrackerURL string `yaml:"issue_tracker_url"`
 	// SupportURL is where visitors can support the project, a Ko-fi page for
 	// example. When set, the topbar shows a coffee icon linking to it.
-	SupportURL       string    `yaml:"support_url"`
+	SupportURL string `yaml:"support_url"`
+	// CommunityURL is where visitors talk to the project, a Telegram or Matrix
+	// room for example. When set, the topbar shows a chat icon linking to it.
+	CommunityURL     string    `yaml:"community_url"`
 	KamMonitorURL    string    `yaml:"kam_monitor_url"`
 	Poll             Poll      `yaml:"poll"`
 	Freshness        Freshness `yaml:"freshness"`
@@ -128,6 +131,7 @@ func Demo() Config {
 	cfg.Location = &Location{Latitude: &latitude, Longitude: &longitude}
 	cfg.IssueTrackerURL = "https://github.com/MauriceKremer/kam-suite/issues"
 	cfg.SupportURL = "https://ko-fi.com/bytecoder"
+	cfg.CommunityURL = "https://t.me/c/4365640774/131"
 	cfg.Users = []User{
 		{Name: "admin", Password: "admin", Role: RoleAdmin},
 		{Name: "viewer", Password: "viewer", Role: RoleViewer},
@@ -182,6 +186,7 @@ func (c *Config) normalize() error {
 	// The two topbar links are optional, but when set each must be a plain link.
 	for _, link := range []struct{ key, value string }{
 		{"issue_tracker_url", c.IssueTrackerURL}, {"support_url", c.SupportURL},
+		{"community_url", c.CommunityURL},
 	} {
 		if link.value == "" {
 			continue
@@ -290,6 +295,11 @@ func IssueTrackerURLFrom(path string) string {
 // SupportURLFrom reads only the support_url key from a kammon.yml, the same way.
 func SupportURLFrom(path string) string {
 	return topbarLinkFrom(path, "support_url")
+}
+
+// CommunityURLFrom reads only the community_url key from a kammon.yml, the same way.
+func CommunityURLFrom(path string) string {
+	return topbarLinkFrom(path, "community_url")
 }
 
 func topbarLinkFrom(path, key string) string {

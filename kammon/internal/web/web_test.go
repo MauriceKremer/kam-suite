@@ -148,39 +148,32 @@ func TestWrongPasswordGivesOneGenericMessage(t *testing.T) {
 	}
 }
 
+// The three topbar links are optional: each draws its own icon next to the language
+// selector when its key is set, and nothing when it is not.
+func TestTopbarLinksFollowConfig(t *testing.T) {
+	for _, link := range []struct {
+		key, icon string
+		set       func(*config.Config, string)
+	}{
+		{"issue_tracker_url", "bug", func(c *config.Config, u string) { c.IssueTrackerURL = u }},
+		{"support_url", "coffee", func(c *config.Config, u string) { c.SupportURL = u }},
+		{"community_url", "message-circle", func(c *config.Config, u string) { c.CommunityURL = u }},
+	} {
+		h := newHarness(t)
+		link.set(&h.s.cfg, "")
+		c := h.login(t, "viewer", "viewer")
+		if _, body, _ := get(t, c, h.ts.URL+"/"); strings.Contains(body, "icons.svg#"+link.icon) {
+			t.Fatalf("%s: an icon was drawn without the key", link.key)
+		}
+		link.set(&h.s.cfg, "https://example.org/x")
+		_, body, _ := get(t, c, h.ts.URL+"/")
+		if !strings.Contains(body, `href="https://example.org/x"`) || !strings.Contains(body, "icons.svg#"+link.icon) {
+			t.Fatalf("%s: no link with the key set", link.key)
+		}
+	}
+}
+
 // MON-AX-24: the Guest button appears only when guest_access is on.
-// The issue tracker link is optional: a bug icon next to the language selector when
-// issue_tracker_url is set, and nothing when it is not.
-func TestIssueTrackerLinkFollowsConfig(t *testing.T) {
-	h := newHarness(t)
-	h.s.cfg.IssueTrackerURL = ""
-	c := h.login(t, "viewer", "viewer")
-	if _, body, _ := get(t, c, h.ts.URL+"/"); strings.Contains(body, "icons.svg#bug") {
-		t.Fatal("a bug link was drawn without issue_tracker_url")
-	}
-	h.s.cfg.IssueTrackerURL = "https://example.org/issues"
-	_, body, _ := get(t, c, h.ts.URL+"/")
-	if !strings.Contains(body, `href="https://example.org/issues"`) || !strings.Contains(body, "icons.svg#bug") {
-		t.Fatalf("no bug link with issue_tracker_url set")
-	}
-}
-
-// The support link follows support_url the same way: a coffee icon when it is set,
-// nothing when it is not.
-func TestSupportLinkFollowsConfig(t *testing.T) {
-	h := newHarness(t)
-	h.s.cfg.SupportURL = ""
-	c := h.login(t, "viewer", "viewer")
-	if _, body, _ := get(t, c, h.ts.URL+"/"); strings.Contains(body, "icons.svg#coffee") {
-		t.Fatal("a coffee link was drawn without support_url")
-	}
-	h.s.cfg.SupportURL = "https://ko-fi.com/example"
-	_, body, _ := get(t, c, h.ts.URL+"/")
-	if !strings.Contains(body, `href="https://ko-fi.com/example"`) || !strings.Contains(body, "icons.svg#coffee") {
-		t.Fatalf("no coffee link with support_url set")
-	}
-}
-
 func TestGuestButtonFollowsGuestAccess(t *testing.T) {
 	off := newGuestHarness(t, false)
 	_, body, _ := get(t, off.client(t), off.ts.URL+"/login")

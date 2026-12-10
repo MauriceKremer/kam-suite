@@ -33,7 +33,7 @@ const (
 // AssetVersion is the cache-buster of the shared static assets (kammon.css, the static scripts
 // and the vendored MapLibre files the adverts map uses). Bump it when one of those files changes,
 // so browsers drop their cached copy instead of running or styling the pages with the old rules.
-const AssetVersion = "kammon-37"
+const AssetVersion = "kammon-38"
 
 type Deps struct {
 	Config     config.Config
@@ -540,11 +540,13 @@ type page struct {
 	Lang string
 	// Langs are the shipped languages the selector offers (MON-L10n-5).
 	Langs []string
-	// IssueURL is the operator's bug tracker and SupportURL the page where
-	// visitors can support the project, shown as a bug and a coffee icon next to
-	// the language selector. Empty means no link.
-	IssueURL   string
-	SupportURL string
+	// IssueURL, SupportURL and CommunityURL are the operator's optional topbar
+	// links: bug tracker, support page and community chat, drawn as a bug, a
+	// coffee cup and a chat bubble next to the language selector. Empty means no
+	// icon.
+	IssueURL     string
+	SupportURL   string
+	CommunityURL string
 	// I18n is the JSON island the static scripts read (D74): a safe JSON value
 	// built by islandFor, no radio data.
 	I18n islandJSON
@@ -567,6 +569,7 @@ func (s *Server) pageFor(r *http.Request, active, title, subtitle string, conten
 		Langs:         i18n.Shipped(),
 		IssueURL:      s.cfg.IssueTrackerURL,
 		SupportURL:    s.cfg.SupportURL,
+		CommunityURL:  s.cfg.CommunityURL,
 		I18n:          islandFor(lang),
 		StaticVersion: AssetVersion,
 		Stale:         s.staleBar(lang), Node: s.nodeBlock(lang), Content: content,
