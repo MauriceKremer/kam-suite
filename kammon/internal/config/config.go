@@ -131,7 +131,7 @@ func Demo() Config {
 	cfg.Location = &Location{Latitude: &latitude, Longitude: &longitude}
 	cfg.IssueTrackerURL = "https://github.com/MauriceKremer/kam-suite/issues"
 	cfg.SupportURL = "https://ko-fi.com/bytecoder"
-	cfg.CommunityURL = "https://t.me/c/4365640774/131"
+	cfg.CommunityURL = "https://t.me/+3uTpMqnKIjE4ZjQ0"
 	cfg.Users = []User{
 		{Name: "admin", Password: "admin", Role: RoleAdmin},
 		{Name: "viewer", Password: "viewer", Role: RoleViewer},
