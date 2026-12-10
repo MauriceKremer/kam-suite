@@ -89,7 +89,6 @@ var frCatalog = map[string]string{
 	"Adverts":                            "Annonces",
 	"Adverts are unavailable right now.": "Les annonces sont indisponibles pour le moment.",
 	"ahead of":                           "en avance sur",
-	"Airtime is attributed to decoded RX packets, not total radio occupancy. Messages KAM cannot decrypt are not assigned to a channel here.": "Le temps d'antenne est attribué aux paquets RX décodés, pas à l'occupation totale de la radio. Les messages que KAM ne peut pas déchiffrer ne sont ici attribués à aucun canal.",
 	"All attributed RX packets, including repeats": "Tous les paquets RX attribués, répétitions comprises",
 	"All types":                        "Tous les types",
 	"archived":                         "archivé",

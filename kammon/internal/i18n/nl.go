@@ -89,7 +89,6 @@ var nlCatalog = map[string]string{
 	"Adverts":                            "Adverts",
 	"Adverts are unavailable right now.": "Adverts zijn nu niet beschikbaar.",
 	"ahead of":                           "voor",
-	"Airtime is attributed to decoded RX packets, not total radio occupancy. Messages KAM cannot decrypt are not assigned to a channel here.": "Zendtijd wordt toegerekend aan gedecodeerde RX-pakketten, niet aan de totale radiobezetting. Berichten die KAM niet kan ontsleutelen, worden hier niet aan een kanaal toegewezen.",
 	"All attributed RX packets, including repeats": "Alle toegerekende RX-pakketten, inclusief herhalingen",
 	"All types":                        "Alle types",
 	"archived":                         "gearchiveerd",

@@ -89,7 +89,6 @@ var deCatalog = map[string]string{
 	"Adverts":                            "Adverts",
 	"Adverts are unavailable right now.": "Adverts sind gerade nicht verfügbar.",
 	"ahead of":                           "vor",
-	"Airtime is attributed to decoded RX packets, not total radio occupancy. Messages KAM cannot decrypt are not assigned to a channel here.": "Sendezeit wird entschlüsselten RX-Paketen zugeordnet, nicht der gesamten Funkbelegung. Nachrichten, die KAM nicht entschlüsseln kann, werden hier keinem Kanal zugeordnet.",
 	"All attributed RX packets, including repeats": "Alle zugeordneten RX-Pakete, Wiederholungen eingeschlossen",
 	"All types":                        "Alle Typen",
 	"archived":                         "archiviert",
