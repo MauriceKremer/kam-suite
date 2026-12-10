@@ -435,6 +435,7 @@ var esCatalog = map[string]string{
 	"Summary":                                            "Resumen",
 	"Summary\n":                                          "Resumen\n",
 	"Superseded script source":                           "Código del script reemplazado",
+	"Support this project":                               "Apoya este proyecto",
 	"Target":                                             "Destino",
 	"Test message":                                       "Mensaje de prueba",
 	"Test timeout (ms)":                                  "Tiempo de espera de prueba (ms)",

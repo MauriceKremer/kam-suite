@@ -165,6 +165,22 @@ func TestIssueTrackerLinkFollowsConfig(t *testing.T) {
 	}
 }
 
+// The support link follows support_url the same way: a coffee icon when it is set,
+// nothing when it is not.
+func TestSupportLinkFollowsConfig(t *testing.T) {
+	h := newHarness(t)
+	h.s.cfg.SupportURL = ""
+	c := h.login(t, "viewer", "viewer")
+	if _, body, _ := get(t, c, h.ts.URL+"/"); strings.Contains(body, "icons.svg#coffee") {
+		t.Fatal("a coffee link was drawn without support_url")
+	}
+	h.s.cfg.SupportURL = "https://ko-fi.com/example"
+	_, body, _ := get(t, c, h.ts.URL+"/")
+	if !strings.Contains(body, `href="https://ko-fi.com/example"`) || !strings.Contains(body, "icons.svg#coffee") {
+		t.Fatalf("no coffee link with support_url set")
+	}
+}
+
 func TestGuestButtonFollowsGuestAccess(t *testing.T) {
 	off := newGuestHarness(t, false)
 	_, body, _ := get(t, off.client(t), off.ts.URL+"/login")

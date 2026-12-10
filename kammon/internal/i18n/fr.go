@@ -435,6 +435,7 @@ var frCatalog = map[string]string{
 	"Summary":                                            "Résumé",
 	"Summary\n":                                          "Résumé\n",
 	"Superseded script source":                           "Source du script remplacée",
+	"Support this project":                               "Soutenir ce projet",
 	"Target":                                             "Cible",
 	"Test message":                                       "Message d'essai",
 	"Test timeout (ms)":                                  "Délai d'essai (ms)",

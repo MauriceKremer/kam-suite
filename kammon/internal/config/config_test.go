@@ -172,6 +172,34 @@ func TestIssueTrackerURLFromReadsOnlyThatKey(t *testing.T) {
 	}
 }
 
+func TestSupportURLIsOptionalAndValidated(t *testing.T) {
+	users := "users:\n  - {name: a, password: p, role: viewer}\n"
+	if cfg, err := Load(write(t, users)); err != nil || cfg.SupportURL != "" {
+		t.Fatalf("support_url must stay optional: %q, %v", cfg.SupportURL, err)
+	}
+	if _, err := Load(write(t, "support_url: ftp://example.org\n"+users)); err == nil {
+		t.Fatal("a non-http support_url must be refused")
+	}
+}
+
+// -demo shows its own coffee link, and a support_url in kammon.yml wins over it. Both topbar
+// links are read from a file full of nested keys, which the reader must not trip over.
+func TestSupportURLFromReadsOnlyThatKey(t *testing.T) {
+	want := "https://ko-fi.com/example"
+	if got := SupportURLFrom(write(t, "support_url: "+want+"\nusers: [oops\n")); got != "" {
+		t.Fatalf("broken YAML must answer empty, got %q", got)
+	}
+	if got := SupportURLFrom(write(t, "support_url: "+want+"\nissue_tracker_url: https://example.org/i\nusers:\n  - {name: a, password: p, role: viewer}\n")); got != want {
+		t.Fatalf("SupportURLFrom = %q, want %q", got, want)
+	}
+	if got := IssueTrackerURLFrom(write(t, "support_url: "+want+"\nissue_tracker_url: https://example.org/i\nusers:\n  - {name: a, password: p, role: viewer}\n")); got != "https://example.org/i" {
+		t.Fatalf("IssueTrackerURLFrom = %q with a nested file", got)
+	}
+	if Demo().SupportURL == "" {
+		t.Fatal("the demo must carry a coffee link of its own")
+	}
+}
+
 func TestLocationIsOptionalAndValidated(t *testing.T) {
 	cfg, err := Load(write(t, "location: {latitude: 52.7792, longitude: 6.9069}\nusers:\n  - {name: a, password: p, role: viewer}\n"))
 	if err != nil {

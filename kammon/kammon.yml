@@ -12,6 +12,10 @@ session_idle_hours: 8
 # no icon is shown.
 issue_tracker_url: https://github.com/MauriceKremer/kam-suite/issues
 
+# Where visitors can support the project, a Ko-fi page for example. Optional: when set, a
+# coffee icon sits next to the language selector in the topbar and opens this link.
+# support_url: https://ko-fi.com/bytecoder
+
 # Where the audit trail is written: an append-only record of administrator changes and
 # sign-ins. Default is kammon.audit.jsonl next to this file. The page can only read it.
 # audit_file: kammon.audit.jsonl

@@ -435,6 +435,7 @@ var deCatalog = map[string]string{
 	"Summary":                                            "Kurzfassung",
 	"Summary\n":                                          "Zusammenfassung\n",
 	"Superseded script source":                           "Quelltext der überholten Skriptversion",
+	"Support this project":                               "Dieses Projekt unterstützen",
 	"Target":                                             "Ziel",
 	"Test message":                                       "Testnachricht",
 	"Test timeout (ms)":                                  "Test-Timeout (ms)",

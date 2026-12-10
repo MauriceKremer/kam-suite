@@ -435,6 +435,7 @@ var nlCatalog = map[string]string{
 	"Summary":                                            "Samenvatting",
 	"Summary\n":                                          "Samenvatting\n",
 	"Superseded script source":                           "Bron van een vervangen script",
+	"Support this project":                               "Steun dit project",
 	"Target":                                             "Doel",
 	"Test message":                                       "Testbericht",
 	"Test timeout (ms)":                                  "Test-timeout (ms)",
