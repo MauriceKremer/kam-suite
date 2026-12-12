@@ -85,7 +85,7 @@ type overviewData struct {
 }
 
 // overview builds the Overview from the store alone (MON-OV-1).
-func (s *Server) overview(role config.Role, lang string, rangeKey string) overviewData {
+func (s *Server) overview(role config.Role, words i18n.Words, rangeKey string) overviewData {
 	now := s.now()
 	opt := pickRange(rangeKey)
 	w := s.store.Window(now, opt.Dur)
@@ -106,15 +106,15 @@ func (s *Server) overview(role config.Role, lang string, rangeKey string) overvi
 	}
 	data := overviewData{
 		Range: opt.Key, RangeLabel: opt.Label, Chart: chart, YTicks: ticks,
-		SlotText: fmt.Sprintf(i18n.Lookup(lang, "%d bars of %s"), len(w.Slots), slotWidthText(lang, w.SlotWidth)),
-		ChartAlt: fmt.Sprintf(i18n.Lookup(lang, "Observed packet airtime over the last %s: average %.1f%%, busiest bar %.1f%%. Healthy under 10%%, busy 10 to 20%%, congested over 20%%, hold-back line at 25%%. %d marks."), opt.Label, w.AirtimePercent, w.PeakPercent, len(w.Marks)),
+		SlotText: fmt.Sprintf(words.Text("%d bars of %s"), len(w.Slots), slotWidthText(words, w.SlotWidth)),
+		ChartAlt: fmt.Sprintf(words.Text("Observed packet airtime over the last %s: average %.1f%%, busiest bar %.1f%%. Healthy under 10%%, busy 10 to 20%%, congested over 20%%, hold-back line at 25%%. %d marks."), opt.Label, w.AirtimePercent, w.PeakPercent, len(w.Marks)),
 	}
 	if evF, evAt := s.store.SnapshotFreshness("events", now); evF != store.Fresh && !evAt.IsZero() {
 		switch evF {
 		case store.Stale:
-			data.EventsAge = fmt.Sprintf(i18n.Lookup(lang, "Packets from %s · KAM slow to answer."), evAt.Local().Format("15:04:05"))
+			data.EventsAge = fmt.Sprintf(words.Text("Packets from %s · KAM slow to answer."), evAt.Local().Format("15:04:05"))
 		default:
-			data.EventsAge = fmt.Sprintf(i18n.Lookup(lang, "Packets from %s · KAM not answering."), evAt.Local().Format("15:04:05"))
+			data.EventsAge = fmt.Sprintf(words.Text("Packets from %s · KAM not answering."), evAt.Local().Format("15:04:05"))
 		}
 	}
 	for _, r := range ranges {
@@ -133,20 +133,20 @@ func (s *Server) overview(role config.Role, lang string, rangeKey string) overvi
 		}
 		switch m.Kind {
 		case "restart":
-			data.Marks = append(data.Marks, fmt.Sprintf(i18n.Lookup(lang, "KAM restarted at %s."), m.At.Local().Format("15:04")))
+			data.Marks = append(data.Marks, fmt.Sprintf(words.Text("KAM restarted at %s."), m.At.Local().Format("15:04")))
 		case "gap":
-			data.Marks = append(data.Marks, fmt.Sprintf(i18n.Lookup(lang, "Some events were missed at %s."), m.At.Local().Format("15:04")))
+			data.Marks = append(data.Marks, fmt.Sprintf(words.Text("Some events were missed at %s."), m.At.Local().Format("15:04")))
 		}
 	}
 
 	data.Metrics = []metric{
-		{Label: i18n.Lookup(lang, "Observed packet airtime"), Value: fmt.Sprintf("%.1f", w.AirtimePercent), Unit: "%", Caption: airtimeCaption(lang, w)},
-		dutyMetric(lang, status, haveStatus),
-		{Label: i18n.Lookup(lang, "Packets observed"), Value: thousands(w.RX + w.TX), Caption: fmt.Sprintf(i18n.Lookup(lang, "%s RX / %s TX · %s repeats"), thousands(w.RX), thousands(w.TX), thousands(w.Repeats))},
-		postsMetric(lang, hour.Posts, s.store, status, haveStatus),
+		{Label: words.Text("Observed packet airtime"), Value: fmt.Sprintf("%.1f", w.AirtimePercent), Unit: "%", Caption: airtimeCaption(words, w)},
+		dutyMetric(words, status, haveStatus),
+		{Label: words.Text("Packets observed"), Value: thousands(w.RX + w.TX), Caption: fmt.Sprintf(words.Text("%s RX / %s TX · %s repeats"), thousands(w.RX), thousands(w.TX), thousands(w.Repeats))},
+		postsMetric(words, hour.Posts, s.store, status, haveStatus),
 	}
 	if haveStatus && status.Rooms.Enabled && s.store.RoomEventsSeen() {
-		data.Metrics[3].Unit = fmt.Sprintf(i18n.Lookup(lang, "/ %d rooms"), status.Rooms.Count)
+		data.Metrics[3].Unit = fmt.Sprintf(words.Text("/ %d rooms"), status.Rooms.Count)
 	}
 
 	var total int
@@ -158,7 +158,7 @@ func (s *Server) overview(role config.Role, lang string, rangeKey string) overvi
 		if total > 0 {
 			pct = float64(w.Count[c]) / float64(total) * 100
 		}
-		data.Classes = append(data.Classes, classRow{Key: c.Key(), Name: className(lang, c), Count: thousands(w.Count[c]), Percent: fmt.Sprintf("%.0f%%", pct)})
+		data.Classes = append(data.Classes, classRow{Key: c.Key(), Name: className(words, c), Count: thousands(w.Count[c]), Percent: fmt.Sprintf("%.0f%%", pct)})
 	}
 
 	allow := s.viewableChannels()
@@ -169,7 +169,7 @@ func (s *Server) overview(role config.Role, lang string, rangeKey string) overvi
 		if ev.Kind != kam.KindRX && ev.Kind != kam.KindTX {
 			continue
 		}
-		data.Recent = append(data.Recent, s.packetRowFor(lang, role, allow, view.VisibleEvent(role, allow, ev)))
+		data.Recent = append(data.Recent, s.packetRowFor(words, role, allow, view.VisibleEvent(role, allow, ev)))
 	}
 
 	rooms, clients := s.store.Rooms()
@@ -183,55 +183,55 @@ func (s *Server) overview(role config.Role, lang string, rangeKey string) overvi
 		if !room.Enabled {
 			continue
 		}
-		activity := i18n.Lookup(lang, "No activity recorded")
+		activity := words.Text("No activity recorded")
 		if room.LastActivityAt != nil {
-			activity = fmt.Sprintf(i18n.Lookup(lang, "Last activity %s"), ago(lang, now.Sub(*room.LastActivityAt)))
+			activity = fmt.Sprintf(words.Text("Last activity %s"), ago(words, now.Sub(*room.LastActivityAt)))
 		}
 		posts := ""
 		if s.store.RoomEventsSeen() {
-			posts = fmt.Sprintf(i18n.Lookup(lang, "%s posts last hour"), thousands(hour.PostsByRoom[room.Name]+hour.PostsByRoom[room.ID]))
+			posts = fmt.Sprintf(words.Text("%s posts last hour"), thousands(hour.PostsByRoom[room.Name]+hour.PostsByRoom[room.ID]))
 		}
 		data.Rooms = append(data.Rooms, roomRow{
 			Name: room.Name, Activity: activity, Remembered: room.ClientsRemembered,
 			Posts: posts,
 			// Admin only: the two newest clients with the activity indicator (MON-OV-9).
-			Clients: view.RecentClients(lang, role, clients[room.ID], kamNow),
+			Clients: view.RecentClients(words, role, clients[room.ID], kamNow),
 		})
 	}
 	switch {
 	case s.store.NotServed("rooms", now):
-		data.RoomsNote = i18n.Lookup(lang, "Needs a newer KAM.")
+		data.RoomsNote = words.Text("Needs a newer KAM.")
 	case haveStatus && !status.Rooms.Enabled:
-		data.RoomsNote = i18n.Lookup(lang, "Rooms are not enabled.")
+		data.RoomsNote = words.Text("Rooms are not enabled.")
 	default:
-		data.RoomsNote = i18n.Lookup(lang, "No rooms yet.")
+		data.RoomsNote = words.Text("No rooms yet.")
 	}
 	// Keep the room snapshot visible as old instead of letting the reader assume it is current.
 	if roomsF, _ := s.store.SnapshotFreshness("rooms", now); roomsF != store.Fresh {
 		switch roomsF {
 		case store.Stale:
-			data.RoomsAge = fmt.Sprintf(i18n.Lookup(lang, "Rooms from %s · KAM slow to answer."), roomsAt.Local().Format("15:04:05"))
+			data.RoomsAge = fmt.Sprintf(words.Text("Rooms from %s · KAM slow to answer."), roomsAt.Local().Format("15:04:05"))
 		default:
-			data.RoomsAge = fmt.Sprintf(i18n.Lookup(lang, "Rooms from %s · KAM not answering."), roomsAt.Local().Format("15:04:05"))
+			data.RoomsAge = fmt.Sprintf(words.Text("Rooms from %s · KAM not answering."), roomsAt.Local().Format("15:04:05"))
 		}
 	}
 	if len(data.Rooms) > 0 && role != config.RoleAdmin {
-		data.ClientsNote = i18n.Lookup(lang, "Client activity and posts are visible to the administrator.")
+		data.ClientsNote = words.Text("Client activity and posts are visible to the administrator.")
 	}
 	st := status.Automation
 	statusFresh, statusAtTS := s.store.SnapshotFreshness("status", now)
 	switch {
 	case !haveStatus:
-		data.Automation.Note = i18n.Lookup(lang, "Waiting for KAM.")
+		data.Automation.Note = words.Text("Waiting for KAM.")
 	case !st.Enabled:
-		data.Automation.Note = i18n.Lookup(lang, "Automation is off.")
+		data.Automation.Note = words.Text("Automation is off.")
 	default:
-		data.Automation.Line = fmt.Sprintf(i18n.Lookup(lang, "%s scripts ready"), thousands(st.ScriptsEnabled))
-		data.Automation.Queue = fmt.Sprintf(i18n.Lookup(lang, "Queue depth %s · dropped %s"), thousands(st.QueueDepth), thousands(int(st.EventsDropped)))
+		data.Automation.Line = fmt.Sprintf(words.Text("%s scripts ready"), thousands(st.ScriptsEnabled))
+		data.Automation.Queue = fmt.Sprintf(words.Text("Queue depth %s · dropped %s"), thousands(st.QueueDepth), thousands(int(st.EventsDropped)))
 		// The time of the last run comes from GET /scripts (MON-OV-10); until KAM ships it (phase 5)
 		// the block shows only the counts.
 		if statusFresh != store.Fresh {
-			data.Automation.Age = fmt.Sprintf(i18n.Lookup(lang, "Counts from %s."), statusAtTS.Local().Format("15:04:05"))
+			data.Automation.Age = fmt.Sprintf(words.Text("Counts from %s."), statusAtTS.Local().Format("15:04:05"))
 		}
 	}
 	return data
@@ -239,21 +239,21 @@ func (s *Server) overview(role config.Role, lang string, rangeKey string) overvi
 
 // airtimeCaption keeps the “Received + transmitted packets” line and says when measurements are
 // missing (MON-DS: unknown airtime is not silence on the channel).
-func airtimeCaption(lang string, w store.Window) string {
-	caption := i18n.Lookup(lang, "Received + transmitted packets")
+func airtimeCaption(words i18n.Words, w store.Window) string {
+	caption := words.Text("Received + transmitted packets")
 	if w.AirtimeUnknown > 0 {
-		caption += fmt.Sprintf(i18n.Lookup(lang, " · %s without measured airtime, so the percentage is too low"), thousands(w.AirtimeUnknown))
+		caption += fmt.Sprintf(words.Text(" · %s without measured airtime, so the percentage is too low"), thousands(w.AirtimeUnknown))
 	}
 	return caption
 }
 
 // postsMetric shows “—” while the KAM sends no room-post events: a measured zero would claim the
 // rooms were silent, which the store cannot prove (MON-OV-8, KAM phase 1 has only rx and tx).
-func postsMetric(lang string, posts int, st *store.Store, status kam.Status, haveStatus bool) metric {
+func postsMetric(words i18n.Words, posts int, st *store.Store, status kam.Status, haveStatus bool) metric {
 	if !st.RoomEventsSeen() {
-		return metric{Label: i18n.Lookup(lang, "Room posts · last hour"), Value: "—", Caption: i18n.Lookup(lang, "Unavailable: this KAM sends no room-post events yet")}
+		return metric{Label: words.Text("Room posts · last hour"), Value: "—", Caption: words.Text("Unavailable: this KAM sends no room-post events yet")}
 	}
-	return metric{Label: i18n.Lookup(lang, "Room posts · last hour"), Value: thousands(posts), Caption: i18n.Lookup(lang, "Accepted posts, all rooms")}
+	return metric{Label: words.Text("Room posts · last hour"), Value: thousands(posts), Caption: words.Text("Accepted posts, all rooms")}
 }
 
 // Room display names come from the room snapshot; the store, not view, holds it.
@@ -267,11 +267,11 @@ func (s *Server) roomNames() func(id string) string {
 	return func(id string) string { return names[id] }
 }
 
-func (s *Server) packetRowFor(lang string, role config.Role, allow []string, ev kam.Event) packetRow {
+func (s *Server) packetRowFor(words i18n.Words, role config.Role, allow []string, ev kam.Event) packetRow {
 	row := packetRow{
 		Time:  ev.At.Local().Format("15:04:05"),
 		Type:  ev.PayloadType,
-		Label: view.PacketLabel(lang, role, allow, ev, s.roomNames()),
+		Label: view.PacketLabel(words, role, allow, ev, s.roomNames()),
 	}
 	switch ev.PayloadType {
 	case "ADVERT":
@@ -280,7 +280,7 @@ func (s *Server) packetRowFor(lang string, role config.Role, allow []string, ev 
 		row.TypeClass = "ack"
 	}
 	if ev.Duplicate {
-		row.Label += i18n.Lookup(lang, " (repeat)")
+		row.Label += words.Text(" (repeat)")
 	}
 	if ev.Kind == kam.KindTX {
 		row.Type = "TX " + row.Type
@@ -288,8 +288,8 @@ func (s *Server) packetRowFor(lang string, role config.Role, allow []string, ev 
 	return row
 }
 
-func dutyMetric(lang string, st kam.Status, have bool) metric {
-	m := metric{Label: i18n.Lookup(lang, "Node TX duty cycle"), Value: "—", Caption: i18n.Lookup(lang, "Waiting for KAM")}
+func dutyMetric(words i18n.Words, st kam.Status, have bool) metric {
+	m := metric{Label: words.Text("Node TX duty cycle"), Value: "—", Caption: words.Text("Waiting for KAM")}
 	if !have || st.DutyCycle.WindowS == 0 {
 		return m
 	}
@@ -298,32 +298,32 @@ func dutyMetric(lang string, st kam.Status, have bool) metric {
 	m.Value, m.Unit = fmt.Sprintf("%.1f", used), "%"
 	switch {
 	case limit <= 0:
-		m.Caption = i18n.Lookup(lang, "No limit configured")
+		m.Caption = words.Text("No limit configured")
 	case used > limit:
-		m.Caption, m.Warn = fmt.Sprintf(i18n.Lookup(lang, "Above the %.1f%% limit"), limit), true
+		m.Caption, m.Warn = fmt.Sprintf(words.Text("Above the %.1f%% limit"), limit), true
 	case used >= 0.8*limit:
-		m.Caption, m.Warn = fmt.Sprintf(i18n.Lookup(lang, "Close to the %.1f%% limit"), limit), true
+		m.Caption, m.Warn = fmt.Sprintf(words.Text("Close to the %.1f%% limit"), limit), true
 	default:
-		m.Caption = fmt.Sprintf(i18n.Lookup(lang, "Within limit · %.1f%% configured"), limit)
+		m.Caption = fmt.Sprintf(words.Text("Within limit · %.1f%% configured"), limit)
 	}
 	return m
 }
 
-func slotWidthText(lang string, d time.Duration) string {
-	return countIn(lang, int(d/time.Minute), "1 minute", "%d minutes")
+func slotWidthText(words i18n.Words, d time.Duration) string {
+	return words.Count(int(d/time.Minute), "1 minute", "%d minutes")
 }
 
 // className names a packet class (store.Class) in the request's language. The words are
 // literals, one per class, because a lookup built from c.String() could never be translated.
-func className(lang string, c store.Class) string {
+func className(words i18n.Words, c store.Class) string {
 	switch c {
 	case store.ClassGroupText:
-		return i18n.Lookup(lang, "Group text")
+		return words.Text("Group text")
 	case store.ClassAdvert:
-		return i18n.Lookup(lang, "Adverts")
+		return words.Text("Adverts")
 	case store.ClassRoom:
-		return i18n.Lookup(lang, "Room traffic")
+		return words.Text("Room traffic")
 	default:
-		return i18n.Lookup(lang, "Other")
+		return words.Text("Other")
 	}
 }

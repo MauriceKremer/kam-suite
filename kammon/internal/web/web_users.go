@@ -124,22 +124,22 @@ type userForm struct {
 }
 
 // shownUsers pairs every stored account with its role word in the page's language.
-func shownUsers(lang string, users []config.User) []shownUser {
+func shownUsers(words i18n.Words, users []config.User) []shownUser {
 	out := make([]shownUser, 0, len(users))
 	for _, u := range users {
-		out = append(out, shownUser{User: u, RoleText: roleWord(lang, u.Role)})
+		out = append(out, shownUser{User: u, RoleText: roleWord(words, u.Role)})
 	}
 	return out
 }
 
 // roleWord names a role in the page's language. The words are literals, one per role,
 // because a lookup built from the stored role would never reach a catalog (D77).
-func roleWord(lang string, role config.Role) string {
+func roleWord(words i18n.Words, role config.Role) string {
 	switch role {
 	case config.RoleAdmin:
-		return i18n.Lookup(lang, "admin")
+		return words.Text("admin")
 	default:
-		return i18n.Lookup(lang, "viewer")
+		return words.Text("viewer")
 	}
 }
 
@@ -154,11 +154,11 @@ func (s *Server) webUsersPage(w http.ResponseWriter, r *http.Request) {
 	editName := r.URL.Query().Get("edit")
 	users := s.userMgr.list()
 
-	lang := s.resolveLang(r)
+	words := s.words(r)
 	data := webUsersData{
 		Demo: s.demo,
 	}
-	data.Users = shownUsers(lang, users)
+	data.Users = shownUsers(words, users)
 
 	if editName != "" {
 		for _, u := range users {
@@ -170,7 +170,7 @@ func (s *Server) webUsersPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
+	s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, words, "web-users", words.Text("Web users"), words.Text("Manage KAMmon logins"), data))
 }
 
 func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
@@ -189,14 +189,14 @@ func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.recordUserChange(r, origName, name, role, before, password, err)
 		data := webUsersData{
-			Users:   shownUsers(s.resolveLang(r), s.userMgr.list()),
+			Users:   shownUsers(s.words(r), s.userMgr.list()),
 			Demo:    s.demo,
 			Editing: origName != "",
 			Form:    userForm{Name: name, Role: string(role)},
 			Error:   err.Error(),
 		}
-		lang := s.resolveLang(r)
-		s.render(w, r, http.StatusUnprocessableEntity, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
+		words := s.words(r)
+		s.render(w, r, http.StatusUnprocessableEntity, "web-users", s.pageFor(r, words, "web-users", words.Text("Web users"), words.Text("Manage KAMmon logins"), data))
 		return
 	}
 	warn := s.recordUserChange(r, origName, name, role, before, password, nil)
@@ -217,9 +217,9 @@ func (s *Server) webUsersSave(w http.ResponseWriter, r *http.Request) {
 
 	if warn != "" {
 		// Show the warning in place instead of redirecting, so the admin sees it (MON-AT-19).
-		lang := s.resolveLang(r)
-		data := webUsersData{Users: shownUsers(lang, s.userMgr.list()), Demo: s.demo, Warn: warn}
-		s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, "web-users", i18n.Lookup(lang, "Web users"), i18n.Lookup(lang, "Manage KAMmon logins"), data))
+		words := s.words(r)
+		data := webUsersData{Users: shownUsers(words, s.userMgr.list()), Demo: s.demo, Warn: warn}
+		s.render(w, r, http.StatusOK, "web-users", s.pageFor(r, words, "web-users", words.Text("Web users"), words.Text("Manage KAMmon logins"), data))
 		return
 	}
 
@@ -249,7 +249,7 @@ func (s *Server) webUsersDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := webUsersData{
-		Users: shownUsers(s.resolveLang(r), s.userMgr.list()),
+		Users: shownUsers(s.words(r), s.userMgr.list()),
 		Demo:  s.demo,
 		Warn:  warn,
 	}

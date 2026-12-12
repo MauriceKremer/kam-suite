@@ -52,28 +52,28 @@ func TestResolveLangPerRequest(t *testing.T) {
 		}
 		return r
 	}
-	if got := s.resolveLang(req(nil)); got != "nl" {
+	if got := s.words(req(nil)).Lang(); got != "nl" {
 		t.Fatalf("config language: got %q, want nl", got)
 	}
-	if got := s.resolveLang(req(func(r *http.Request) { r.AddCookie(&http.Cookie{Name: langCookie, Value: "fr"}) })); got != "fr" {
+	if got := s.words(req(func(r *http.Request) { r.AddCookie(&http.Cookie{Name: langCookie, Value: "fr"}) })).Lang(); got != "fr" {
 		t.Fatalf("cookie over config: got %q, want fr", got)
 	}
-	if got := s.resolveLang(req(func(r *http.Request) { r.AddCookie(&http.Cookie{Name: langCookie, Value: "pt"}) })); got != "nl" {
+	if got := s.words(req(func(r *http.Request) { r.AddCookie(&http.Cookie{Name: langCookie, Value: "pt"}) })).Lang(); got != "nl" {
 		t.Fatalf("unknown cookie falls to config: got %q, want nl", got)
 	}
-	if got := s.resolveLang(req(func(r *http.Request) { r.Header.Set("Accept-Language", "de-DE,de;q=0.9,en;q=0.8") })); got != "nl" {
+	if got := s.words(req(func(r *http.Request) { r.Header.Set("Accept-Language", "de-DE,de;q=0.9,en;q=0.8") })).Lang(); got != "nl" {
 		t.Fatalf("config over header: got %q, want nl", got)
 	}
 	plain, _ := langServer(t, "")
-	header := plain.resolveLang(func() *http.Request {
+	header := plain.words(func() *http.Request {
 		r := httptest.NewRequest(http.MethodGet, "/login", nil)
 		r.Header.Set("Accept-Language", "fr-FR,fr;q=0.9,en;q=0.5")
 		return r
-	}())
+	}()).Lang()
 	if header != "fr" {
 		t.Fatalf("header decides without config: got %q, want fr", header)
 	}
-	if got := plain.resolveLang(httptest.NewRequest(http.MethodGet, "/login", nil)); got != "en" {
+	if got := plain.words(httptest.NewRequest(http.MethodGet, "/login", nil)).Lang(); got != "en" {
 		t.Fatalf("all empty: got %q, want en", got)
 	}
 }
@@ -85,10 +85,10 @@ func TestResolveLangPerRequest(t *testing.T) {
 func TestLoginRendersViaLanguageTemplateSet(t *testing.T) {
 	_, nlTS := langServer(t, "nl")
 	_, nlBody, _ := get(t, noClient(), nlTS.URL+"/login")
-	if !strings.Contains(nlBody, i18n.Lookup("nl", "Sign in")) {
+	if !strings.Contains(nlBody, i18n.For("nl").Text("Sign in")) {
 		t.Error("the login page does not speak the configured language")
 	}
-	if strings.Contains(nlBody, ">Sign in<") && i18n.Lookup("nl", "Sign in") != "Sign in" {
+	if strings.Contains(nlBody, ">Sign in<") && i18n.For("nl").Text("Sign in") != "Sign in" {
 		t.Error("an untranslated English label survived on the Dutch login page")
 	}
 	nl, _ := langServer(t, "nl")
@@ -99,7 +99,7 @@ func TestLoginRendersViaLanguageTemplateSet(t *testing.T) {
 		{"es", "Resumen"},
 		{"en", "Overview"},
 	} {
-		c.want = i18n.Lookup(c.lang, "Overview")
+		c.want = i18n.For(c.lang).Text("Overview")
 		probe, err := nl.tmpl[c.lang]["login"].Clone()
 		if err != nil {
 			t.Fatal(err)
@@ -326,7 +326,7 @@ func renderProbe(t *testing.T, set *template.Template, title, subtitle string, c
 	t.Helper()
 	pg := page{
 		Title: title, Subtitle: subtitle, Lang: "nl", Langs: i18n.Shipped(),
-		Nav: view.Pages(config.RoleViewer, "nl"), I18n: islandFor("nl"), StaticVersion: AssetVersion,
+		Nav: view.Pages(config.RoleViewer, i18n.For("nl")), I18n: islandFor(i18n.For("nl")), StaticVersion: AssetVersion,
 		Content: content,
 	}
 	var out strings.Builder
@@ -360,19 +360,19 @@ func TestSweptPagesRenderEveryUIWordThroughTr(t *testing.T) {
 	}{
 		{
 			shape: "table", page: "traffic",
-			content: h.s.trafficView("nl", config.RoleAdmin, url.Values{}),
+			content: h.s.trafficView(i18n.For("nl"), config.RoleAdmin, url.Values{}),
 			want:    []string{"«Time»", "«Dir»", "«Export CSV»", "«Hide repeats»", "«Show or hide packet details»"},
 			bare:    []string{">Time<", ">Dir<", ">Export CSV<"},
 		},
 		{
 			shape: "form", page: "web-users",
-			content: webUsersData{Users: shownUsers("nl", h.s.userMgr.list()), Editing: true, Form: userForm{Name: "admin", Role: "admin"}},
+			content: webUsersData{Users: shownUsers(i18n.For("nl"), h.s.userMgr.list()), Editing: true, Form: userForm{Name: "admin", Role: "admin"}},
 			want:    []string{"«Web users»", "«Add or edit user»", "«Username»", "«Password»", "«Leave password blank to keep the current password.»", "«Save changes»"},
 			bare:    []string{">Username<", ">Password<", ">Save changes<"},
 		},
 		{
 			shape: "message summary", page: "message",
-			content: h.s.messageSummary("nl", code),
+			content: h.s.messageSummary(i18n.For("nl"), code),
 			want:    []string{"«Route»", "«Nodes»", "«Position»", "«Direction and distance»", "«Share link:»"},
 			bare:    []string{">Route<", ">Nodes<", ">Direction and distance<"},
 		},
@@ -399,7 +399,7 @@ func TestSweptPagesRenderEveryUIWordThroughTr(t *testing.T) {
 func TestSweptPageEnglishStaysUnchanged(t *testing.T) {
 	h := newHarness(t)
 	en, _ := langServer(t, "en")
-	body := renderProbe(t, en.tmpl["en"]["traffic"], "Traffic", "Every packet the radio hears or sends", h.s.trafficView("en", config.RoleAdmin, url.Values{}))
+	body := renderProbe(t, en.tmpl["en"]["traffic"], "Traffic", "Every packet the radio hears or sends", h.s.trafficView(i18n.For("en"), config.RoleAdmin, url.Values{}))
 	for _, want := range []string{">Time<", ">Source / destination<", ">Export CSV<", " Hide repeats<"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("English render changed: %q is missing", want)
@@ -419,7 +419,7 @@ func TestPageDataFollowsCatalogLanguage(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("rooms page: %d", status)
 	}
-	if !strings.Contains(body, i18n.Lookup("nl", "Last heard")+" "+fmt.Sprintf(i18n.Lookup("nl", "%d minutes ago"), 5)) {
+	if !strings.Contains(body, i18n.For("nl").Text("Last heard")+" "+fmt.Sprintf(i18n.For("nl").Text("%d minutes ago"), 5)) {
 		t.Errorf("the rooms page does not speak the configured language")
 	}
 	if !strings.Contains(body, "Emmen local") {

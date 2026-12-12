@@ -44,7 +44,7 @@ var deCatalog = map[string]string{
 	"%s of %s used (%.1f%%) on %s · %s available": "%s von %s belegt (%.1f%%) auf %s · %s frei",
 	"%s on %s":                                    "%s auf %s",
 	"%s posts last hour":                          "%s Beiträge letzte Stunde",
-	"%s room servers":                             "%s Raum-Server",
+	"%d room servers":                             "%s Raum-Server",
 	"%s runs":                                     "%s Läufe",
 	"%s RX / %s TX · %s repeats":                  "%s RX / %s TX · %s Wiederholungen",
 	"%s scripts ready":                            "%s Skripte bereit",
@@ -506,4 +506,7 @@ var deCatalog = map[string]string{
 	"Your node (KAM)": "Eigener Knoten (KAM)",
 	"Zoom in":         "Hineinzoomen",
 	"Zoom out":        "Herauszoomen",
+	"Not on KAM yet":  "Noch nicht auf KAM",
+	"The form did not arrive whole. Press again.": "Das Formular kam nicht vollständig an, bitte erneut drücken.",
+	"Wrong name or password.":                     "Name oder Passwort falsch.",
 }
