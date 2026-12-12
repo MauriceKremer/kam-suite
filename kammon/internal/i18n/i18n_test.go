@@ -1,6 +1,7 @@
 package i18n
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -25,31 +26,71 @@ func TestShippedIsSortedLaunchSet(t *testing.T) {
 
 // MON-L10n-4, D73: an English key never renders blank — English itself, a key no
 // catalog holds, and an unknown or empty language all answer the English text.
-func TestLookupFallsBackToEnglish(t *testing.T) {
+func TestWordsFallBackToEnglish(t *testing.T) {
 	const absent = "This key is in no catalog." // a test-only literal, never shipped
 	cases := []struct{ lang, english, want string }{
 		{"en", "Overview", "Overview"},
-		{"nl", "Overview", Lookup("nl", "Overview")}, // the catalog's own answer
-		{"nl", absent, absent},                       // a key no catalog holds falls back
-		{"zz", "Overview", "Overview"},               // unknown language falls back
+		{"nl", "Overview", For("nl").Text("Overview")}, // the catalog's own answer
+		{"nl", absent, absent},                         // a key no catalog holds falls back
+		{"zz", "Overview", "Overview"},                 // unknown language falls back
 		{"", "Overview", "Overview"},
 	}
 	for _, c := range cases {
-		if got := Lookup(c.lang, c.english); got != c.want {
-			t.Errorf("Lookup(%q, %q) = %q, want %q", c.lang, c.english, got, c.want)
+		if got := For(c.lang).Text(c.english); got != c.want {
+			t.Errorf("For(%q).Text(%q) = %q, want %q", c.lang, c.english, got, c.want)
 		}
 	}
-	if Lookup("nl", "Overview") == "Overview" {
+	if For("nl").Text("Overview") == "Overview" {
 		t.Error("the Dutch catalog does not translate the sidebar's first title")
 	}
 	for lang, catalog := range catalogs {
-		if lang == "" {
-			lang = "en"
-		}
 		for key := range catalog {
-			if got := Lookup(lang, key); got == "" {
-				t.Errorf("Lookup(%q, %q) rendered empty", lang, key)
+			if got := For(lang).Text(key); got == "" {
+				t.Errorf("For(%q).Text(%q) rendered empty", lang, key)
 			}
+		}
+	}
+}
+
+// D78: the zero value speaks English, and Lang names the language the template set and
+// <html lang> need. A language no catalog holds is not echoed back as if it were served.
+func TestWordsLangAndZeroValue(t *testing.T) {
+	var zero Words
+	if got := zero.Lang(); got != "en" {
+		t.Errorf("zero Words Lang() = %q, want en", got)
+	}
+	if got := zero.Text("Overview"); got != "Overview" {
+		t.Errorf("zero Words Text(Overview) = %q, want Overview", got)
+	}
+	for _, c := range []struct{ in, want string }{
+		{"nl", "nl"}, {"en", "en"}, {"", "en"}, {"zz", "en"}, {"NL", "en"},
+	} {
+		if got := For(c.in).Lang(); got != c.want {
+			t.Errorf("For(%q).Lang() = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+// D75: Count picks the singular form only where the plural rule says one, and falls back
+// to English wording for a language no catalog holds.
+func TestWordsCount(t *testing.T) {
+	const one, other = "1 hop", "%d hops"
+	for _, c := range []struct {
+		lang string
+		n    int
+		want string
+	}{
+		{"en", 1, "1 hop"},
+		{"en", 2, "2 hops"},
+		{"en", 0, "0 hops"},
+		{"nl", 1, For("nl").Text(one)},
+		{"nl", 3, fmt.Sprintf(For("nl").Text(other), 3)},
+		{"zz", 1, "1 hop"},
+		{"zz", 4, "4 hops"},
+		{"", 1, "1 hop"},
+	} {
+		if got := For(c.lang).Count(c.n, one, other); got != c.want {
+			t.Errorf("For(%q).Count(%d) = %q, want %q", c.lang, c.n, got, c.want)
 		}
 	}
 }
@@ -121,12 +162,12 @@ func TestAcceptLanguageParser(t *testing.T) {
 // the same family.
 func TestPluralFormPerFamily(t *testing.T) {
 	for _, lang := range append(Shipped(), "zz") {
-		if PluralForm(lang, 1) != "one" {
-			t.Errorf("PluralForm(%q, 1) = %q, want one", lang, PluralForm(lang, 1))
+		if pluralForm(lang, 1) != "one" {
+			t.Errorf("pluralForm(%q, 1) = %q, want one", lang, pluralForm(lang, 1))
 		}
 		for _, n := range []int{0, 2, 5, -1} {
-			if got := PluralForm(lang, n); got != "other" {
-				t.Errorf("PluralForm(%q, %d) = %q, want other", lang, n, got)
+			if got := pluralForm(lang, n); got != "other" {
+				t.Errorf("pluralForm(%q, %d) = %q, want other", lang, n, got)
 			}
 		}
 	}
@@ -172,10 +213,11 @@ func TestCatalogsMatchEnglishKeysAndAreComplete(t *testing.T) {
 }
 
 // usedKeys gathers every English key the code looks up: the tr "..." literals in
-// the templates and the Lookup("...") literals in the Go sources. MON-L10n-3 and
-// D77 say a language ships complete, so the catalogs are compared against what the
-// code actually asks for — not against one another, which cannot catch a key that
-// is missing everywhere.
+// the templates and the Words.Text("...") / Words.Count(n, "...", "...") literals in
+// the Go sources (D78 narrowed the lookup to one interface, so the patterns are two).
+// MON-L10n-3 and D77 say a language ships complete, so the catalogs are compared
+// against what the code actually asks for — not against one another, which cannot
+// catch a key that is missing everywhere.
 func usedKeys(t *testing.T) map[string]string {
 	t.Helper()
 	type source struct {
@@ -189,14 +231,14 @@ func usedKeys(t *testing.T) map[string]string {
 			re:     regexp.MustCompile(`tr\s+"((?:[^"\\]|\\.)*)"`),
 			groups: []int{1},
 		},
-		{ // i18n.Lookup(lang, "...") in the Go sources
+		{ // words.Text("...") in the Go sources
 			match:  func(p string) bool { return strings.HasSuffix(p, ".go") && !strings.HasSuffix(p, "_test.go") },
-			re:     regexp.MustCompile(`Lookup\((?:lang|"en"),\s*"((?:[^"\\]|\\.)*)"`),
+			re:     regexp.MustCompile(`\.Text\("((?:[^"\\]|\\.)*)"`),
 			groups: []int{1},
 		},
-		{ // agoIn/countIn/pluralCount carry their one/other keys as literals (D75)
+		{ // words.Count(n, "...", "...") carries its one/other keys as literals (D75)
 			match:  func(p string) bool { return strings.HasSuffix(p, ".go") && !strings.HasSuffix(p, "_test.go") },
-			re:     regexp.MustCompile(`(?:agoIn|countIn|pluralCount)\([^,]+,\s*[^,]+,\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\)`),
+			re:     regexp.MustCompile(`\.Count\([^,]+,\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\)`),
 			groups: []int{1, 2},
 		},
 	}

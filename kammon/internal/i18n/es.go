@@ -44,7 +44,7 @@ var esCatalog = map[string]string{
 	"%s of %s used (%.1f%%) on %s · %s available": "%s de %s usado (%.1f%%) en %s · %s disponible",
 	"%s on %s":                                    "%s en %s",
 	"%s posts last hour":                          "%s publicaciones en la última hora",
-	"%s room servers":                             "%s servidores de salas",
+	"%d room servers":                             "%s servidores de salas",
 	"%s runs":                                     "%s ejecuciones",
 	"%s RX / %s TX · %s repeats":                  "%s RX / %s TX · %s repeticiones",
 	"%s scripts ready":                            "%s scripts listos",
@@ -506,4 +506,7 @@ var esCatalog = map[string]string{
 	"Your node (KAM)": "Tu nodo (KAM)",
 	"Zoom in":         "Acercar",
 	"Zoom out":        "Alejar",
+	"Not on KAM yet":  "Todavía no está en KAM",
+	"The form did not arrive whole. Press again.": "El formulario no llegó completo. Pulsa otra vez.",
+	"Wrong name or password.":                     "Nombre o contraseña incorrectos.",
 }

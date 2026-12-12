@@ -68,8 +68,8 @@ type advertsData struct {
 }
 
 func (s *Server) advertsPage(w http.ResponseWriter, r *http.Request) {
-	lang := s.resolveLang(r)
-	s.render(w, r, http.StatusOK, "adverts", s.pageFor(r, "adverts", i18n.Lookup(lang, "Adverts"), i18n.Lookup(lang, "Nodes heard advertising, and the plan they describe"), s.adverts(r)))
+	words := s.words(r)
+	s.render(w, r, http.StatusOK, "adverts", s.pageFor(r, words, "adverts", words.Text("Adverts"), words.Text("Nodes heard advertising, and the plan they describe"), s.adverts(r)))
 }
 
 // advertsPartial is what htmx refreshes about once a minute: adverts change slowly and the poller
@@ -84,11 +84,11 @@ func (s *Server) advertsPartial(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) adverts(r *http.Request) advertsData {
 	data := advertsData{LiveURL: "/ui/adverts"}
-	lang := s.resolveLang(r)
+	words := s.words(r)
 	list, kamTruncated, dropped := s.store.Adverts()
 	now := s.now()
 	status, _ := s.store.Status()
-	data.Frequency = frequencyText(lang, status.Radio.FrequencyHz)
+	data.Frequency = frequencyText(words, status.Radio.FrequencyHz)
 	nowKAM := status.Now
 	if nowKAM.IsZero() {
 		nowKAM = now.Add(s.store.ClockOffset())
@@ -97,11 +97,11 @@ func (s *Server) adverts(r *http.Request) advertsData {
 		overall, _ := s.store.Freshness(now)
 		switch {
 		case s.store.NotServed("adverts", now):
-			data.EmptyMessage = i18n.Lookup(lang, "Needs a newer KAM: this one does not offer the advert inventory.")
+			data.EmptyMessage = words.Text("Needs a newer KAM: this one does not offer the advert inventory.")
 		case overall == store.Down:
-			data.EmptyMessage = i18n.Lookup(lang, "Adverts are unavailable right now.")
+			data.EmptyMessage = words.Text("Adverts are unavailable right now.")
 		default:
-			data.EmptyMessage = i18n.Lookup(lang, "Waiting for KAM's advert inventory.")
+			data.EmptyMessage = words.Text("Waiting for KAM's advert inventory.")
 		}
 		return data
 	}
@@ -109,24 +109,24 @@ func (s *Server) adverts(r *http.Request) advertsData {
 	var located, repeaters, roomServers, silent int
 	var unplaced []advertRow
 	for i, advert := range list {
-		ind := view.Activity(lang, nowKAM, &advert.LastReceivedAt)
+		ind := view.Activity(words, nowKAM, &advert.LastReceivedAt)
 		row := advertRow{
 			Number:    i + 1,
-			Name:      advertName(lang, advert),
-			Roles:     advertRoles(lang, advert),
-			Role:      advertRoleSummary(lang, advert),
+			Name:      advertName(words, advert),
+			Roles:     advertRoles(words, advert),
+			Role:      advertRoleSummary(words, advert),
 			FullKey:   advert.PublicKey,
 			ShortKey:  shortKey(advert.PublicKey),
 			HopCount:  advert.HopCount,
-			Hops:      hopsText(lang, advert.HopCount),
+			Hops:      hopsText(words, advert.HopCount),
 			Drift:     driftText(advert.TimeDriftSeconds),
 			Ind:       ind,
-			LastHeard: ago(lang, max(nowKAM.Sub(advert.LastReceivedAt), 0)),
+			LastHeard: ago(words, max(nowKAM.Sub(advert.LastReceivedAt), 0)),
 		}
 		if advert.FirstReceivedAt != nil {
 			row.FirstHeard = advert.FirstReceivedAt.Local().Format("2006-01-02")
 		} else {
-			row.FirstHeard = i18n.Lookup(lang, "unknown")
+			row.FirstHeard = words.Text("unknown")
 		}
 		plottable := false
 		if advert.HasLocation && advert.Latitude != nil && advert.Longitude != nil {
@@ -140,7 +140,7 @@ func (s *Server) adverts(r *http.Request) advertsData {
 			plottable = !(math.Abs(*advert.Latitude) <= noFixDegrees && math.Abs(*advert.Longitude) <= noFixDegrees)
 			row.Plotted = plottable
 		} else {
-			row.Position = i18n.Lookup(lang, "Not advertised")
+			row.Position = words.Text("Not advertised")
 		}
 		if advert.IsRepeater {
 			repeaters++
@@ -159,13 +159,13 @@ func (s *Server) adverts(r *http.Request) advertsData {
 	data.Unplaced = unplaced
 
 	data.Metrics = []channelMetric{
-		{Label: i18n.Lookup(lang, "Nodes stored"), Value: thousands(len(list)), Caption: i18n.Lookup(lang, "One row per public key; KAM keeps the newest advert")},
-		{Label: i18n.Lookup(lang, "Advertised a position"), Value: thousands(located), Caption: i18n.Lookup(lang, "Only these nodes are plotted on the map")},
-		{Label: i18n.Lookup(lang, "Repeaters"), Value: thousands(repeaters), Caption: pluralCount(lang, roomServers, "1 room server", "%s room servers")},
-		{Label: i18n.Lookup(lang, "Silent over 24 h"), Value: thousands(silent), Caption: i18n.Lookup(lang, "Stale Node: no advert heard in a day")},
+		{Label: words.Text("Nodes stored"), Value: thousands(len(list)), Caption: words.Text("One row per public key; KAM keeps the newest advert")},
+		{Label: words.Text("Advertised a position"), Value: thousands(located), Caption: words.Text("Only these nodes are plotted on the map")},
+		{Label: words.Text("Repeaters"), Value: thousands(repeaters), Caption: words.Count(roomServers, "1 room server", "%d room servers")},
+		{Label: words.Text("Silent over 24 h"), Value: thousands(silent), Caption: words.Text("Stale Node: no advert heard in a day")},
 	}
 
-	mapJSON, hasMap, notes := s.advertMap(lang, list, nowKAM)
+	mapJSON, hasMap, notes := s.advertMap(words, list, nowKAM)
 	data.GeoJSON, data.HasMap = mapJSON, hasMap
 	data.CenterLat, data.CenterLon, data.HasCenter = notes.CenterLat, notes.CenterLon, notes.HasCenter
 	data.HomeLat, data.HomeLon, data.HasHome = notes.HomeLat, notes.HomeLon, notes.HasHome
@@ -174,40 +174,40 @@ func (s *Server) adverts(r *http.Request) advertsData {
 	data.ResetLabel = notes.Reset
 
 	if kamTruncated {
-		data.TruncationNote = i18n.Lookup(lang, "KAM returned only the first rows of its advert table.")
+		data.TruncationNote = words.Text("KAM returned only the first rows of its advert table.")
 	}
 	if dropped > 0 {
-		data.TruncationNote = fmt.Sprintf(i18n.Lookup(lang, "KAMmon keeps the first %s nodes; %s more were not stored."), thousands(store.MaxAdvertNodes), thousands(dropped))
+		data.TruncationNote = fmt.Sprintf(words.Text("KAMmon keeps the first %s nodes; %s more were not stored."), thousands(store.MaxAdvertNodes), thousands(dropped))
 	}
 	// The poller reads adverts once a minute, so the ordinary 10-second freshness window would
 	// call a healthy snapshot stale. Only say the data may be out of date when the snapshot is
 	// actually down (two minutes without an answer), or when KAM says it has no such route.
 	if freshness, _ := s.store.SnapshotFreshness("adverts", now); freshness == store.Down {
-		data.FreshNote = i18n.Lookup(lang, "This inventory may be out of date: KAM has not answered the advert read recently.")
+		data.FreshNote = words.Text("This inventory may be out of date: KAM has not answered the advert read recently.")
 	}
-	data.Plan = s.advertPlanText(lang, data, list, nowKAM)
+	data.Plan = s.advertPlanText(words, data, list, nowKAM)
 	return data
 }
 
-func advertName(lang string, a kam.Advert) string {
+func advertName(words i18n.Words, a kam.Advert) string {
 	if a.Nickname != nil && *a.Nickname != "" {
 		return *a.Nickname
 	}
-	return i18n.Lookup(lang, "Unnamed advert")
+	return words.Text("Unnamed advert")
 }
 
 // advertRoles lists every role flag the advert carried. A node can claim more than one; the words
 // are the contract's field names, not a single guessed role.
-func advertRoles(lang string, a kam.Advert) string {
+func advertRoles(words i18n.Words, a kam.Advert) string {
 	var roles []string
 	// One literal lookup per flag: a name held in a variable cannot be translated.
 	for _, role := range []struct {
-		on    bool
-		words string
-	}{{a.IsRepeater, i18n.Lookup(lang, "repeater")}, {a.IsRoomServer, i18n.Lookup(lang, "room server")},
-		{a.IsChatNode, i18n.Lookup(lang, "chat node")}, {a.IsSensor, i18n.Lookup(lang, "sensor")}} {
+		on   bool
+		name string
+	}{{a.IsRepeater, words.Text("repeater")}, {a.IsRoomServer, words.Text("room server")},
+		{a.IsChatNode, words.Text("chat node")}, {a.IsSensor, words.Text("sensor")}} {
 		if role.on {
-			roles = append(roles, role.words)
+			roles = append(roles, role.name)
 		}
 	}
 	if len(roles) == 0 {
@@ -218,19 +218,19 @@ func advertRoles(lang string, a kam.Advert) string {
 
 // advertRoleSummary names the advertised role for the inspector card. A node that claims no role
 // is a plain client; several claimed roles are all named, highest duty first.
-func advertRoleSummary(lang string, a kam.Advert) string {
+func advertRoleSummary(words i18n.Words, a kam.Advert) string {
 	var roles []string
 	for _, role := range []struct {
-		on    bool
-		words string
-	}{{a.IsRepeater, i18n.Lookup(lang, "Repeater")}, {a.IsRoomServer, i18n.Lookup(lang, "Room Server")},
-		{a.IsChatNode, i18n.Lookup(lang, "Client")}, {a.IsSensor, i18n.Lookup(lang, "Sensor")}} {
+		on   bool
+		name string
+	}{{a.IsRepeater, words.Text("Repeater")}, {a.IsRoomServer, words.Text("Room Server")},
+		{a.IsChatNode, words.Text("Client")}, {a.IsSensor, words.Text("Sensor")}} {
 		if role.on {
-			roles = append(roles, role.words)
+			roles = append(roles, role.name)
 		}
 	}
 	if len(roles) == 0 {
-		return i18n.Lookup(lang, "Client")
+		return words.Text("Client")
 	}
 	return strings.Join(roles, " · ")
 }
@@ -242,19 +242,11 @@ func shortKey(key string) string {
 	return key[:12] + "…"
 }
 
-func hopsText(lang string, hops int) string {
+func hopsText(words i18n.Words, hops int) string {
 	if hops == 0 {
-		return i18n.Lookup(lang, "direct")
+		return words.Text("direct")
 	}
-	return countIn(lang, hops, "1 hop", "%d hops")
-}
-
-// pluralCount is countIn for a count written with thousands' separators.
-func pluralCount(lang string, n int, one, many string) string {
-	if i18n.PluralForm(lang, n) == "one" {
-		return i18n.Lookup(lang, one)
-	}
-	return fmt.Sprintf(i18n.Lookup(lang, many), thousands(n))
+	return words.Count(hops, "1 hop", "%d hops")
 }
 
 func driftText(seconds int64) string {
@@ -279,23 +271,23 @@ func osmURL(lat, lon float64) string {
 }
 
 // frequencyText is the base radio's frequency, as the inspector cards show it.
-func frequencyText(lang string, hz uint32) string {
+func frequencyText(words i18n.Words, hz uint32) string {
 	if hz == 0 {
-		return i18n.Lookup(lang, "Unknown")
+		return words.Text("Unknown")
 	}
 	return fmt.Sprintf("%.3f MHz", float64(hz)/1e6)
 }
 
 // advertPlanText is the copyable plan: a header, the counts, one line per node and the notes that
 // keep the claims honest. It offers facts only.
-func (s *Server) advertPlanText(lang string, data advertsData, list []kam.Advert, nowKAM time.Time) string {
+func (s *Server) advertPlanText(words i18n.Words, data advertsData, list []kam.Advert, nowKAM time.Time) string {
 	var b strings.Builder
-	node := i18n.Lookup(lang, "KAM node")
+	node := words.Text("KAM node")
 	if status, _ := s.store.Status(); status.NodeName != "" {
 		node = status.NodeName
 	}
-	fmt.Fprintf(&b, i18n.Lookup(lang, "KAMmon advert plan — %s\n"), node)
-	fmt.Fprintf(&b, i18n.Lookup(lang, "Generated %s\n\n"), s.now().Local().Format("2006-01-02 15:04"))
+	fmt.Fprintf(&b, words.Text("KAMmon advert plan — %s\n"), node)
+	fmt.Fprintf(&b, words.Text("Generated %s\n\n"), s.now().Local().Format("2006-01-02 15:04"))
 
 	var located, repeaters, roomServers, silent int
 	for _, advert := range list {
@@ -312,25 +304,25 @@ func (s *Server) advertPlanText(lang string, data advertsData, list []kam.Advert
 			silent++
 		}
 	}
-	b.WriteString(i18n.Lookup(lang, "Summary\n"))
-	fmt.Fprintf(&b, i18n.Lookup(lang, "  Nodes stored: %d (one row per public key; KAM keeps the newest advert)\n"), len(list))
-	fmt.Fprintf(&b, i18n.Lookup(lang, "  With an advertised position: %d\n"), located)
-	fmt.Fprintf(&b, i18n.Lookup(lang, "  Repeaters: %d; room servers: %d\n"), repeaters, roomServers)
-	fmt.Fprintf(&b, i18n.Lookup(lang, "  Silent for over 24 hours: %d\n\n"), silent)
+	b.WriteString(words.Text("Summary\n"))
+	fmt.Fprintf(&b, words.Text("  Nodes stored: %d (one row per public key; KAM keeps the newest advert)\n"), len(list))
+	fmt.Fprintf(&b, words.Text("  With an advertised position: %d\n"), located)
+	fmt.Fprintf(&b, words.Text("  Repeaters: %d; room servers: %d\n"), repeaters, roomServers)
+	fmt.Fprintf(&b, words.Text("  Silent for over 24 hours: %d\n\n"), silent)
 
-	b.WriteString(i18n.Lookup(lang, "Nodes, newest heard first\n"))
+	b.WriteString(words.Text("Nodes, newest heard first\n"))
 	fmt.Fprintf(&b, "  %2s  %-28s %-24s %-8s %-18s %-11s %-9s %s\n", "#",
-		i18n.Lookup(lang, "Name"), i18n.Lookup(lang, "Roles"), i18n.Lookup(lang, "Hops"),
-		i18n.Lookup(lang, "Last heard"), i18n.Lookup(lang, "First heard"),
-		i18n.Lookup(lang, "Clock"), i18n.Lookup(lang, "Position"))
+		words.Text("Name"), words.Text("Roles"), words.Text("Hops"),
+		words.Text("Last heard"), words.Text("First heard"),
+		words.Text("Clock"), words.Text("Position"))
 	for _, row := range data.Rows {
 		fmt.Fprintf(&b, "  %2d  %-28s %-24s %-8s %-18s %-11s %-9s %s\n",
 			row.Number, clip(row.Name, 28), clip(row.Roles, 24), row.Hops, row.LastHeard, row.FirstHeard, row.Drift, row.Position)
 	}
-	b.WriteString(i18n.Lookup(lang, "\nNotes\n"))
-	b.WriteString(i18n.Lookup(lang, "  Names, roles and positions are what each node advertised; they are not verified identity or proof.\n"))
-	b.WriteString(i18n.Lookup(lang, "  Hop count is the path length of the packet that delivered the newest advert; 0 means heard directly.\n"))
-	b.WriteString(i18n.Lookup(lang, "  Clock is the advert's clock minus KAM's clock at reception, in seconds.\n"))
+	b.WriteString(words.Text("\nNotes\n"))
+	b.WriteString(words.Text("  Names, roles and positions are what each node advertised; they are not verified identity or proof.\n"))
+	b.WriteString(words.Text("  Hop count is the path length of the packet that delivered the newest advert; 0 means heard directly.\n"))
+	b.WriteString(words.Text("  Clock is the advert's clock minus KAM's clock at reception, in seconds.\n"))
 	if data.TruncationNote != "" {
 		fmt.Fprintf(&b, "  %s\n", data.TruncationNote)
 	}

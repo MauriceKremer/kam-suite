@@ -19,19 +19,19 @@ type Indicator struct{ Class, Title, Text string }
 // Activity picks the indicator state for a last-heard time, computed from KAM's clock (MON-RM-4, 5).
 // The words travel in the visitor's language (MON-L10n-6 keeps times and numbers outside);
 // an untranslated key falls back to its English text (MON-L10n-4).
-func Activity(lang string, now time.Time, at *time.Time) Indicator {
+func Activity(words i18n.Words, now time.Time, at *time.Time) Indicator {
 	if at == nil {
-		return Indicator{Class: "unknown", Title: i18n.Lookup(lang, "Unknown: no time is recorded."), Text: i18n.Lookup(lang, "Unknown")}
+		return Indicator{Class: "unknown", Title: words.Text("Unknown: no time is recorded."), Text: words.Text("Unknown")}
 	}
 	switch age := now.Sub(*at); {
 	case age < 5*time.Minute:
-		return Indicator{Class: "fresh", Title: i18n.Lookup(lang, "Heard under 5 minutes ago."), Text: i18n.Lookup(lang, "Fresh")}
+		return Indicator{Class: "fresh", Title: words.Text("Heard under 5 minutes ago."), Text: words.Text("Fresh")}
 	case age < time.Hour:
-		return Indicator{Class: "recent", Title: i18n.Lookup(lang, "Heard 5 to 60 minutes ago."), Text: i18n.Lookup(lang, "Recent")}
+		return Indicator{Class: "recent", Title: words.Text("Heard 5 to 60 minutes ago."), Text: words.Text("Recent")}
 	case age <= 24*time.Hour:
-		return Indicator{Class: "older", Title: i18n.Lookup(lang, "Heard 1 to 24 hours ago."), Text: i18n.Lookup(lang, "Older")}
+		return Indicator{Class: "older", Title: words.Text("Heard 1 to 24 hours ago."), Text: words.Text("Older")}
 	default:
-		return Indicator{Class: "stale", Title: i18n.Lookup(lang, "Stale Node: silent for over 24 hours."), Text: i18n.Lookup(lang, "Stale Node")}
+		return Indicator{Class: "stale", Title: words.Text("Stale Node: silent for over 24 hours."), Text: words.Text("Stale Node")}
 	}
 }
 
@@ -43,7 +43,7 @@ type ClientRow struct {
 
 // RecentClients are the two most recently active clients, newest first, unknown times last. A viewer
 // gets no rows, because client names and keys are admin-only (MON-RM-12).
-func RecentClients(lang string, role config.Role, clients []kam.RoomClient, nowKAM time.Time) []ClientRow {
+func RecentClients(words i18n.Words, role config.Role, clients []kam.RoomClient, nowKAM time.Time) []ClientRow {
 	if role != config.RoleAdmin {
 		return nil
 	}
@@ -69,7 +69,7 @@ func RecentClients(lang string, role config.Role, clients []kam.RoomClient, nowK
 		if c.Label != nil && *c.Label != "" {
 			label = *c.Label
 		}
-		rows = append(rows, ClientRow{Label: label, Ind: Activity(lang, nowKAM, c.LastActivityAt)})
+		rows = append(rows, ClientRow{Label: label, Ind: Activity(words, nowKAM, c.LastActivityAt)})
 	}
 	return rows
 }
@@ -96,19 +96,19 @@ var pages = []Page{
 }
 
 // Pages lists the sidebar entries a role may use (MON-AX-12). The manuals link (D38) is not a page: it lists with every role and has no route.
-// Titles travel in the visitor's language; an empty or unknown lang keeps the English title (MON-L10n-4).
-func Pages(role config.Role, lang string) []Page {
+// Titles travel in the visitor's words; an empty or unknown language keeps the English title (MON-L10n-4).
+func Pages(role config.Role, words i18n.Words) []Page {
 	// The titles are looked up through literals so the key extractor can see them
 	// (MON-L10n-3); a lookup built from p.Title at run time could never be translated.
 	titles := map[string]string{
-		"overview":    i18n.Lookup(lang, "Overview"),
-		"traffic":     i18n.Lookup(lang, "Traffic"),
-		"adverts":     i18n.Lookup(lang, "Adverts"),
-		"channels":    i18n.Lookup(lang, "Channels"),
-		"rooms":       i18n.Lookup(lang, "Rooms"),
-		"web-users":   i18n.Lookup(lang, "Web users"),
-		"audit":       i18n.Lookup(lang, "Audit trail"),
-		"automations": i18n.Lookup(lang, "Automations"),
+		"overview":    words.Text("Overview"),
+		"traffic":     words.Text("Traffic"),
+		"adverts":     words.Text("Adverts"),
+		"channels":    words.Text("Channels"),
+		"rooms":       words.Text("Rooms"),
+		"web-users":   words.Text("Web users"),
+		"audit":       words.Text("Audit trail"),
+		"automations": words.Text("Automations"),
 	}
 	out := make([]Page, 0, len(pages))
 	for _, p := range pages {
@@ -117,7 +117,7 @@ func Pages(role config.Role, lang string) []Page {
 				p.Title = title
 			}
 			if p.Key == "manuals" {
-				p.Path = manualsPath(lang)
+				p.Path = manualsPath(words.Lang())
 			}
 			out = append(out, p)
 		}
@@ -194,7 +194,7 @@ func CanSeeServerStats(role config.Role) bool {
 // A channel a viewer may not read is hidden with its sender (VisibleEvent) and never appears in the page.
 // Events carry room ids, not room names; the caller supplies a resolver against the room snapshot.
 // The words travel in the visitor's language; names, hashes and "KAM" stay verbatim (MON-L10n-6).
-func PacketLabel(lang string, role config.Role, allow []string, ev kam.Event, roomName func(id string) string) string {
+func PacketLabel(words i18n.Words, role config.Role, allow []string, ev kam.Event, roomName func(id string) string) string {
 	ev = VisibleEvent(role, allow, ev)
 	resolve := func(room string) string {
 		if room == "" {
@@ -211,7 +211,7 @@ func PacketLabel(lang string, role config.Role, allow []string, ev kam.Event, ro
 		case "room":
 			return "KAM → " + resolve(ev.Room)
 		case "advert":
-			return i18n.Lookup(lang, "KAM advert")
+			return words.Text("KAM advert")
 		default:
 			if ev.Channel != "" {
 				return "KAM → " + ev.Channel
@@ -220,18 +220,18 @@ func PacketLabel(lang string, role config.Role, allow []string, ev kam.Event, ro
 		}
 	case ev.PayloadType == "ADVERT":
 		if ev.Name == "" {
-			return i18n.Lookup(lang, "Unnamed advert")
+			return words.Text("Unnamed advert")
 		}
 		return ev.Name
 	case ev.PayloadType == "GRP_TXT" && ev.Channel == "":
-		return i18n.Lookup(lang, "Unknown channel")
+		return words.Text("Unknown channel")
 	case ev.PayloadType == "GRP_TXT":
 		if ev.Name != "" {
 			return fmt.Sprintf("%s → %s", ev.Name, ev.Channel)
 		}
-		return fmt.Sprintf(i18n.Lookup(lang, "Unknown sender → %s"), ev.Channel)
+		return fmt.Sprintf(words.Text("Unknown sender → %s"), ev.Channel)
 	case ev.Room != "":
-		return fmt.Sprintf(i18n.Lookup(lang, "→ %s (probable)"), resolve(ev.Room))
+		return fmt.Sprintf(words.Text("→ %s (probable)"), resolve(ev.Room))
 	case ev.DestHash != "":
 		return ev.PayloadType + " → " + ev.DestHash
 	default:

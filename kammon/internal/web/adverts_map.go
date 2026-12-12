@@ -79,7 +79,7 @@ type mapProperties struct {
 // opens on a 100 km radius around the configured node (the located nodes' centre without one, a
 // whole-world view without either); MapLibre draws the Positron basemap and the client script keeps
 // the camera (MON-AD-6, MON-AD-15, D57).
-func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (string, bool, advertMapNotes) {
+func (s *Server) advertMap(words i18n.Words, list []kam.Advert, nowKAM time.Time) (string, bool, advertMapNotes) {
 	home := (*mapPoint)(nil)
 	if s.cfg.Location != nil && s.cfg.Location.Latitude != nil && s.cfg.Location.Longitude != nil {
 		home = &mapPoint{lat: *s.cfg.Location.Latitude, lon: *s.cfg.Location.Longitude}
@@ -93,8 +93,8 @@ func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (st
 			}
 			located = append(located, locatedNode{
 				lat: *advert.Latitude, lon: *advert.Longitude, number: i + 1,
-				fresh: view.Activity(lang, nowKAM, &advert.LastReceivedAt).Class,
-				name:  advertName(lang, advert),
+				fresh: view.Activity(words, nowKAM, &advert.LastReceivedAt).Class,
+				name:  advertName(words, advert),
 				key:   advert.PublicKey, hops: advert.HopStations,
 			})
 		}
@@ -136,11 +136,11 @@ func (s *Server) advertMap(lang string, list []kam.Advert, nowKAM time.Time) (st
 		notes.Anchor = fmt.Sprintf("world|0|0|%.0f", viewRadiusKm)
 	}
 	if len(located) == 0 {
-		notes.Reset = i18n.Lookup(lang, "Reset view")
+		notes.Reset = words.Text("Reset view")
 	} else if notes.HasHome {
-		notes.Reset = fmt.Sprintf(i18n.Lookup(lang, "Reset to the %s km view around your node"), thousands(int(viewRadiusKm)))
+		notes.Reset = fmt.Sprintf(words.Text("Reset to the %s km view around your node"), thousands(int(viewRadiusKm)))
 	} else if len(located) > 0 {
-		notes.Reset = fmt.Sprintf(i18n.Lookup(lang, "Reset to the %s km view"), thousands(int(viewRadiusKm)))
+		notes.Reset = fmt.Sprintf(words.Text("Reset to the %s km view"), thousands(int(viewRadiusKm)))
 	}
 	return advertGeoJSON(located), len(list) > 0, notes
 }

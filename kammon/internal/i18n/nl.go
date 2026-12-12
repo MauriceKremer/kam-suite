@@ -44,7 +44,7 @@ var nlCatalog = map[string]string{
 	"%s of %s used (%.1f%%) on %s · %s available": "%s van %s gebruikt (%.1f%%) op %s · %s vrij",
 	"%s on %s":                                    "%s op %s",
 	"%s posts last hour":                          "%s posts laatste uur",
-	"%s room servers":                             "%s roomservers",
+	"%d room servers":                             "%s roomservers",
 	"%s runs":                                     "%s uitvoeringen",
 	"%s RX / %s TX · %s repeats":                  "%s RX / %s TX · %s herhalingen",
 	"%s scripts ready":                            "%s scripts gereed",
@@ -506,4 +506,7 @@ var nlCatalog = map[string]string{
 	"Your node (KAM)": "Jouw knooppunt (KAM)",
 	"Zoom in":         "Inzoomen",
 	"Zoom out":        "Uitzoomen",
+	"Not on KAM yet":  "Nog niet op KAM",
+	"The form did not arrive whole. Press again.": "Het formulier kwam niet volledig aan. Druk nog eens.",
+	"Wrong name or password.":                     "Naam of wachtwoord onjuist.",
 }
