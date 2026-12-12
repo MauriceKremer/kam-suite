@@ -52,11 +52,11 @@ type trafficData struct {
 }
 
 // trafficView filters the event ring and returns the page state for one request.
-func (s *Server) trafficView(lang string, role config.Role, q url.Values) trafficData {
+func (s *Server) trafficView(words i18n.Words, role config.Role, q url.Values) trafficData {
 	allow := s.viewableChannels()
 	f := trafficFilterFrom(q)
 	data := trafficData{Text: f.text, Type: f.typ, Direction: f.dir, HideRepeats: f.hide}
-	matches := s.trafficMatches(lang, role, allow, f)
+	matches := s.trafficMatches(words, role, allow, f)
 
 	total := len(matches)
 	rx, tx := 0, 0
@@ -67,7 +67,7 @@ func (s *Server) trafficView(lang string, role config.Role, q url.Values) traffi
 			tx++
 		}
 	}
-	data.Summary = fmt.Sprintf(i18n.Lookup(lang, "%s matching · %s RX · %s TX"), thousands(total), thousands(rx), thousands(tx))
+	data.Summary = fmt.Sprintf(words.Text("%s matching · %s RX · %s TX"), thousands(total), thousands(rx), thousands(tx))
 
 	// The type summary covers everything the filter matches, not only the visible rows (MON-TR-7).
 	data.Types = typeCounts(countTypes(matches), total)
@@ -78,7 +78,7 @@ func (s *Server) trafficView(lang string, role config.Role, q url.Values) traffi
 	begin, end := min(skip, total), min(skip+rowsPerLoad, total)
 	if begin < end {
 		for _, ev := range matches[begin:end] {
-			data.Rows = append(data.Rows, s.trafficRowFor(lang, role, allow, ev))
+			data.Rows = append(data.Rows, s.trafficRowFor(words, role, allow, ev))
 		}
 	}
 
@@ -91,16 +91,16 @@ func (s *Server) trafficView(lang string, role config.Role, q url.Values) traffi
 	} else {
 		// The store holds fewer events than asked for (MON-TR-12).
 		if oldest := s.store.OldestEventAt(); total > 0 {
-			data.HistoryNote = fmt.Sprintf(i18n.Lookup(lang, "History starts at %s."), oldest.Local().Format("15:04"))
+			data.HistoryNote = fmt.Sprintf(words.Text("History starts at %s."), oldest.Local().Format("15:04"))
 		} else {
-			data.HistoryNote = i18n.Lookup(lang, "No packets in the store yet.")
+			data.HistoryNote = words.Text("No packets in the store yet.")
 		}
 	}
 	return data
 }
 
 // trafficMatches is every packet event in the ring that passes the filter, newest first.
-func (s *Server) trafficMatches(lang string, role config.Role, allow []string, f trafficFilter) []kam.Event {
+func (s *Server) trafficMatches(words i18n.Words, role config.Role, allow []string, f trafficFilter) []kam.Event {
 	all := s.store.Recent(store.EventRingSize)
 	matches := make([]kam.Event, 0, 256)
 	for _, ev := range all {
@@ -110,7 +110,7 @@ func (s *Server) trafficMatches(lang string, role config.Role, allow []string, f
 		// A hidden channel's name never reaches a viewer, not even through the text filter or
 		// the row details (MON-AX-13).
 		ev = view.VisibleEvent(role, allow, ev)
-		if !f.matches(ev, view.PacketLabel(lang, role, allow, ev, s.roomNames())) {
+		if !f.matches(ev, view.PacketLabel(words, role, allow, ev, s.roomNames())) {
 			continue
 		}
 		matches = append(matches, ev)
@@ -118,15 +118,15 @@ func (s *Server) trafficMatches(lang string, role config.Role, allow []string, f
 	return matches
 }
 
-func (s *Server) trafficRowFor(lang string, role config.Role, allow []string, ev kam.Event) trafficRow {
+func (s *Server) trafficRowFor(words i18n.Words, role config.Role, allow []string, ev kam.Event) trafficRow {
 	roomName := s.roomNames()
-	label := view.PacketLabel(lang, role, allow, ev, roomName)
+	label := view.PacketLabel(words, role, allow, ev, roomName)
 	row := trafficRow{
 		Time:    ev.At.Local().Format("15:04:05"),
 		Dir:     "RX",
 		Type:    orDash(ev.PayloadType),
 		Label:   label,
-		Route:   routeText(lang, ev),
+		Route:   routeText(words, ev),
 		Airtime: "—",
 	}
 	if ev.Kind == kam.KindTX {
@@ -140,20 +140,20 @@ func (s *Server) trafficRowFor(lang string, role config.Role, allow []string, ev
 	}
 	row.Repeat = ev.Duplicate
 	row.Seq = ev.Seq
-	row.Details = eventDetails(lang, label, ev, roomName)
+	row.Details = eventDetails(words, label, ev, roomName)
 	return row
 }
 
 // routeText renders the route and hops (Traffic.md §1): "flood · 2 hops", or a dash when the event
 // carries none. Zero is never used to mean unknown (MON-TR-8).
-func routeText(lang string, ev kam.Event) string {
+func routeText(words i18n.Words, ev kam.Event) string {
 	switch {
 	case ev.Route == "" && ev.Hops == 0:
 		return "—"
 	case ev.Route == "":
-		return countIn(lang, ev.Hops, "1 hop", "%d hops")
+		return words.Count(ev.Hops, "1 hop", "%d hops")
 	case ev.Hops > 0:
-		return ev.Route + " · " + countIn(lang, ev.Hops, "1 hop", "%d hops")
+		return ev.Route + " · " + words.Count(ev.Hops, "1 hop", "%d hops")
 	default:
 		return ev.Route
 	}
@@ -164,86 +164,86 @@ func routeText(lang string, ev kam.Event) string {
 // table does not show: the event number, the exact time with the date, the packet length, the
 // hashes and, for KAM's own sends, the origin and result. It never shows SNR or RSSI (D19) and
 // never adds a sender's name beyond the row label, so the viewer rules keep holding (MON-AX-14).
-func eventDetails(lang, label string, ev kam.Event, roomName func(id string) string) []detailField {
-	when := i18n.Lookup(lang, "Received")
+func eventDetails(words i18n.Words, label string, ev kam.Event, roomName func(id string) string) []detailField {
+	when := words.Text("Received")
 	if ev.Kind == kam.KindTX {
-		when = i18n.Lookup(lang, "Sent")
+		when = words.Text("Sent")
 	}
 	d := []detailField{
-		{i18n.Lookup(lang, "Source / destination"), label},
-		{i18n.Lookup(lang, "Event number"), fmt.Sprintf("%d", ev.Seq)},
+		{words.Text("Source / destination"), label},
+		{words.Text("Event number"), fmt.Sprintf("%d", ev.Seq)},
 		// The non-breaking space keeps date and time together in the three-column detail.
 		{when, strings.ReplaceAll(ev.At.Local().Format("2006-01-02 15:04:05"), " ", "\u00a0")},
-		{i18n.Lookup(lang, "Type"), orDash(ev.PayloadType)},
-		{i18n.Lookup(lang, "Packet length"), bytesDetail(lang, ev.Len)},
-		{i18n.Lookup(lang, "Route"), routeText(lang, ev)},
+		{words.Text("Type"), orDash(ev.PayloadType)},
+		{words.Text("Packet length"), bytesDetail(words, ev.Len)},
+		{words.Text("Route"), routeText(words, ev)},
 	}
 	if ev.AirtimeMS != nil {
-		d = append(d, detailField{i18n.Lookup(lang, "Est. airtime"), fmt.Sprintf("%s ms", thousands(*ev.AirtimeMS))})
+		d = append(d, detailField{words.Text("Est. airtime"), fmt.Sprintf("%s ms", thousands(*ev.AirtimeMS))})
 	}
-	d = append(d, detailField{i18n.Lookup(lang, "Repeat"), yesNo(lang, ev.Duplicate)})
+	d = append(d, detailField{words.Text("Repeat"), yesNo(words, ev.Duplicate)})
 	if ev.Channel != "" {
-		d = append(d, detailField{i18n.Lookup(lang, "Channel"), ev.Channel})
+		d = append(d, detailField{words.Text("Channel"), ev.Channel})
 	}
 	if ev.Kind == kam.KindTX {
-		d = append(d, detailField{i18n.Lookup(lang, "Send result"), sendResult(lang, ev.OK)})
+		d = append(d, detailField{words.Text("Send result"), sendResult(words, ev.OK)})
 		if ev.Origin != "" {
-			d = append(d, detailField{i18n.Lookup(lang, "Send origin"), originDetail(lang, ev.Origin)})
+			d = append(d, detailField{words.Text("Send origin"), originDetail(words, ev.Origin)})
 		}
 	}
 	if ev.PayloadType == "ADVERT" && ev.AdvertRole != "" {
-		d = append(d, detailField{i18n.Lookup(lang, "Advert role"), ev.AdvertRole})
+		d = append(d, detailField{words.Text("Advert role"), ev.AdvertRole})
 	}
 	if ev.DestHash != "" {
-		d = append(d, detailField{i18n.Lookup(lang, "Destination hash"), ev.DestHash})
+		d = append(d, detailField{words.Text("Destination hash"), ev.DestHash})
 	}
 	if ev.Room != "" {
-		d = append(d, detailField{i18n.Lookup(lang, "Room"), roomDetail(ev.Room, roomName)})
+		d = append(d, detailField{words.Text("Room"), roomDetail(ev.Room, roomName)})
 	}
 	return d
 }
 
 // bytesDetail says "87 bytes", or a dash when the event carries no length: zero is never used to
 // mean unknown (MON-TR-8).
-func bytesDetail(lang string, n int) string {
+func bytesDetail(words i18n.Words, n int) string {
 	if n == 0 {
 		return "—"
 	}
-	return fmt.Sprintf(i18n.Lookup(lang, "%d bytes"), n)
+	return fmt.Sprintf(words.Text("%d bytes"), n)
 }
 
-func yesNo(lang string, b bool) string {
+func yesNo(words i18n.Words, b bool) string {
 	if b {
-		return i18n.Lookup(lang, "Yes")
+		return words.Text("Yes")
 	}
-	return i18n.Lookup(lang, "No")
+	return words.Text("No")
 }
 
 // sendResult reads the tx `ok` flag the way the contract defines it (docs/kam-api §6.2): the modem
 // reported TxDone, the send failed, or the writer gave up before the modem answered.
-func sendResult(lang string, ok *bool) string {
+func sendResult(words i18n.Words, ok *bool) string {
 	switch {
 	case ok == nil:
-		return i18n.Lookup(lang, "Abandoned")
+		return words.Text("Abandoned")
 	case *ok:
-		return i18n.Lookup(lang, "Sent")
+		return words.Text("Sent")
 	default:
-		return i18n.Lookup(lang, "Failed")
+		return words.Text("Failed")
 	}
 }
 
 // originDetail is who made KAM send: `automation`, `room`, `advert` or `other`. Unknown values
 // carry as they are, like every other protocol value.
-func originDetail(lang, origin string) string {
+func originDetail(words i18n.Words, origin string) string {
 	switch origin {
 	case "automation":
-		return i18n.Lookup(lang, "Automation")
+		return words.Text("Automation")
 	case "room":
-		return i18n.Lookup(lang, "Room")
+		return words.Text("Room")
 	case "advert":
-		return i18n.Lookup(lang, "Advert")
+		return words.Text("Advert")
 	case "other":
-		return i18n.Lookup(lang, "Other")
+		return words.Text("Other")
 	default:
 		return origin
 	}
@@ -409,9 +409,9 @@ func skipFrom(q url.Values) int {
 
 // trafficPage renders the full page.
 func (s *Server) trafficPage(w http.ResponseWriter, r *http.Request) {
-	lang := s.resolveLang(r)
-	data := s.trafficView(lang, principalOf(r).Role, r.URL.Query())
-	s.render(w, r, http.StatusOK, "traffic", s.pageFor(r, "traffic", i18n.Lookup(lang, "Traffic"), i18n.Lookup(lang, "Every packet the radio hears or sends"), data))
+	words := s.words(r)
+	data := s.trafficView(words, principalOf(r).Role, r.URL.Query())
+	s.render(w, r, http.StatusOK, "traffic", s.pageFor(r, words, "traffic", words.Text("Traffic"), words.Text("Every packet the radio hears or sends"), data))
 }
 
 // trafficPartial is what htmx polls every two seconds and what a filter change or a
@@ -426,10 +426,11 @@ func (s *Server) trafficPartial(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/traffic"+q, http.StatusSeeOther)
 		return
 	}
-	data := s.trafficView(s.resolveLang(r), principalOf(r).Role, r.URL.Query())
+	words := s.words(r)
+	data := s.trafficView(words, principalOf(r).Role, r.URL.Query())
 	var buf bytes.Buffer
 	t := s.templateFor(r, "traffic")
-	parts := append([]partial{{"traffic-live", data}, {"stalebar", s.staleBar(s.resolveLang(r))}}, s.sideParts(r)...)
+	parts := append([]partial{{"traffic-live", data}, {"stalebar", s.staleBar(words)}}, s.sideParts(r, words)...)
 	for _, part := range parts {
 		if err := t.ExecuteTemplate(&buf, part.name, part.data); err != nil {
 			http.Error(w, "Template error.", http.StatusInternalServerError)
@@ -446,7 +447,7 @@ func (s *Server) csvPage(w http.ResponseWriter, r *http.Request) {
 	role := principalOf(r).Role
 	allow := s.viewableChannels()
 	f := trafficFilterFrom(r.URL.Query())
-	matches := s.trafficMatches("en", role, allow, f)
+	matches := s.trafficMatches(i18n.For("en"), role, allow, f)
 
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"kammon-traffic-%s.csv\"", s.now().UTC().Format("20060102T150405")))
@@ -456,7 +457,7 @@ func (s *Server) csvPage(w http.ResponseWriter, r *http.Request) {
 	_ = cw.Write([]string{"Time", "Direction", "Type", "Source / destination", "Route", "Est. airtime (ms)", "Repeat"})
 	for _, ev := range matches {
 		// The export stays English whatever the visitor's language (MON-L10n-6).
-		row := s.trafficRowFor("en", role, allow, ev)
+		row := s.trafficRowFor(i18n.For("en"), role, allow, ev)
 		at, _ := ev.At.MarshalText()
 		airtime := ""
 		if ev.AirtimeMS != nil {

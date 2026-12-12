@@ -43,3 +43,4 @@ Use these words in code, tests, docs and screens.
 | **Audit record** | One line of the audit trail: sequence, time, actor, action, and the outcome; a change record also carries the target and the changed fields (before/after), a sign-in record carries neither. |
 | **Script journal** | KAM's version history of superseded automation revisions (`automation_script_journal`), read by source fingerprint. |
 | **Journalled revision** | A superseded script revision in KAM's journal, keyed by source fingerprint; KAMmon opens it read-only from the audit trail. |
+| **Words** | The resolved wording of one request's language (`i18n.Words`): a handler asks for it once and passes the value down. Page text, counts and the script island all read it. The bare language code is only wanted for the template set, `<html lang>`, the manuals tree and the cookie (D78). |

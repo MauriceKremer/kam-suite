@@ -1,9 +1,9 @@
 // Package i18n resolves KAMmon's UI language and holds the shipped catalogs
-// (MON-L10n-1..4, D73..D75). The mechanism is compile-time Go string maps: the
-// English string is the key, English itself needs no catalog, and a missing,
+// (MON-L10n-1..4, D73..D75, D78). The mechanism is compile-time Go string maps:
+// the English string is the key, English itself needs no catalog, and a missing,
 // empty or unknown key always renders as its English text — never blank.
-// Per-request resolution follows D73: cookie, then config, then the visitor's
-// Accept-Language header, then English.
+// Resolution follows D73: cookie, then config, then the visitor's Accept-Language
+// header, then English; For turns the code into the Words a request passes down.
 package i18n
 
 import (
@@ -36,10 +36,9 @@ func Shipped() []string {
 	return slices.Clone(shipped)
 }
 
-// Lookup returns lang's translation of the English text (D74, MON-L10n-4):
-// English itself, an unknown language, or a missing or empty entry answers
-// the English text, so a template never renders blank for an English key.
-func Lookup(lang, english string) string {
+// lookup returns lang's translation of the English text (D74, MON-L10n-4).
+// Callers reach it through Words.Text, which is the interface.
+func lookup(lang, english string) string {
 	if translation, ok := catalogs[lang][english]; ok && translation != "" {
 		return translation
 	}
@@ -112,11 +111,12 @@ func bestFromHeader(header string) string {
 	return best
 }
 
-// PluralForm names the form a count takes in a language (D75): "one" or
+// pluralForm names the form a count takes in a language (D75): "one" or
 // "other". Every shipped language belongs to the one-vs-other family; the
-// proposed community languages (pl, cs) later get their own form rules here,
-// and format helpers build the form into their key, as in "%d minutes ago".
-func PluralForm(lang string, n int) string {
+// proposed community languages (pl, cs) later get their own form rules here.
+// Words.Count is the only caller, and it builds the form into the key, as in
+// "%d minutes ago".
+func pluralForm(lang string, n int) string {
 	if n == 1 {
 		return "one"
 	}

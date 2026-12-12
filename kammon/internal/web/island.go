@@ -36,25 +36,25 @@ type island struct {
 
 // islandFor renders the client string set of one language into the layout's script island.
 // encoding/json escapes <, > and \u0026, so the JSON stays escape-safe inside a script element.
-func islandFor(lang string) template.JS {
+func islandFor(words i18n.Words) template.JS {
 	b, err := json.Marshal(island{
-		Copied:               i18n.Lookup(lang, "Copied"),
-		LightMode:            i18n.Lookup(lang, "Light mode"),
-		DarkMode:             i18n.Lookup(lang, "Dark mode"),
-		CopyFailed:           i18n.Lookup(lang, "Copy failed"),
-		PressedCtrlC:         i18n.Lookup(lang, "Selected — press Ctrl+C"),
-		Resume:               i18n.Lookup(lang, "Resume"),
-		Pause:                i18n.Lookup(lang, "Pause"),
-		PausedTitle:          i18n.Lookup(lang, "Live refresh is paused; click to resume"),
-		PauseTitle:           i18n.Lookup(lang, "Pause live refresh"),
-		CopyFullPublicKey:    i18n.Lookup(lang, "Copy full public key"),
-		CopyPublicKey:        i18n.Lookup(lang, "Copy Public Key"),
-		AdminOnThisComputer:  i18n.Lookup(lang, "This page is for the administrator on this computer."),
-		CouldNotReachKAM:     i18n.Lookup(lang, "KAMmon could not reach KAM. Nothing was changed. Try again."),
-		NodeWithoutPosition:  i18n.Lookup(lang, "node without a position"),
-		NodesWithoutPosition: i18n.Lookup(lang, "nodes without a position"),
-		DrawLineToBase:       i18n.Lookup(lang, "Draw Line to Base"),
-		HideLineToBase:       i18n.Lookup(lang, "Hide Line to Base"),
+		Copied:               words.Text("Copied"),
+		LightMode:            words.Text("Light mode"),
+		DarkMode:             words.Text("Dark mode"),
+		CopyFailed:           words.Text("Copy failed"),
+		PressedCtrlC:         words.Text("Selected — press Ctrl+C"),
+		Resume:               words.Text("Resume"),
+		Pause:                words.Text("Pause"),
+		PausedTitle:          words.Text("Live refresh is paused; click to resume"),
+		PauseTitle:           words.Text("Pause live refresh"),
+		CopyFullPublicKey:    words.Text("Copy full public key"),
+		CopyPublicKey:        words.Text("Copy Public Key"),
+		AdminOnThisComputer:  words.Text("This page is for the administrator on this computer."),
+		CouldNotReachKAM:     words.Text("KAMmon could not reach KAM. Nothing was changed. Try again."),
+		NodeWithoutPosition:  words.Text("node without a position"),
+		NodesWithoutPosition: words.Text("nodes without a position"),
+		DrawLineToBase:       words.Text("Draw Line to Base"),
+		HideLineToBase:       words.Text("Hide Line to Base"),
 	})
 	if err != nil {
 		// Marshal of this struct of plain strings cannot fail.

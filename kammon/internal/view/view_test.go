@@ -17,7 +17,7 @@ func TestPagesHideAdminItemsFromViewers(t *testing.T) {
 	adminOnly := []string{"rooms", "web-users", "automations", "modem"}
 	forall := []string{"overview", "traffic", "adverts", "channels"}
 	has := func(role config.Role, key string) bool {
-		for _, p := range Pages(role, "") {
+		for _, p := range Pages(role, i18n.For("")) {
 			if p.Key == key {
 				return true
 			}
@@ -65,7 +65,7 @@ func TestCanReadMessage(t *testing.T) {
 func TestManualsLinkOpenToEveryRole(t *testing.T) {
 	for _, role := range []config.Role{config.RoleAdmin, config.RoleViewer} {
 		got := false
-		for _, p := range Pages(role, "") {
+		for _, p := range Pages(role, i18n.For("")) {
 			if p.Key != "manuals" {
 				continue
 			}
@@ -78,7 +78,7 @@ func TestManualsLinkOpenToEveryRole(t *testing.T) {
 			t.Errorf("%s is not offered the manuals entry", role)
 		}
 	}
-	if len(Pages(config.RoleAdmin, "")) != len(Pages(config.RoleViewer, ""))+5 {
+	if len(Pages(config.RoleAdmin, i18n.For(""))) != len(Pages(config.RoleViewer, i18n.For("")))+5 {
 		t.Errorf("the manuals entry must not change the admin-only split")
 	}
 }
@@ -108,11 +108,11 @@ func TestCanEditScripts(t *testing.T) {
 func TestPacketLabelHidesSendersFromViewers(t *testing.T) {
 	allow := []string{"#public"}
 	hidden := kam.Event{Kind: kam.KindRX, PayloadType: "GRP_TXT", Channel: "#emmen", Name: "PA3M"}
-	if got := PacketLabel("en", config.RoleViewer, allow, hidden, nil); got != "Unknown channel" {
+	if got := PacketLabel(i18n.For("en"), config.RoleViewer, allow, hidden, nil); got != "Unknown channel" {
 		t.Errorf("viewer label = %q", got)
 	}
 	sent := kam.Event{Kind: kam.KindTX, PayloadType: "GRP_TXT", Origin: "automation", Channel: "#emmen"}
-	if got := PacketLabel("en", config.RoleViewer, allow, sent, nil); got != "KAM" {
+	if got := PacketLabel(i18n.For("en"), config.RoleViewer, allow, sent, nil); got != "KAM" {
 		t.Errorf("viewer label for KAM's own send = %q", got)
 	}
 	if got := VisibleEvent(config.RoleViewer, allow, hidden); got.Channel != "" || got.Name != "" {
@@ -121,15 +121,15 @@ func TestPacketLabelHidesSendersFromViewers(t *testing.T) {
 	if got := VisibleEvent(config.RoleAdmin, allow, hidden); got != hidden {
 		t.Errorf("admins see events unchanged: %+v", got)
 	}
-	if got := PacketLabel("en", config.RoleAdmin, allow, hidden, nil); got != "PA3M → #emmen" {
+	if got := PacketLabel(i18n.For("en"), config.RoleAdmin, allow, hidden, nil); got != "PA3M → #emmen" {
 		t.Errorf("admin label = %q", got)
 	}
 	open := kam.Event{Kind: kam.KindRX, PayloadType: "GRP_TXT", Channel: "#public", Name: "Scout"}
-	if got := PacketLabel("en", config.RoleViewer, allow, open, nil); got != "Scout → #public" {
+	if got := PacketLabel(i18n.For("en"), config.RoleViewer, allow, open, nil); got != "Scout → #public" {
 		t.Errorf("allow-listed label = %q", got)
 	}
 	advert := kam.Event{Kind: kam.KindRX, PayloadType: "ADVERT", Name: "Canal relay"}
-	if got := PacketLabel("en", config.RoleViewer, allow, advert, nil); got != "Canal relay" {
+	if got := PacketLabel(i18n.For("en"), config.RoleViewer, allow, advert, nil); got != "Canal relay" {
 		t.Errorf("advert names are public: %q", got)
 	}
 }
@@ -145,7 +145,7 @@ func TestPacketLabelOtherKinds(t *testing.T) {
 		"KAM":                {Kind: kam.KindTX, Origin: "automation"},
 	}
 	for want, ev := range cases {
-		if got := PacketLabel("en", config.RoleAdmin, nil, ev, nil); got != want {
+		if got := PacketLabel(i18n.For("en"), config.RoleAdmin, nil, ev, nil); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	}
@@ -168,15 +168,15 @@ func TestActivityIndicatorBoundaries(t *testing.T) {
 		{"over 24 hours", ptr(now.Add(-86401 * time.Second)), "stale"},
 	}
 	for _, c := range cases {
-		ind := Activity("", now, c.at)
+		ind := Activity(i18n.For(""), now, c.at)
 		if ind.Class != c.class {
 			t.Errorf("%s: got %q, want %q", c.name, ind.Class, c.class)
 		}
 	}
-	if ind := Activity("", now, nil); ind.Class != "unknown" || ind.Text != "Unknown" {
+	if ind := Activity(i18n.For(""), now, nil); ind.Class != "unknown" || ind.Text != "Unknown" {
 		t.Errorf("a client without a time is Unknown, got %v", ind)
 	}
-	if ind := Activity("", now, ptr(now.Add(-100*time.Hour))); ind.Text != "Stale Node" {
+	if ind := Activity(i18n.For(""), now, ptr(now.Add(-100*time.Hour))); ind.Text != "Stale Node" {
 		t.Errorf("over 24 hours says Stale Node, got %v", ind)
 	}
 }
@@ -189,10 +189,10 @@ func TestRecentClientsVisibility(t *testing.T) {
 		{PublicKey: "key-none"},
 		{PublicKey: "key-mid", LastActivityAt: ptr(t0.Add(-30 * time.Minute))},
 	}
-	if got := RecentClients("", config.RoleViewer, clients, t0); len(got) != 0 {
+	if got := RecentClients(i18n.For(""), config.RoleViewer, clients, t0); len(got) != 0 {
 		t.Fatalf("a viewer gets no client rows, got %v", got)
 	}
-	got := RecentClients("", config.RoleAdmin, clients, t0)
+	got := RecentClients(i18n.For(""), config.RoleAdmin, clients, t0)
 	if len(got) != 2 {
 		t.Fatalf("two newest clients, got %d: %v", len(got), got)
 	}
@@ -213,18 +213,18 @@ func TestPacketLabelResolvesRoomNames(t *testing.T) {
 		return "" // an unknown id keeps its id, a zero room keeps the dash
 	}
 	rx := kam.Event{Kind: kam.KindRX, PayloadType: "REQ", Room: "lobby"}
-	if got := PacketLabel("en", config.RoleViewer, nil, rx, resolver); got != "→ Emmen local (probable)" {
+	if got := PacketLabel(i18n.For("en"), config.RoleViewer, nil, rx, resolver); got != "→ Emmen local (probable)" {
 		t.Errorf("rx room event = %q", got)
 	}
 	tx := kam.Event{Kind: kam.KindTX, Origin: "room", Room: "lobby"}
-	if got := PacketLabel("en", config.RoleAdmin, nil, tx, resolver); got != "KAM → Emmen local" {
+	if got := PacketLabel(i18n.For("en"), config.RoleAdmin, nil, tx, resolver); got != "KAM → Emmen local" {
 		t.Errorf("tx room event = %q", got)
 	}
-	if got := PacketLabel("en", config.RoleAdmin, nil, rx, nil); got != "→ lobby (probable)" {
+	if got := PacketLabel(i18n.For("en"), config.RoleAdmin, nil, rx, nil); got != "→ lobby (probable)" {
 		t.Errorf("without a resolver the id stands in: %q", got)
 	}
 	unknown := kam.Event{Kind: kam.KindRX, PayloadType: "REQ", Room: "ghost"}
-	if got := PacketLabel("en", config.RoleAdmin, nil, unknown, resolver); got != "→ ghost (probable)" {
+	if got := PacketLabel(i18n.For("en"), config.RoleAdmin, nil, unknown, resolver); got != "→ ghost (probable)" {
 		t.Errorf("an unknown room keeps its id: %q", got)
 	}
 }
@@ -232,24 +232,24 @@ func TestPacketLabelResolvesRoomNames(t *testing.T) {
 // MON-L10n-4, MON-RM-7: the indicator words travel in the visitor's language, and an
 // unknown language keeps English. Expectations come from the catalogs, not pinned text.
 func TestActivityIndicatorInLanguage(t *testing.T) {
-	if got := Activity("", t0, ptr(t0.Add(-100*time.Hour))); got.Text != "Stale Node" || got.Title != "Stale Node: silent for over 24 hours." {
+	if got := Activity(i18n.For(""), t0, ptr(t0.Add(-100*time.Hour))); got.Text != "Stale Node" || got.Title != "Stale Node: silent for over 24 hours." {
 		t.Errorf("empty lang keeps English: %+v", got)
 	}
-	if got := Activity("nl", t0, ptr(t0.Add(-100*time.Hour))); got.Text != i18n.Lookup("nl", "Stale Node") {
-		t.Errorf("nl indicator text: %+v, want %q", got, i18n.Lookup("nl", "Stale Node"))
+	if got := Activity(i18n.For("nl"), t0, ptr(t0.Add(-100*time.Hour))); got.Text != i18n.For("nl").Text("Stale Node") {
+		t.Errorf("nl indicator text: %+v, want %q", got, i18n.For("nl").Text("Stale Node"))
 	}
-	if got := Activity("zz", t0, ptr(t0.Add(-30*time.Minute))); got.Text != "Recent" {
+	if got := Activity(i18n.For("zz"), t0, ptr(t0.Add(-30*time.Minute))); got.Text != "Recent" {
 		t.Errorf("an unknown language falls back to English: %+v", got)
 	}
 	// The sidebar titles travel the same way (MON-L10n-2, D73).
 	var overview string
-	for _, p := range Pages(config.RoleViewer, "nl") {
+	for _, p := range Pages(config.RoleViewer, i18n.For("nl")) {
 		if p.Key == "overview" {
 			overview = p.Title
 		}
 	}
-	if overview != i18n.Lookup("nl", "Overview") {
-		t.Errorf("nl nav title: %q, want %q", overview, i18n.Lookup("nl", "Overview"))
+	if overview != i18n.For("nl").Text("Overview") {
+		t.Errorf("nl nav title: %q, want %q", overview, i18n.For("nl").Text("Overview"))
 	}
 }
 
@@ -268,7 +268,7 @@ func TestManualsLinkFollowsLanguage(t *testing.T) {
 		"it": "https://mauricekremer.github.io/kam-suite/manuals/KAMSuite.html",
 	} {
 		var got string
-		for _, p := range Pages(config.RoleViewer, lang) {
+		for _, p := range Pages(config.RoleViewer, i18n.For(lang)) {
 			if p.Key == "manuals" {
 				got = p.Path
 			}

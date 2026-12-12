@@ -44,7 +44,7 @@ var frCatalog = map[string]string{
 	"%s of %s used (%.1f%%) on %s · %s available": "%s sur %s utilisés (%.1f %%) sur %s · %s disponibles",
 	"%s on %s":                                    "%s sur %s",
 	"%s posts last hour":                          "%s publications sur la dernière heure",
-	"%s room servers":                             "%s serveurs de salon",
+	"%d room servers":                             "%s serveurs de salon",
 	"%s runs":                                     "%s exécutions",
 	"%s RX / %s TX · %s repeats":                  "%s RX / %s TX · %s répétitions",
 	"%s scripts ready":                            "%s scripts prêts",
@@ -506,4 +506,7 @@ var frCatalog = map[string]string{
 	"Your node (KAM)": "Votre nœud (KAM)",
 	"Zoom in":         "Zoomer",
 	"Zoom out":        "Dézoomer",
+	"Not on KAM yet":  "Pas encore sur KAM",
+	"The form did not arrive whole. Press again.": "Le formulaire n'est pas arrivé complet. Appuyez à nouveau.",
+	"Wrong name or password.":                     "Nom ou mot de passe incorrect.",
 }
