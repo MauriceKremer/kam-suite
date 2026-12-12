@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/editor"
+	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/kamfake"
 	"kammon.bytecoder.nl/internal/store"
@@ -485,6 +487,40 @@ func TestAutomationsWithoutKamClient(t *testing.T) {
 	raw, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(raw), "KAMmon is not connected to KAM.") {
 		t.Fatalf("no-client validate: %d %s", resp.StatusCode, string(raw))
+	}
+}
+
+// problemWords is the one place an editor error becomes a sentence (MON-AU-7, 13, 15): each
+// refusal KAMmon makes on its own has its own words, and KAM's own answer travels verbatim.
+func TestProblemWordsNamesEveryRefusal(t *testing.T) {
+	words := i18n.For("en")
+	for _, c := range []struct {
+		err  error
+		want string
+	}{
+		{editor.ErrNoName, "A script needs a name."},
+		{editor.ErrTimeoutFormat, "The timeout must be a whole number of milliseconds, one or more."},
+		{editor.ErrNewTimeoutFormat, "The new timeout must be a whole number of milliseconds, one or more."},
+		{editor.ErrDryRunTimeout, "The test timeout must be between 1 and 3000 ms."},
+		{editor.ErrNoChannel, "The test needs a channel, such as #emmen."},
+		{editor.ErrHopsFormat, "Hops must be a whole number."},
+		{editor.ErrSNRFormat, "SNR must be a number, such as 8.5."},
+		{editor.ErrRSSIFormat, "RSSI must be a whole number."},
+		{editor.ErrDriftFormat, "Clock drift must be a whole number."},
+		{editor.ErrNotOnKAM, "Save the script first."},
+		{editor.ErrStaleRevision, "Reload the page: the loaded revision is not a whole number."},
+	} {
+		if got := problemWords(words, c.err); got != c.want {
+			t.Errorf("problemWords(%v) = %q, want %q", c.err, got, c.want)
+		}
+	}
+	// KAM's compile message carries the line and column, so it is shown as it came (MON-AU-7).
+	refused := &kam.StatusError{Status: 422, Text: "line 3: missing colon"}
+	if got := problemWords(words, refused); got != refused.Text {
+		t.Errorf("KAM's own words = %q, want %q", got, refused.Text)
+	}
+	if got := problemWords(words, kam.ErrNotFound); got != "No script with that id. The list shows what KAM has." {
+		t.Errorf("not found = %q", got)
 	}
 }
 

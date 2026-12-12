@@ -3,6 +3,7 @@ package editor
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"testing"
 
@@ -193,6 +194,79 @@ func TestDryRunFixture(t *testing.T) {
 			t.Errorf("form %v: err = %v, want %v", c.form, err, c.want)
 		}
 	}
+}
+
+// Every kind reaches exactly one KAM call, with the arguments the form asked for. The stub
+// records what crossed the port, so this is the interface's own test surface.
+func TestRunReachesOneKAMCallPerKind(t *testing.T) {
+	forms := map[Kind]url.Values{
+		Validate: {"id": {"echo"}, "source": {"src"}, "timeout": {"250"}},
+		DryRun:   {"source": {"src"}, "fx_channel": {"#emmen"}, "fx_timeout": {"900"}},
+		Recover:  {"id": {"echo"}, "revision": {"3"}, "recover_timeout": {"900"}},
+		Delete:   {"id": {"echo"}, "revision": {"3"}},
+	}
+	want := map[Kind]string{
+		Validate: "validate echo src 250",
+		DryRun:   "dryrun src 900 #emmen",
+		Recover:  "recover echo 900 3",
+		Delete:   "delete echo 3",
+	}
+	for kind, form := range forms {
+		action, err := Parse(kind, form)
+		if err != nil {
+			t.Fatalf("kind %d: parse: %v", kind, err)
+		}
+		client := &recorder{}
+		if _, err := Run(context.Background(), client, action); err != nil {
+			t.Fatalf("kind %d: run: %v", kind, err)
+		}
+		if client.call != want[kind] {
+			t.Errorf("kind %d: KAM saw %q, want %q", kind, client.call, want[kind])
+		}
+	}
+}
+
+// A dry run's report is what web renders, replies and all (MON-AU-17).
+func TestRunReturnsTheDryRunReport(t *testing.T) {
+	client := &recorder{dry: kam.DryRunResponse{OK: true, DurationMS: 7, Replies: []kam.DryRunReply{{Channel: "#emmen", Text: "pong"}}}}
+	action, err := Parse(DryRun, url.Values{"source": {"src"}, "fx_channel": {"#emmen"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Run(context.Background(), client, action)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Dry == nil || !out.Dry.OK || out.Dry.DurationMS != 7 || len(out.Dry.Replies) != 1 || out.Dry.Replies[0].Text != "pong" {
+		t.Fatalf("outcome = %+v", out.Dry)
+	}
+}
+
+// recorder answers every call and writes down the one that arrived.
+type recorder struct {
+	kam.Admin
+	dry  kam.DryRunResponse
+	call string
+}
+
+func (r *recorder) ValidateScript(_ context.Context, id, source string, timeout int64) error {
+	r.call = fmt.Sprintf("validate %s %s %d", id, source, timeout)
+	return nil
+}
+
+func (r *recorder) DryRun(_ context.Context, test kam.DryRunRequest) (kam.DryRunResponse, error) {
+	r.call = fmt.Sprintf("dryrun %s %d %s", test.Source, test.TimeoutMS, test.Message.Channel)
+	return r.dry, nil
+}
+
+func (r *recorder) RecoverScript(_ context.Context, id string, timeout, expected int64) (kam.Script, error) {
+	r.call = fmt.Sprintf("recover %s %d %d", id, timeout, expected)
+	return kam.Script{ID: id, Revision: expected + 1}, nil
+}
+
+func (r *recorder) DeleteScript(_ context.Context, id string, revision int64) error {
+	r.call = fmt.Sprintf("delete %s %d", id, revision)
+	return nil
 }
 
 // An action KAM refuses comes back as KAM's own error, untouched: its text carries the line and
