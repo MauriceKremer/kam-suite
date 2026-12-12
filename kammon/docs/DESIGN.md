@@ -126,6 +126,7 @@ Every request then walks the same short path:
 3. The principal carries the session's role, and the route checks it on this request, not once at login (MON-AX-8). KAMmon adds no transport rules, so the address a request comes from never changes the role (D31).
 4. The route's role is enforced. An admin route answers a viewer with the "administrator only" page instead of its content.
 5. The handler reads the store, `internal/view` keeps back what this role may not see (MON-AX-14), and the template renders the HTML. The htmx fragments under `/ui/...` answer small pieces; the live regions ask for them every two seconds.
+6. An Automations action is different only in where its rules live: the handler hands the form to `internal/editor`, which parses it into one `Action` and performs it against KAM's port, and the handler words the answer and writes the audit record (D79).
 
 ## 4. Layout
 
@@ -325,6 +326,7 @@ kammon/
     poll/                       # the poller loop
     auth/                       # users, sessions, role middleware
     view/                       # view models, visibility rules
+    editor/                     # the Automations editor's form ⇄ script rules
     web/                        # handlers, routes, template functions
   web/
     templates/                  # layout, pages, partials
