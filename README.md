@@ -101,6 +101,9 @@ go build all
 go vet ./kam/... ./kammon/... ./kamstack/...
 go test -race ./kam/... ./kammon/... ./kamstack/...
 gofmt -l kam kammon kamstack
+
+# KAMmon's browser behaviour: the pause control, the editor's unsaved note, the map
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
 
 `go.work` makes the three modules one workspace. They remain independent

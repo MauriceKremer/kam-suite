@@ -123,3 +123,26 @@ load.
 **Why.** The manuals are static files with no server to ask, and a reader who
 arrives from a search result must land on the page it named, not be bounced to
 another language.
+
+## MONO-14: Browser tests as a development dependency
+
+**Outcome.** `e2e/` holds Playwright tests in TypeScript, one project (Chromium),
+run against `kammon -demo` and kept out of the release build. They cover what
+only the browser decides: the live-refresh pause, the editor's unsaved-changes
+and long-timeout notes, and the sign-in and role pages they run through. CI runs
+them as their own job. The three Go modules keep no Node dependency, and
+`kam`, `kammon` and `kamstack` build and ship exactly as before.
+
+**Why.** The client-side behaviour is the one layer a Go test cannot reach. What
+exists today asserts that the markup carries the hooks the scripts need — the
+`id="pause"`, the `?v=` cache-buster, the JSON island — which proves the script
+was served, not that it works. The demo node makes a browser test honest and
+deterministic: a fake KAM with a seeded clock, fixed users and fixed scripts, so
+a failure is a regression and never a wait for traffic.
+
+The alternatives were worse. A manual demo checklist rots silently and is the
+thing this replaces. Driving Chromium from Go needs a driver dependency anyway,
+and writes the tests in a language the repository does not otherwise use.
+Deleting the static scripts in favour of server-rendered markup would remove the
+pause and the unsaved note, which the requirements ask for (MON-AU-14, MON-OV-11).
+The cost is a second toolchain in CI, accepted at one browser and four tests.

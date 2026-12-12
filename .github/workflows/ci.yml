@@ -56,6 +56,41 @@ jobs:
       - name: go test
         run: go test -race ./kam/... ./kammon/... ./kamstack/...
 
+  # KAMmon's client-side behaviour has no Go test: pause, the unsaved-change note and the map are
+  # browser state (MONO-14). The suite runs against the demo node, which is a fake KAM with a
+  # seeded clock, so a failure here is a real regression and never a waiting one.
+  e2e:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache: true
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install the test dependencies
+        working-directory: e2e
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the browser tests
+        working-directory: e2e
+        run: npx playwright test
+
   goreleaser:
     runs-on: ubuntu-latest
 

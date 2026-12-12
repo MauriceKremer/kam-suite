@@ -29,6 +29,7 @@ stay `kam`, `kammon` and `kamstack`.
 | `docs/` | Shared, published documentation: Pages landing page, manuals, KAM API contract |
 | `skills/` | Agent skills: kamstack operations, release work and the component style guides |
 | `scripts/` | Shared scripts: `install.sh`, `release.sh`, `prepare-release.sh`, git hooks |
+| `e2e/` | KAMmon's browser tests: Playwright against `kammon -demo` (MONO-14) |
 | `go.work` | Go workspace that ties the three modules together |
 | `.goreleaser.yaml` | The one release build: three binaries, archives, checksums |
 | `.github/workflows/` | Root CI, release and Pages workflows |
@@ -50,7 +51,13 @@ go build all
 go vet ./kam/... ./kammon/... ./kamstack/...
 go test -race ./kam/... ./kammon/... ./kamstack/...
 gofmt -l kam kammon kamstack
+
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
+
+The browser tests are the only Node toolchain in the repository, they are not
+part of any release build, and they change nothing about how the three modules
+build.
 
 `go build ./...` from the repository root does not work because the root is not
 a module. Use `go build all`, or name the modules explicitly. Run a single
