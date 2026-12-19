@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/editor"
 	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/kamfake"
@@ -489,30 +490,37 @@ func TestAutomationsWithoutKamClient(t *testing.T) {
 	}
 }
 
-// fixtureMessage reads the form's fixture into the wire message: SNR is given in dB and travels
-// as quarter dB (Automations.md §3.1), and a filled signal field means the message carries
-// receiving data.
-func TestFixtureMessageConvertsSNRToQuarterDB(t *testing.T) {
-	form := url.Values{
-		"fx_channel": {"#emmen"}, "fx_sender": {"PA3M"}, "fx_body": {"!ping"},
-		"fx_hops": {"2"}, "fx_snr": {"8.5"}, "fx_rssi": {"-97"}, "fx_drift": {"3"},
+// problemWords is the one place an editor error becomes a sentence (MON-AU-7, 13, 15): each
+// refusal KAMmon makes on its own has its own words, and KAM's own answer travels verbatim.
+func TestProblemWordsNamesEveryRefusal(t *testing.T) {
+	words := i18n.For("en")
+	for _, c := range []struct {
+		err  error
+		want string
+	}{
+		{editor.ErrNoName, "A script needs a name."},
+		{editor.ErrTimeoutFormat, "The timeout must be a whole number of milliseconds, one or more."},
+		{editor.ErrNewTimeoutFormat, "The new timeout must be a whole number of milliseconds, one or more."},
+		{editor.ErrDryRunTimeout, "The test timeout must be between 1 and 3000 ms."},
+		{editor.ErrNoChannel, "The test needs a channel, such as #emmen."},
+		{editor.ErrHopsFormat, "Hops must be a whole number."},
+		{editor.ErrSNRFormat, "SNR must be a number, such as 8.5."},
+		{editor.ErrRSSIFormat, "RSSI must be a whole number."},
+		{editor.ErrDriftFormat, "Clock drift must be a whole number."},
+		{editor.ErrNotOnKAM, "Save the script first."},
+		{editor.ErrStaleRevision, "Reload the page: the loaded revision is not a whole number."},
+	} {
+		if got := problemWords(words, c.err); got != c.want {
+			t.Errorf("problemWords(%v) = %q, want %q", c.err, got, c.want)
+		}
 	}
-	message, problem := fixtureMessage(i18n.For("en"), form)
-	if problem != "" {
-		t.Fatalf("fixture: %s", problem)
+	// KAM's compile message carries the line and column, so it is shown as it came (MON-AU-7).
+	refused := &kam.StatusError{Status: 422, Text: "line 3: missing colon"}
+	if got := problemWords(words, refused); got != refused.Text {
+		t.Errorf("KAM's own words = %q, want %q", got, refused.Text)
 	}
-	if message.SNRQuarterDB == nil || *message.SNRQuarterDB != 34 || !message.HasRxMeta || message.HopCount != 2 ||
-		message.RSSIdBm == nil || *message.RSSIdBm != -97 || message.TimeDriftSeconds == nil || *message.TimeDriftSeconds != 3 {
-		t.Fatalf("fixture message = %+v", message)
-	}
-	// An empty field means not set: KAM applies its own defaults.
-	empty, problem := fixtureMessage(i18n.For("en"), url.Values{"fx_channel": {"#public"}})
-	if problem != "" || empty.SNRQuarterDB != nil || empty.HasRxMeta || empty.HopCount != 0 {
-		t.Fatalf("empty fixture = %+v (%s)", empty, problem)
-	}
-	// A channel is required.
-	if _, problem := fixtureMessage(i18n.For("en"), url.Values{}); problem == "" {
-		t.Fatal("the test needs a channel")
+	if got := problemWords(words, kam.ErrNotFound); got != "No script with that id. The list shows what KAM has." {
+		t.Errorf("not found = %q", got)
 	}
 }
 

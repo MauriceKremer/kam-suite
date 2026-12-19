@@ -13,15 +13,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	"kammon.bytecoder.nl/internal/audit"
 	"kammon.bytecoder.nl/internal/config"
+	"kammon.bytecoder.nl/internal/editor"
 	"kammon.bytecoder.nl/internal/i18n"
 	"kammon.bytecoder.nl/internal/kam"
 	"kammon.bytecoder.nl/internal/store"
@@ -424,40 +423,68 @@ func (s *Server) scriptForm(w http.ResponseWriter, r *http.Request) url.Values {
 }
 
 // notConnectedConsole is the console of a KAMmon without a client for KAM.
+// scriptCall runs one parsed action under the request's own timeout. KAM is the admin client;
+// web answers "not connected" before it gets here.
+func (s *Server) scriptCall(r *http.Request, action editor.Action) (editor.Outcome, error) {
+	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
+	defer cancel()
+	return editor.Run(ctx, s.kam, action)
+}
+
+// problemConsole is the console of an action KAMmon or KAM refused.
+func problemConsole(words i18n.Words, err error) scriptConsole {
+	return scriptConsole{Lines: []consoleLine{{Text: problemWords(words, err), Class: "fail"}}}
+}
+
+// problemWords is the one place an editor error becomes a sentence (MON-AU-7, 13, 15): KAMmon's
+// own words for what it refused, KAM's own words for what KAM refused, and one sentence for a KAM
+// that answered nothing at all.
+func problemWords(words i18n.Words, err error) string {
+	switch {
+	case errors.Is(err, editor.ErrNoName):
+		return words.Text("A script needs a name.")
+	case errors.Is(err, editor.ErrTimeoutFormat):
+		return words.Text("The timeout must be a whole number of milliseconds, one or more.")
+	case errors.Is(err, editor.ErrNewTimeoutFormat):
+		return words.Text("The new timeout must be a whole number of milliseconds, one or more.")
+	case errors.Is(err, editor.ErrDryRunTimeout):
+		return words.Text("The test timeout must be between 1 and 3000 ms.")
+	case errors.Is(err, editor.ErrNoChannel):
+		return words.Text("The test needs a channel, such as #emmen.")
+	case errors.Is(err, editor.ErrHopsFormat):
+		return words.Text("Hops must be a whole number.")
+	case errors.Is(err, editor.ErrSNRFormat):
+		return words.Text("SNR must be a number, such as 8.5.")
+	case errors.Is(err, editor.ErrRSSIFormat):
+		return words.Text("RSSI must be a whole number.")
+	case errors.Is(err, editor.ErrDriftFormat):
+		return words.Text("Clock drift must be a whole number.")
+	case errors.Is(err, editor.ErrNotOnKAM):
+		return words.Text("Save the script first.")
+	case errors.Is(err, editor.ErrStaleRevision):
+		return words.Text("Reload the page: the loaded revision is not a whole number.")
+	}
+	text, _ := kamErrorWords(words, err)
+	return text
+}
+
 func notConnectedConsole(words i18n.Words) scriptConsole {
 	return scriptConsole{Lines: []consoleLine{{Text: words.Text("KAMmon is not connected to KAM."), Class: "fail"}}}
 }
 
 // confirmConsole says an error verbatim, or confirms with KAMmon's own words.
 func confirmConsole(words i18n.Words, ok string, err error) scriptConsole {
-	if text, isErr := kamErrorWords(words, err); isErr {
-		return scriptConsole{Lines: []consoleLine{{Text: text, Class: "fail"}}}
+	if err != nil {
+		return problemConsole(words, err)
 	}
 	return scriptConsole{Lines: []consoleLine{{Text: ok}}}
 }
 
 // timeoutField parses a milliseconds field: an empty field keeps the default; a whole number of
 // at least one millisecond is right, anything else is refused in words (MON-AU-13).
-func timeoutField(words i18n.Words, raw string, def int64) (int64, string) {
-	if strings.TrimSpace(raw) == "" {
-		return def, ""
-	}
-	n, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || n < 1 || strings.Contains(raw, ".") {
-		return 0, words.Text("The timeout must be a whole number of milliseconds, one or more.")
-	}
-	return n, ""
-}
 
 // stateOf reads the loaded script's state from the form's hidden inputs. An empty id or a
 // revision of 0 is the unsaved script (MON-AU-8).
-func stateOf(form url.Values) scriptState {
-	revision := form.Get("revision")
-	if revision == "" {
-		revision = "0"
-	}
-	return scriptState{ID: form.Get("id"), Revision: revision, Timeout: form.Get("timeout"), Enabled: form.Get("enabled") == "true"}
-}
 
 // stateFromScript is the truth after KAM answered: the returned script's revision, timeout and
 // enabled state, with the list's state words.
@@ -497,77 +524,18 @@ func (s *Server) scriptValidateSubmit(w http.ResponseWriter, r *http.Request) {
 		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(words)})
 		return
 	}
-	timeout, problem := timeoutField(words, form.Get("timeout"), 500)
-	if problem != "" {
-		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: problem, Class: "fail"}}}})
+	action, err := editor.Parse(editor.Validate, form)
+	if err != nil {
+		s.writeScriptReply(w, r, scriptReply{Console: problemConsole(words, err)})
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
-	defer cancel()
-	err := s.kam.ValidateScript(ctx, form.Get("id"), form.Get("source"), timeout)
+	_, err = s.scriptCall(r, action)
 	s.writeScriptReply(w, r, scriptReply{Console: confirmConsole(words, words.Text("KAM accepts this script."), err)})
-}
-
-func timeoutOf(raw string, def int64) int64 {
-	n, _ := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
-	if n < 1 {
-		return def
-	}
-	return n
 }
 
 // fixtureMessage reads the made-up message of a dry run (MON-AU-15, §3). An empty field means
 // "not set"; KAM applies its own default. A filled signal field means the message carries
 // receiving data — has_rx_meta then says so.
-func fixtureMessage(words i18n.Words, form url.Values) (kam.DryRunMessage, string) {
-	message := kam.DryRunMessage{Channel: strings.TrimSpace(form.Get("fx_channel"))}
-	if message.Channel == "" {
-		return message, words.Text("The test needs a channel, such as #emmen.")
-	}
-	message.Sender = form.Get("fx_sender")
-	message.Body = form.Get("fx_body")
-	whole := func(name, problem string) (int, string) {
-		raw := strings.TrimSpace(form.Get(name))
-		if raw == "" {
-			return 0, ""
-		}
-		n, err := strconv.Atoi(raw)
-		if err != nil {
-			return 0, problem
-		}
-		return n, ""
-	}
-	hops, problem := whole("fx_hops", words.Text("Hops must be a whole number."))
-	if problem == "" {
-		message.HopCount = hops
-	}
-	var hasMeta bool
-	if snr := strings.TrimSpace(form.Get("fx_snr")); problem == "" && snr != "" {
-		f, err := strconv.ParseFloat(snr, 64)
-		if err != nil {
-			return message, words.Text("SNR must be a number, such as 8.5.")
-		}
-		// The wire carries quarter dB (Automations.md §3.1); the form speaks dB.
-		message.SNRQuarterDB = ptrOf(int(math.Round(f * 4)))
-		hasMeta = true
-	}
-	if raw := strings.TrimSpace(form.Get("fx_rssi")); problem == "" && raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil {
-			return message, words.Text("RSSI must be a whole number.")
-		}
-		message.RSSIdBm = ptrOf(n)
-		hasMeta = true
-	}
-	message.HasRxMeta = hasMeta
-	if drift, _ := whole("fx_drift", words.Text("Clock drift must be a whole number.")); problem == "" && form.Get("fx_drift") != "" {
-		message.TimeDriftSeconds = ptrOf(drift)
-	}
-	return message, problem
-}
-
-// ptr is a small helper for the optional fixture fields.
-func ptrOf[T any](v T) *T { return &v }
 
 // scriptDryRunSubmit answers the Dry run button (MON-AU-15, 16, 17): the unsaved editor text, a
 // test timeout of its own, and the fixture. The console always says nothing was sent.
@@ -584,24 +552,14 @@ func (s *Server) scriptDryRunSubmit(w http.ResponseWriter, r *http.Request) {
 		s.writeScriptReply(w, r, scriptReply{Console: console, Fixture: true})
 		return
 	}
-	message, problem := fixtureMessage(words, form)
-	if problem != "" {
-		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: problem, Class: "fail"}, sent}}, Fixture: true})
+	action, err := editor.Parse(editor.DryRun, form)
+	if err != nil {
+		console := problemConsole(words, err)
+		console.Lines = append(console.Lines, sent)
+		s.writeScriptReply(w, r, scriptReply{Console: console, Fixture: true})
 		return
 	}
-	test := kam.DryRunRequest{Source: form.Get("source"), Message: message}
-	if raw := strings.TrimSpace(form.Get("fx_timeout")); raw != "" {
-		n, err := strconv.ParseInt(raw, 10, 64)
-		// KAM answers 422 out of range (§7.6.1); KAMmon refuses the obvious ones first (MON-AU-15).
-		if err != nil || n < 1 || n > 3000 {
-			s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: words.Text("The test timeout must be between 1 and 3000 ms."), Class: "fail"}, sent}}, Fixture: true})
-			return
-		}
-		test.TimeoutMS = n
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
-	defer cancel()
-	out, err := s.kam.DryRun(ctx, test)
+	out, err := s.scriptCall(r, action)
 	if err != nil {
 		console := dryRunErrorConsole(words, err)
 		console.Lines = append(console.Lines, sent)
@@ -609,14 +567,14 @@ func (s *Server) scriptDryRunSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var lines []consoleLine
-	if out.Error != "" {
-		lines = []consoleLine{{Text: words.Text("The test failed: ") + out.Error, Class: "fail"}}
+	if out.Dry.Error != "" {
+		lines = []consoleLine{{Text: words.Text("The test failed: ") + out.Dry.Error, Class: "fail"}}
 	} else {
-		lines = []consoleLine{{Text: fmt.Sprintf(words.Text("The test ran in %d ms."), out.DurationMS)}}
-		for _, reply := range out.Replies {
+		lines = []consoleLine{{Text: fmt.Sprintf(words.Text("The test ran in %d ms."), out.Dry.DurationMS)}}
+		for _, reply := range out.Dry.Replies {
 			lines = append(lines, consoleLine{Text: fmt.Sprintf(words.Text("Would send to %s: %s"), reply.Channel, reply.Text)})
 		}
-		if len(out.Replies) == 0 {
+		if len(out.Dry.Replies) == 0 {
 			lines = append(lines, consoleLine{Text: words.Text("The script stayed silent.")})
 		}
 	}
@@ -641,8 +599,7 @@ func dryRunErrorConsole(words i18n.Words, err error) scriptConsole {
 	case errors.As(err, &se) && se.Status == http.StatusConflict:
 		return scriptConsole{Lines: []consoleLine{{Text: words.Text("KAM is running another test. Try again in a moment."), Class: "fail"}}}
 	}
-	text, _ := kamErrorWords(words, err)
-	return scriptConsole{Lines: []consoleLine{{Text: text, Class: "fail"}}}
+	return problemConsole(words, err)
 }
 
 // scriptSaveSubmit answers the Save button (MON-AU-8, 9, 10): the enabled state rides from the
@@ -658,41 +615,22 @@ func (s *Server) scriptSaveSubmit(w http.ResponseWriter, r *http.Request) {
 		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(words)})
 		return
 	}
-	loaded := stateOf(form)
-	name := strings.TrimSpace(form.Get("name"))
-	if name == "" {
-		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: words.Text("A script needs a name."), Class: "fail"}}}})
-		return
-	}
-	timeout, problem := timeoutField(words, form.Get("timeout"), 500)
-	if problem != "" {
-		s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: problem, Class: "fail"}}}})
-		return
-	}
-	script := kam.Script{ID: loaded.ID, Name: name, Source: form.Get("source"), Enabled: loaded.Enabled, TimeoutMS: timeout}
-	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
-	defer cancel()
-	var saved kam.Script
-	var err error
-	isCreate := loaded.ID == "" || loaded.Revision == "0"
-	if isCreate {
-		saved, err = s.kam.CreateScript(ctx, script)
-	} else {
-		rev, revErr := strconv.ParseInt(loaded.Revision, 10, 64)
-		if revErr != nil {
-			s.writeScriptReply(w, r, scriptReply{Console: revisionConsole(words)})
-			return
-		}
-		saved, err = s.kam.UpdateScript(ctx, script, rev)
-	}
+	action, err := editor.Parse(editor.Save, form)
 	if err != nil {
-		s.recordScriptSave(r, isCreate, form, script, kam.Script{}, err)
+		s.writeScriptReply(w, r, scriptReply{Console: problemConsole(words, err)})
+		return
+	}
+	isCreate := action.Revision == 0
+	out, err := s.scriptCall(r, action)
+	if err != nil {
+		s.recordScriptSave(r, isCreate, form, action.Script(), kam.Script{}, err)
 		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(words, err, isCreate)})
 		return
 	}
-	warn := s.recordScriptSave(r, isCreate, form, script, saved, nil)
+	saved := *out.Script
+	warn := s.recordScriptSave(r, isCreate, form, action.Script(), saved, nil)
 	state := stateFromScript(words, saved)
-	state.SourceHash = sourceFingerprint(script.Source)
+	state.SourceHash = sourceFingerprint(action.Source)
 	reply := scriptReply{
 		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: fmt.Sprintf(words.Text("Saved revision %s."), strconv.FormatInt(saved.Revision, 10))}}, Saved: true}, warn),
 		State:      state,
@@ -713,23 +651,15 @@ func (s *Server) scriptSaveSubmit(w http.ResponseWriter, r *http.Request) {
 // id or name (D32). The other statuses carry KAM's text verbatim and leave the editor as it is.
 func saveErrorConsole(words i18n.Words, err error, isCreate bool) scriptConsole {
 	var se *kam.StatusError
-	switch {
-	case !isCreate && errors.As(err, &se) && se.Status == http.StatusConflict:
+	if !isCreate && errors.As(err, &se) && se.Status == http.StatusConflict {
 		return scriptConsole{Lines: []consoleLine{{Text: words.Text("Changed elsewhere. Reload to see the latest version."), Class: "fail"}}}
 	}
-	text, _ := kamErrorWords(words, err)
-	return scriptConsole{Lines: []consoleLine{{Text: text, Class: "fail"}}}
+	return problemConsole(words, err)
 }
 
 // unsavedConsole is the console of an action on a script that is not on KAM yet.
-func unsavedConsole(words i18n.Words) scriptConsole {
-	return scriptConsole{Lines: []consoleLine{{Text: words.Text("Save the script first."), Class: "fail"}}}
-}
 
 // revisionConsole is the console of an action whose loaded revision is unusable.
-func revisionConsole(words i18n.Words) scriptConsole {
-	return scriptConsole{Lines: []consoleLine{{Text: words.Text("Reload the page: the loaded revision is not a whole number."), Class: "fail"}}}
-}
 
 // scriptToggleSubmit answers the enabled control (MON-AU-10): on is enable, off is disable, each
 // through KAM's own endpoints with the loaded revision. A save never toggles it.
@@ -743,42 +673,29 @@ func (s *Server) scriptToggleSubmit(w http.ResponseWriter, r *http.Request) {
 		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(words)})
 		return
 	}
-	loaded := stateOf(form)
-	rev, revErr := strconv.ParseInt(loaded.Revision, 10, 64)
-	if loaded.ID == "" || loaded.Revision == "0" {
-		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole(words)})
-		return
-	}
-	if revErr != nil || rev < 1 {
-		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole(words)})
-		return
-	}
-	enable := form.Has("enabled-box")
-	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
-	defer cancel()
-	var saved kam.Script
-	var err error
-	if enable {
-		saved, err = s.kam.EnableScript(ctx, loaded.ID, rev)
-	} else {
-		saved, err = s.kam.DisableScript(ctx, loaded.ID, rev)
-	}
+	action, err := editor.Parse(editor.Toggle, form)
 	if err != nil {
-		s.recordScriptToggle(r, loaded.ID, form.Get("name"), enable, 0, err)
-		reply := scriptReply{Console: confirmConsole(words, "", err)}
-		if state := s.stateFromStore(words, loaded.ID, loaded.Revision, loaded.Timeout, loaded.Enabled); state != nil {
+		s.writeScriptReply(w, r, scriptReply{Console: problemConsole(words, err)})
+		return
+	}
+	out, err := s.scriptCall(r, action)
+	if err != nil {
+		s.recordScriptToggle(r, action.ID, form.Get("name"), action.Enabled, 0, err)
+		reply := scriptReply{Console: problemConsole(words, err)}
+		if state := s.stateFromStore(words, action.ID, strconv.FormatInt(action.Revision, 10), form.Get("timeout"), form.Get("enabled") == "true"); state != nil {
 			reply.State = state
 		}
 		s.writeScriptReply(w, r, reply)
 		return
 	}
-	action := words.Text("Disabled")
-	if enable {
-		action = words.Text("Enabled")
+	saved := *out.Script
+	actionWord := words.Text("Disabled")
+	if action.Enabled {
+		actionWord = words.Text("Enabled")
 	}
-	warn := s.recordScriptToggle(r, saved.ID, saved.Name, enable, saved.Revision, nil)
+	warn := s.recordScriptToggle(r, saved.ID, saved.Name, action.Enabled, saved.Revision, nil)
 	s.writeScriptReply(w, r, scriptReply{
-		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: fmt.Sprintf(words.Text("%s. Revision %s is current."), action, strconv.FormatInt(saved.Revision, 10))}}}, warn),
+		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: fmt.Sprintf(words.Text("%s. Revision %s is current."), actionWord, strconv.FormatInt(saved.Revision, 10))}}}, warn),
 		State:      stateFromScript(words, saved),
 		List:       true,
 		SelectedID: saved.ID,
@@ -798,43 +715,26 @@ func (s *Server) scriptRecoverSubmit(w http.ResponseWriter, r *http.Request) {
 		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(words)})
 		return
 	}
-	loaded := stateOf(form)
-	if loaded.ID == "" || loaded.Revision == "0" {
-		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole(words)})
-		return
-	}
-	rev, revErr := strconv.ParseInt(loaded.Revision, 10, 64)
-	if revErr != nil || rev < 1 {
-		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole(words)})
-		return
-	}
-	// An empty field keeps the current timeout; the wire carries 0 for that (MON-AU-11).
-	newTimeout := int64(0)
-	if raw := strings.TrimSpace(form.Get("recover_timeout")); raw != "" {
-		n, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil || n < 1 {
-			s.writeScriptReply(w, r, scriptReply{Console: scriptConsole{Lines: []consoleLine{{Text: words.Text("The new timeout must be a whole number of milliseconds, one or more."), Class: "fail"}}}})
-			return
-		}
-		newTimeout = n
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
-	defer cancel()
-	saved, err := s.kam.RecoverScript(ctx, loaded.ID, newTimeout, rev)
+	action, err := editor.Parse(editor.Recover, form)
 	if err != nil {
-		s.recordScriptRecover(r, loaded.ID, form.Get("name"), newTimeout, err)
-		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(words, err, false), List: true, SelectedID: loaded.ID})
+		s.writeScriptReply(w, r, scriptReply{Console: problemConsole(words, err)})
 		return
 	}
-	warn := s.recordScriptRecover(r, saved.ID, saved.Name, newTimeout, nil)
-	reply := scriptReply{
+	out, err := s.scriptCall(r, action)
+	if err != nil {
+		s.recordScriptRecover(r, action.ID, form.Get("name"), action.TimeoutMS, err)
+		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(words, err, false), List: true, SelectedID: action.ID})
+		return
+	}
+	saved := *out.Script
+	warn := s.recordScriptRecover(r, saved.ID, saved.Name, action.TimeoutMS, nil)
+	s.writeScriptReply(w, r, scriptReply{
 		Console:    consoleWithWarn(scriptConsole{Lines: []consoleLine{{Text: fmt.Sprintf(words.Text("Recovered. KAM runs this script again. Revision %s is current."), strconv.FormatInt(saved.Revision, 10))}}}, warn),
 		State:      stateFromScript(words, saved),
 		List:       true,
 		SelectedID: saved.ID,
 		Fresh:      &saved,
-	}
-	s.writeScriptReply(w, r, reply)
+	})
 }
 
 // deleteForm reads the DELETE's own body: ParseForm reads the body of POST, PUT and PATCH only,
@@ -866,24 +766,17 @@ func (s *Server) scriptDeleteSubmit(w http.ResponseWriter, r *http.Request) {
 		s.writeScriptReply(w, r, scriptReply{Console: notConnectedConsole(words)})
 		return
 	}
-	loaded := stateOf(form)
-	if loaded.ID == "" || loaded.Revision == "0" {
-		s.writeScriptReply(w, r, scriptReply{Console: unsavedConsole(words)})
+	action, err := editor.Parse(editor.Delete, form)
+	if err != nil {
+		s.writeScriptReply(w, r, scriptReply{Console: problemConsole(words, err)})
 		return
 	}
-	rev, revErr := strconv.ParseInt(loaded.Revision, 10, 64)
-	if revErr != nil || rev < 1 {
-		s.writeScriptReply(w, r, scriptReply{Console: revisionConsole(words)})
+	if _, err := s.scriptCall(r, action); err != nil {
+		s.recordScriptDelete(r, action.ID, form.Get("name"), err)
+		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(words, err, false), List: true, SelectedID: action.ID})
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), kamActionTimeout)
-	defer cancel()
-	if err := s.kam.DeleteScript(ctx, loaded.ID, rev); err != nil {
-		s.recordScriptDelete(r, loaded.ID, form.Get("name"), err)
-		s.writeScriptReply(w, r, scriptReply{Console: saveErrorConsole(words, err, false), List: true, SelectedID: loaded.ID})
-		return
-	}
-	warn := s.recordScriptDelete(r, loaded.ID, form.Get("name"), nil)
+	warn := s.recordScriptDelete(r, action.ID, form.Get("name"), nil)
 	if warn != "" {
 		// No redirect on a trail failure, so the warning is visible (MON-AT-19).
 		s.writeScriptReply(w, r, scriptReply{
