@@ -2,6 +2,7 @@ package kiss
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 	"time"
 
@@ -197,5 +198,65 @@ func TestDedupZeroValueIsUsable(t *testing.T) {
 	var cache dedupCache
 	if cache.Check(1, []byte("x")) || !cache.Check(1, []byte("x")) {
 		t.Fatal("zero-value cache misbehaves")
+	}
+}
+
+// A direct packet can be overheard while it still has hops left, before a
+// repeater delivers the final copy. The overheard copy is not for this node, so
+// it must not make the final one a duplicate.
+func TestOverheardDirectPacketDoesNotBlockFinalCopy(t *testing.T) {
+	payload := []byte{0x11, 0x22, 1, 2, 3, 4, 5, 6}
+	inTransit := func(payloadType byte, hops ...byte) mesh.Packet {
+		return mesh.Packet{Header: mesh.MakeHeader(mesh.RouteDirect, payloadType), PathLen: byte(len(hops)), Path: hops, Payload: payload}
+	}
+
+	for _, tt := range []struct {
+		name        string
+		payloadType byte
+		wantFinal   bool
+	}{
+		{"request", mesh.PayloadReq, true},
+		{"text message", mesh.PayloadTxtMsg, true},
+		{"login", mesh.PayloadAnonReq, true},
+		{"path", mesh.PayloadPath, true},
+		// Rooms already accept these while in transit (RS-RX-7).
+		{"ack", mesh.PayloadAck, false},
+		{"multipart ack", mesh.PayloadMultipart, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			m := &Manager{}
+			var hops []int
+			m.SubscribePackets(func(p RxPacket) { hops = append(hops, p.HashCount()) })
+
+			m.routePacket(encodePacket(t, inTransit(tt.payloadType, 0xA1, 0xB2)))
+			m.routePacket(encodePacket(t, inTransit(tt.payloadType, 0xB2))) // the same packet, one hop further
+			m.routePacket(encodePacket(t, inTransit(tt.payloadType)))       // the final copy
+			m.routePacket(encodePacket(t, inTransit(tt.payloadType)))       // a real duplicate
+			m.routePacket(encodePacket(t, inTransit(tt.payloadType, 0xB2))) // a late overheard copy
+
+			want := []int{2}
+			if tt.wantFinal {
+				want = append(want, 0)
+			}
+			if !slices.Equal(hops, want) {
+				t.Fatalf("delivered packets with hops %v, want %v", hops, want)
+			}
+		})
+	}
+}
+
+// The echo of our own direct packet is dropped at every hop.
+func TestOwnDirectPacketEchoInTransitIsDropped(t *testing.T) {
+	m := &Manager{}
+	delivered := 0
+	m.SubscribePackets(func(RxPacket) { delivered++ })
+
+	p := mesh.Packet{Header: mesh.MakeHeader(mesh.RouteDirect, mesh.PayloadTxtMsg), PathLen: 2, Path: []byte{0xA1, 0xB2}, Payload: []byte{1, 2, 3, 4}}
+	m.MarkSeen(encodePacket(t, p))
+
+	p.PathLen, p.Path = 1, []byte{0xB2}
+	m.routePacket(encodePacket(t, p))
+	if delivered != 0 {
+		t.Fatalf("delivered %d echoes of our own packet", delivered)
 	}
 }
