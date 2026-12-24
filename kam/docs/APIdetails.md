@@ -282,7 +282,7 @@ useless (epoch changed, or events were dropped from the ring); start over with
 | `hops`, `len` | Hop count and frame size in bytes (packets only). |
 | `snr_db`, `rssi_dbm` | Signal readings; `null` until the modem reports them (`rx` only). |
 | `airtime_ms` | Estimated airtime; `null` when unknown or when a send failed. |
-| `duplicate` | `rx` only: the packet was seen before. Recorded for every parsed packet, even unhandled types. |
+| `duplicate` | `rx` only: KAM drops the packet because it was handled before. A direct packet overheard on its way to a room does not count as the final copy. Recorded for every parsed packet, even unhandled types. |
 | `dest_hash`, `room` | Addressed hash prefix and probable room id, for packets addressed to a room. |
 | `channel`, `name` | Channel name, sender name (group text) or advert nickname, when known. |
 | `advert_role` | Advert role, when the packet carried one. |

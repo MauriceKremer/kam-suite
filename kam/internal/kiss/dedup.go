@@ -13,6 +13,9 @@ const (
 	defaultDedupEntries = 512
 )
 
+// inTransitKey sets a bit no payload type uses (they are four bits wide).
+const inTransitKey = 0x80
+
 type dedupKey [8]byte
 
 type dedupEntry struct {
@@ -51,6 +54,18 @@ func (c *dedupCache) Check(payloadType byte, payload []byte) bool {
 	return c.checkLocked(newDedupKey(payloadType, payload))
 }
 
+// CheckInTransit is Check for a direct packet that still has hops left. It is
+// recorded apart from delivered packets: overhearing it on its way must not
+// make the copy that finally reaches this node a duplicate.
+func (c *dedupCache) CheckInTransit(payloadType byte, payload []byte) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.seenLocked(newDedupKey(payloadType, payload)) {
+		return true
+	}
+	return c.checkLocked(newDedupKey(payloadType|inTransitKey, payload))
+}
+
 // Mark records a packet without reporting, for packets this node transmitted
 // so an echo from a repeater is not processed as new traffic.
 func (c *dedupCache) Mark(payloadType byte, payload []byte) {
@@ -59,25 +74,37 @@ func (c *dedupCache) Mark(payloadType byte, payload []byte) {
 	c.checkLocked(newDedupKey(payloadType, payload))
 }
 
+func (c *dedupCache) clock() time.Time {
+	if c.now != nil {
+		return c.now()
+	}
+	return time.Now()
+}
+
+func (c *dedupCache) windowOrDefault() time.Duration {
+	if c.window <= 0 {
+		return defaultDedupWindow
+	}
+	return c.window
+}
+
+func (c *dedupCache) seenLocked(key dedupKey) bool {
+	at, ok := c.seen[key]
+	return ok && c.clock().Sub(at) < c.windowOrDefault()
+}
+
 func (c *dedupCache) checkLocked(key dedupKey) bool {
+	if c.seenLocked(key) {
+		return true
+	}
 	if c.seen == nil {
 		c.seen = make(map[dedupKey]time.Time)
 	}
-	window, limit := c.window, c.max
-	if window <= 0 {
-		window = defaultDedupWindow
-	}
+	window, limit := c.windowOrDefault(), c.max
 	if limit <= 0 {
 		limit = defaultDedupEntries
 	}
-	now := time.Now()
-	if c.now != nil {
-		now = c.now()
-	}
-
-	if at, ok := c.seen[key]; ok && now.Sub(at) < window {
-		return true
-	}
+	now := c.clock()
 	c.seen[key] = now
 	c.order = append(c.order, dedupEntry{key: key, seen: now})
 

@@ -189,7 +189,7 @@ stateDiagram-v2
 |---|---|---|---|
 | RS-RX-1 | Route `REQ`, `TXT_MSG`, `ACK`, `ANON_REQ`, `PATH`, `MULTIPART` through a general packet tap that carries route type, transport codes, `path_len`/hash size, path bytes, payload and RxMeta. Advert and group-text handling is unchanged. |
 | RS-RX-2 | Process peer payloads only when `dest_hash` equals our first key byte and the "for us" rule holds (direct with remaining path is ignored, except ACK). |
-| RS-RX-3 | Dedup on `(payload_type, payload)` over a time-bounded window sized for retry timescales. Retries with different attempt/random bytes must pass. |
+| RS-RX-3 | Dedup on `(payload_type, payload)` over a time-bounded window sized for retry timescales. Retries with different attempt/random bytes must pass. A direct packet overheard with hops left must not suppress the final copy. |
 | RS-RX-4 | On `src_hash` collision, try every candidate. `ANON_REQ` derives its secret from the supplied pubkey. |
 | RS-RX-5 | Short, malformed or undecryptable packets are dropped silently with bounded work and without panics (fuzz-tested). |
 | RS-RX-6 | Never forward or retransmit any received packet. |

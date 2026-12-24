@@ -95,6 +95,20 @@ func (m *Manager) routeLoop(ctx context.Context) {
 	} // Closes for
 } // Closes routeLoop function
 
+// isDuplicate reports whether a packet was handled before, and records it. A
+// request, message, login or path on a direct route with hops left belongs to a
+// repeater, so it is tracked apart from the copy that repeater delivers here.
+// ACKs are not: rooms accept those early (RS-RX-7).
+func (m *Manager) isDuplicate(pkt mesh.Packet) bool {
+	if pkt.IsDirect() && pkt.HashCount() > 0 {
+		switch pkt.PayloadType() {
+		case PAYLOAD_TYPE_REQ, PAYLOAD_TYPE_TXT_MSG, PAYLOAD_TYPE_ANON_REQ, PAYLOAD_TYPE_PATH:
+			return m.dedup.CheckInTransit(pkt.PayloadType(), pkt.Payload)
+		}
+	}
+	return m.dedup.Check(pkt.PayloadType(), pkt.Payload)
+}
+
 // routePacket decodes one inbound radio packet, drops duplicates, and
 // dispatches it by payload type. Adverts and group texts keep their dedicated
 // paths; peer packets go to the packet tap.
@@ -127,7 +141,7 @@ func (m *Manager) routePacket(raw []byte) {
 	}
 
 	appPayload := pkt.Payload
-	duplicate := m.dedup.Check(pkt.PayloadType(), appPayload)
+	duplicate := m.isDuplicate(pkt)
 	m.observeRX(pkt, len(raw), duplicate)
 	if duplicate {
 		slog.Debug("[Router] Dropping duplicate packet")

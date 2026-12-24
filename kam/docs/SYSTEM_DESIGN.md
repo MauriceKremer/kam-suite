@@ -286,7 +286,9 @@ or a payload over 184 bytes is dropped; so is an unsupported packet version),
 slices transport/path bytes, drops duplicates, then dispatches. The dedup key is
 the first 8 bytes of SHA-256(payload type | payload), held for 2 minutes in a
 cache of at most 512 entries, so the same flood arriving over several routes
-counts once while a retry with different attempt bits passes. Room packets KAM
+counts once while a retry with different attempt bits passes. A request,
+message, login or path overheard on a direct route with hops left is tracked
+separately, so it does not block the final copy a repeater delivers. Room packets KAM
 transmits are marked seen, so a repeater's echo is not processed (group-text
 echo handling is unchanged).
 
