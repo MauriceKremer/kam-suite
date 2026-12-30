@@ -10,10 +10,10 @@ import (
 type LoopDetect int
 
 const (
-	LoopDetectOff         LoopDetect = 0 // Never reject, just forward everything
-	LoopDetectMinimal     LoopDetect = 1 // Reject if any path entry equals own hash
-	LoopDetectModerate    LoopDetect = 2 // More aggressive: reject based on hop cap and loop depth
-	LoopDetectStrict      LoopDetect = 3 // Very strict: reject even single-loop patterns
+	LoopDetectOff      LoopDetect = 0 // Never reject, just forward everything
+	LoopDetectMinimal  LoopDetect = 1 // Reject if any path entry equals own hash
+	LoopDetectModerate LoopDetect = 2 // More aggressive: reject based on hop cap and loop depth
+	LoopDetectStrict   LoopDetect = 3 // Very strict: reject even single-loop patterns
 )
 
 // ParseLoopDetect returns the LoopDetect mode for s, case-insensitive. Error on anything else.
@@ -155,10 +155,10 @@ func AppendOwnHash(p Packet, ownHash byte) (Packet, error) {
 
 	newPathLen := encodedLen
 	return Packet{
-		Header:     p.Header,
+		Header:         p.Header,
 		TransportCodes: p.TransportCodes,
-		PathLen:    newPathLen,
-		Path:       newPath,
-		Payload:    p.Payload,
+		PathLen:        newPathLen,
+		Path:           newPath,
+		Payload:        p.Payload,
 	}, nil
 }

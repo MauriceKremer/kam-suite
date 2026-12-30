@@ -27,10 +27,10 @@ func TestRepeaterForwardsFloodPacket(t *testing.T) {
 		t.Fatal(err)
 	}
 	pkt := mesh.Packet{
-		Header:   0x01, // flood
-		Path:     []byte{},
-		PathLen:  pathLen,
-		Payload:  []byte("test"),
+		Header:  0x01, // flood
+		Path:    []byte{},
+		PathLen: pathLen,
+		Payload: []byte("test"),
 	}
 
 	// shouldRepeat should return true.
@@ -58,10 +58,10 @@ func TestRepeaterSkipsDirectPacket(t *testing.T) {
 		t.Fatal(err)
 	}
 	pkt := mesh.Packet{
-		Header:   0x02, // direct
-		Path:     []byte{},
-		PathLen:  pathLen,
-		Payload:  []byte("test"),
+		Header:  0x02, // direct
+		Path:    []byte{},
+		PathLen: pathLen,
+		Payload: []byte("test"),
 	}
 
 	// shouldRepeat calls CanForwardFlood, which returns true for non-flood packets.
@@ -91,10 +91,10 @@ func TestRepeaterSkipsPacketWithLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	pkt := mesh.Packet{
-		Header:   0x01, // flood
-		Path:     []byte{0xAA},
-		PathLen:  pathLen,
-		Payload:  []byte("test"),
+		Header:  0x01, // flood
+		Path:    []byte{0xAA},
+		PathLen: pathLen,
+		Payload: []byte("test"),
 	}
 
 	// shouldRepeat should return false due to loop detection.
@@ -122,10 +122,10 @@ func TestRepeaterSkipsPacketExceedingHopLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	pkt := mesh.Packet{
-		Header:   0x01, // flood
-		Path:     []byte{0x01, 0x02, 0x03},
-		PathLen:  pathLen,
-		Payload:  []byte("test"),
+		Header:  0x01, // flood
+		Path:    []byte{0x01, 0x02, 0x03},
+		PathLen: pathLen,
+		Payload: []byte("test"),
 	}
 
 	// shouldRepeat should return false due to hop limit.
@@ -136,10 +136,10 @@ func TestRepeaterSkipsPacketExceedingHopLimit(t *testing.T) {
 
 func TestRepeaterRespectsLoopDetectModes(t *testing.T) {
 	tests := []struct {
-		name       string
-		mode       string
-		path       []byte
-		shouldFwd  bool
+		name      string
+		mode      string
+		path      []byte
+		shouldFwd bool
 	}{
 		{"off mode forwards single loop", "off", []byte{0xAA}, true},
 		{"minimal mode allows single loop", "minimal", []byte{0xAA}, true},
@@ -166,10 +166,10 @@ func TestRepeaterRespectsLoopDetectModes(t *testing.T) {
 				t.Fatal(err)
 			}
 			pkt := mesh.Packet{
-				Header:   0x01, // flood
-				Path:     tt.path,
-				PathLen:  pathLen,
-				Payload:  []byte("test"),
+				Header:  0x01, // flood
+				Path:    tt.path,
+				PathLen: pathLen,
+				Payload: []byte("test"),
 			}
 
 			got := m.shouldRepeat(pkt)
@@ -199,10 +199,10 @@ func TestRepeaterRepeatPacketWithNilScheduler(t *testing.T) {
 		t.Fatal(err)
 	}
 	pkt := mesh.Packet{
-		Header:   0x01, // flood
-		Path:     []byte{},
-		PathLen:  pathLen,
-		Payload:  []byte("test"),
+		Header:  0x01, // flood
+		Path:    []byte{},
+		PathLen: pathLen,
+		Payload: []byte("test"),
 	}
 
 	// repeatPacket should not panic with nil scheduler.

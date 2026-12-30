@@ -138,8 +138,8 @@ type Manager struct {
 	dedup dedupCache
 
 	// repeater holds the repeater configuration and identity hash for forwarding.
-	repeater       models.RepeaterConfig
-	repeaterHash   byte
+	repeater        models.RepeaterConfig
+	repeaterHash    byte
 	repeaterEnabled bool
 
 	// scheduler is the transmit scheduler for all outbound packets. Set after
