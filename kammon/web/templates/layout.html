@@ -35,13 +35,16 @@
       {{if .CommunityURL}}<a class="icon-link" href="{{.CommunityURL}}" target="_blank" rel="noopener" aria-label="{{tr "Community chat"}}" title="{{tr "Community chat"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#message-circle"></use></svg></a>{{end}}
       {{if .SupportURL}}<a class="icon-link" href="{{.SupportURL}}" target="_blank" rel="noopener" aria-label="{{tr "Support this project"}}" title="{{tr "Support this project"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#coffee"></use></svg></a>{{end}}
       {{if .IssueURL}}<a class="icon-link" href="{{.IssueURL}}" target="_blank" rel="noopener" aria-label="{{tr "Report an issue"}}" title="{{tr "Report an issue"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#bug"></use></svg></a>{{end}}
-      <form method="post" action="/language" class="lang-form">
-        <select name="lang" data-lang-select aria-label="{{tr "Language"}}">
-          {{range .Langs}}<option value="{{.}}"{{if eq . $.Lang}} selected{{end}}>{{.}}</option>{{end}}
-        </select>
-      </form>
-      <button type="button" id="theme-toggle">{{tr "Light mode"}}</button>
-      <form hx-post="/logout" hx-swap="none"><button type="submit">{{tr "Sign out"}}</button></form>
+      <details class="lang-menu">
+        <summary class="icon-button" aria-label="{{tr "Language"}}" title="{{tr "Language"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#globe"></use></svg></summary>
+        <form method="post" action="/language" class="lang-form">
+          <select name="lang" data-lang-select aria-label="{{tr "Language"}}">
+            {{range .Langs}}<option value="{{.}}"{{if eq . $.Lang}} selected{{end}}>{{.}}</option>{{end}}
+          </select>
+        </form>
+      </details>
+      <button type="button" id="theme-toggle" class="icon-button" aria-pressed="{{eq .Theme "light"}}" aria-label="{{if eq .Theme "light"}}{{tr "Light mode"}}{{else}}{{tr "Dark mode"}}{{end}}" title="{{if eq .Theme "light"}}{{tr "Light mode"}}{{else}}{{tr "Dark mode"}}{{end}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{if eq .Theme "light"}}sun{{else}}moon{{end}}"></use></svg></button>
+      <form hx-post="/logout" hx-swap="none"><button type="submit" class="icon-button" aria-label="{{tr "Sign out"}}" title="{{tr "Sign out"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#log-out"></use></svg></button></form>
     </span>
   </div>
   {{template "stalebar" .Stale}}

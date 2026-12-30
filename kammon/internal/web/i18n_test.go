@@ -361,8 +361,8 @@ func TestSweptPagesRenderEveryUIWordThroughTr(t *testing.T) {
 		{
 			shape: "table", page: "traffic",
 			content: h.s.trafficView(i18n.For("nl"), config.RoleAdmin, url.Values{}),
-			want:    []string{"«Time»", "«Dir»", "«Export CSV»", "«Hide repeats»", "«Show or hide packet details»"},
-			bare:    []string{">Time<", ">Dir<", ">Export CSV<"},
+			want:    []string{"«Time»", "«Hops»", "«Export CSV»", "«Hide repeats»", "«Show or hide packet details»"},
+			bare:    []string{">Time<", ">Hops<", ">Export CSV<"},
 		},
 		{
 			shape: "form", page: "web-users",

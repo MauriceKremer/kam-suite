@@ -148,7 +148,6 @@ var nlCatalog = map[string]string{
 	"Demo mode: user changes apply in memory and are discarded on restart.": "Demomodus: gebruikerswijzigingen gelden in het geheugen en verdwijnen bij een herstart.",
 	"Demo mode: admin / admin or viewer / viewer.":                          "Demomodus: admin / admin of viewer / viewer.",
 	"Destination hash":                      "Bestemmingshash",
-	"Dir":                                   "Richting",
 	"direct":                                "direct",
 	"Direction":                             "Richting",
 	"Direction and distance":                "Richting en afstand",
