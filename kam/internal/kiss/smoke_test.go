@@ -20,6 +20,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"kam.bytecoder.nl/internal/models"
 )
 
 func envUint32(t *testing.T, name string, fallback uint32) uint32 {
@@ -50,7 +52,7 @@ func TestHardwareSmoke(t *testing.T) {
 	freq := envUint32(t, "KAM_TEST_FREQ", 869618000)
 	want := RadioConfig{Frequency: freq, Bandwidth: 62500, SpreadingFactor: 7, CodingRate: 5}
 
-	m, err := NewManager(port, baud)
+	m, err := NewManager(port, baud, models.DefaultRepeaterConfig())
 	if err != nil {
 		t.Fatalf("open %s: %v", port, err)
 	}
@@ -317,7 +319,7 @@ func TestHardwareSmoke(t *testing.T) {
 			if client.manager == m { // still the original link
 				slog.Warn("smoke test: serial link dropped during reboot; reopening", "err", m.Err())
 				m.Stop()
-				nm, err := NewManager(port, baud)
+				nm, err := NewManager(port, baud, models.DefaultRepeaterConfig())
 				if err != nil {
 					t.Fatalf("reopen %s after reboot: %v", port, err)
 				}

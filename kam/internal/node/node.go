@@ -136,7 +136,15 @@ func New(cfg *models.KamConfig, dbPath, configPath string) (*Node, error) {
 		return nil, fmt.Errorf("open persistence: %w", err)
 	}
 
-	manager, err := kiss.NewManager(cfg.Radio.Port, cfg.Radio.Baud)
+	// Pass repeater config to the manager.
+	var repeaterCfg models.RepeaterConfig
+	if cfg.Repeater != nil {
+		repeaterCfg = *cfg.Repeater
+	} else {
+		repeaterCfg = models.DefaultRepeaterConfig()
+	}
+
+	manager, err := kiss.NewManager(cfg.Radio.Port, cfg.Radio.Baud, repeaterCfg)
 	if err != nil {
 		// persistence is the only resource opened so far; manager.Stop would
 		// also close it, but the manager itself failed to construct, so close
@@ -178,6 +186,7 @@ func New(cfg *models.KamConfig, dbPath, configPath string) (*Node, error) {
 		},
 	})
 	scheduler.Start()
+	manager.SetScheduler(scheduler)
 	sender := send.NewSender(scheduler, manager.NodeName)
 
 	// A room that cannot start never stops radio ingestion.
