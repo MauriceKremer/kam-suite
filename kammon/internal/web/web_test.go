@@ -812,6 +812,37 @@ func TestThemeCookieSetsTheDocumentTheme(t *testing.T) {
 	}
 }
 
+// The topbar is icons only: a globe for the language, the mode in effect for the theme, and a
+// door for signing out. The wording stays as the accessible name, so the controls still speak.
+func TestTopbarIconControls(t *testing.T) {
+	h := newHarness(t)
+	c := h.login(t, "viewer", "viewer")
+	_, body, _ := get(t, c, h.ts.URL+"/")
+	for _, want := range []string{
+		`<details class="lang-menu">`,
+		`aria-label="Language" title="Language"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#globe">`,
+		`id="theme-toggle" class="icon-button" aria-pressed="false" aria-label="Dark mode"`,
+		`aria-label="Sign out" title="Sign out"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#log-out">`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the topbar is missing %q", want)
+		}
+	}
+	for _, text := range []string{">Sign out<", ">Light mode<", ">Dark mode<"} {
+		if strings.Contains(body, text) {
+			t.Errorf("the topbar still shows the label %q", text)
+		}
+	}
+
+	// The theme control shows the mode in effect, so a light visitor sees the sun.
+	u, _ := url.Parse(h.ts.URL)
+	c.Jar.SetCookies(u, []*http.Cookie{{Name: themeCookie, Value: "light"}})
+	_, body, _ = get(t, c, h.ts.URL+"/")
+	if !strings.Contains(body, `aria-pressed="true" aria-label="Light mode" title="Light mode"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sun">`) {
+		t.Error("a light theme must show the sun, labelled Light mode")
+	}
+}
+
 func TestEveryRouteStatesItsAccessLevel(t *testing.T) {
 	s, err := New(Deps{Config: config.Demo(), Store: store.New()})
 	if err != nil {
@@ -1194,6 +1225,7 @@ func TestTrafficRowDetails(t *testing.T) {
 		`class="row-toggle" aria-expanded="false" aria-controls="detail-6"`,
 		`<tr class="traffic-detail" id="detail-6" hidden>`,
 		`<dt>Source / destination</dt><dd>Unknown channel</dd>`,
+		`<dt>Direction</dt><dd>RX</dd>`,
 		`<dt>Packet length</dt><dd>87 bytes</dd>`,
 		`<dt>Route</dt><dd>flood · 2 hops</dd>`,
 		`<dt>Est. airtime</dt><dd>312 ms</dd>`,
@@ -1212,11 +1244,26 @@ func TestTrafficRowDetails(t *testing.T) {
 	if strings.Contains(body, "<dt>Sender</dt>") {
 		t.Error("the row details add a sender line the row label does not show")
 	}
+	// The table carries the hop count only; direction, route type and airtime stay in the details.
+	rowStart, rowEnd := strings.Index(body, `data-key="6:`), strings.Index(body, `<tr class="traffic-detail" id="detail-6"`)
+	if rowStart < 0 || rowEnd < rowStart {
+		t.Fatal("the row for event 6 is missing")
+	}
+	row := body[rowStart:rowEnd]
+	if !strings.Contains(row, "2 hops") {
+		t.Errorf("the table row does not show the hop count: %q", row)
+	}
+	for _, banned := range []string{"312 ms", "flood", "RX"} {
+		if strings.Contains(row, banned) {
+			t.Errorf("the table row shows %q, which belongs in the details", banned)
+		}
+	}
 
 	admin := h.login(t, "admin", "admin")
 	_, body, _ = get(t, admin, h.ts.URL+"/traffic")
 	for _, want := range []string{
 		"SecretSender → #emmen", // admins see the sender in the label, as before
+		`<dt>Direction</dt><dd>TX</dd>`,
 		`<dt>Send result</dt><dd>Sent</dd>`,
 		`<dt>Send result</dt><dd>Failed</dd>`,
 		`<dt>Send origin</dt><dd>Automation</dd>`,

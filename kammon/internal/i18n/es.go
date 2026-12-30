@@ -148,7 +148,6 @@ var esCatalog = map[string]string{
 	"Demo mode: user changes apply in memory and are discarded on restart.": "Modo demo: los cambios de usuarios se aplican en memoria y se descartan al reiniciar.",
 	"Demo mode: admin / admin or viewer / viewer.":                          "Modo de demostración: admin / admin o viewer / viewer.",
 	"Destination hash":                      "Hash de destino",
-	"Dir":                                   "Dir",
 	"direct":                                "directo",
 	"Direction":                             "Dirección",
 	"Direction and distance":                "Dirección y distancia",

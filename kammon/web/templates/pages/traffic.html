@@ -27,10 +27,10 @@
   <p class="small muted">{{.Summary}}{{range .Types}} · {{.Name}} {{.Count}} ({{.Percent}}){{end}}</p>
   <div class="table-scroll">
     <table>
-      <thead><tr><th>{{tr "Time"}}</th><th>{{tr "Dir"}}</th><th>{{tr "Type"}}</th><th>{{tr "Source / destination"}}</th><th>{{tr "Route"}}</th><th>{{tr "Est. airtime"}}</th></tr></thead>
-      <tbody>{{range .Rows}}<tr class="traffic-row" data-key="{{.Seq}}:{{.Time}}"><td class="mono muted"><button type="button" class="row-toggle" aria-expanded="false" aria-controls="detail-{{.Seq}}" title="{{tr "Show or hide packet details"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#chevron-right"></use></svg></button>{{.Time}}</td><td>{{.Dir}}{{if .Repeat}} <span class="tag repeat">{{tr "repeat"}}</span>{{end}}</td><td><span class="tag {{.TypeClass}}">{{.Type}}</span></td><td>{{.Label}}</td><td class="mono">{{.Route}}</td><td class="mono">{{.Airtime}}</td></tr>
-      <tr class="traffic-detail" id="detail-{{.Seq}}" hidden><td colspan="6"><dl class="row-detail">{{range .Details}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{end}}</dl></td></tr>
-      {{else}}<tr><td colspan="6" class="muted">{{tr "No packets match this filter."}}</td></tr>{{end}}</tbody>
+      <thead><tr><th>{{tr "Time"}}</th><th>{{tr "Type"}}</th><th>{{tr "Source / destination"}}</th><th>{{tr "Hops"}}</th></tr></thead>
+      <tbody>{{range .Rows}}<tr class="traffic-row" data-key="{{.Seq}}:{{.Time}}"><td class="mono muted"><button type="button" class="row-toggle" aria-expanded="false" aria-controls="detail-{{.Seq}}" title="{{tr "Show or hide packet details"}}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#chevron-right"></use></svg></button>{{.Time}}</td><td><span class="tag {{.TypeClass}}">{{.Type}}</span>{{if .Repeat}} <span class="tag repeat">{{tr "repeat"}}</span>{{end}}</td><td>{{.Label}}</td><td class="mono">{{.Hops}}</td></tr>
+      <tr class="traffic-detail" id="detail-{{.Seq}}" hidden><td colspan="4"><dl class="row-detail">{{range .Details}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{end}}</dl></td></tr>
+      {{else}}<tr><td colspan="4" class="muted">{{tr "No packets match this filter."}}</td></tr>{{end}}</tbody>
     </table>
   </div>
   {{if .HistoryNote}}<p class="small muted">{{.HistoryNote}}</p>{{end}}

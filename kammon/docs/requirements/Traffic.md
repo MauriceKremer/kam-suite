@@ -29,7 +29,7 @@ Plain words: **route** says how a packet travels. A *flood* is repeated by every
 |---|---|
 | **Filter bar** | Search box (source or destination), packet type select, direction select (all, RX, TX), "Hide repeats" toggle, Export CSV. |
 | **Type summary** | One line per packet type in the current filter: count and percentage. |
-| **Table** | Time, direction, type tag, source / destination, route and hops, estimated airtime. Repeats are marked "repeat". A click on a row opens a detail line under it with the full record of the packet; clicking it again closes the line (MON-TR-14). |
+| **Table** | Time, type tag, source / destination, hop count. Repeats are marked "repeat". A click on a row opens a detail line under it with the full record of the packet; clicking it again closes the line (MON-TR-14). |
 | **Footnote** | "Observed packets only. Unattributed or undecryptable payloads keep their visible packet type." |
 
 ### 3.1 Source and destination text
@@ -55,12 +55,12 @@ Plain words: **route** says how a packet travels. A *flood* is repeated by every
 | MON-TR-6 | Filter state is in the URL query string so a view can be shared and survives a reload. | SHOULD |
 | MON-TR-7 | The type summary reflects the filter and the store contents, not just the 100 visible rows. | SHOULD |
 | MON-TR-8 | SNR and RSSI arrive with the events but are not displayed (decisions D19: behind a local repeater they describe the hop to KAM, not the sender). The measurement stays in the event feed for KAM's own status work. | MUST |
-| MON-TR-9 | Airtime is labelled estimated. | MUST |
-| MON-TR-10 | Export CSV writes the filtered rows that the store holds (not only the visible ones). Columns match the table. The file is named `kammon-traffic-<time>.csv`. | MUST |
+| MON-TR-9 | Airtime is labelled estimated, and so is the route: both live in the row details, not the table. | MUST |
+| MON-TR-10 | Export CSV writes the filtered rows that the store holds (not only the visible ones). Columns: time, direction, type, source / destination, route and hops, estimated airtime, repeat. The file is named `kammon-traffic-<time>.csv`. | MUST |
 | MON-TR-11 | In CSV, a value that starts with `=`, `+`, `-` or `@` gets a leading apostrophe, because names come from the radio. | MUST |
 | MON-TR-12 | The page shows "History starts at HH:MM" when the store holds fewer events than the user asked for. | MUST |
 | MON-TR-13 | The table sits in a scroll region; the page never scrolls sideways. | MUST |
-| MON-TR-14 | A click on a row opens a detail line under it; a click on a row with open details closes it. Each row has a keyboard-reachable toggle. The line shows the full record: source / destination, event number, the time with its date, type, packet length, route and hops, estimated airtime, repeat, channel, for KAM's own sends the origin and result (sent, failed or abandoned), and the advert role, destination hash or room when the event carries them. Rows open independently and an open line survives the live refresh. The details never show SNR or RSSI (D19) and never show a sender's name beyond the row label (§6). | MUST |
+| MON-TR-14 | A click on a row opens a detail line under it; a click on a row with open details closes it. Each row has a keyboard-reachable toggle. The line shows the full record: source / destination, event number, the time with its date, direction, type, packet length, route type, hops, estimated airtime, repeat, channel, for KAM's own sends the origin and result (sent, failed or abandoned), and the advert role, destination hash or room when the event carries them. Rows open independently and an open line survives the live refresh. The details never show SNR or RSSI (D19) and never show a sender's name beyond the row label (§6). | MUST |
 
 ## 5. What KAMmon needs from KAM
 
@@ -89,7 +89,7 @@ A group text on a channel that is not viewable reads "Unknown channel" for a vie
 - Viewer view model: hidden sender, unmatched search.
 - CSV: escaping, formula guard, viewer columns.
 - Store with fewer events than requested; paging control.
-- Row details: the full record for `rx` and `tx`, hidden senders stay hidden, SNR and RSSI stay out (MON-TR-14).
+- Row details: the full record for `rx` and `tx`, hidden senders stay hidden, SNR and RSSI stay out, and the table row keeps to hops while direction, route type and airtime stay in the details (MON-TR-14).
 
 ## 8. Open points
 

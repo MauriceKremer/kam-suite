@@ -148,7 +148,6 @@ var deCatalog = map[string]string{
 	"Demo mode: user changes apply in memory and are discarded on restart.": "Demo-Modus: Benutzeränderungen gelten nur im Speicher und gehen beim Neustart verloren.",
 	"Demo mode: admin / admin or viewer / viewer.":                          "Demo-Modus: admin / admin oder viewer / viewer.",
 	"Destination hash":                      "Ziel-Hash",
-	"Dir":                                   "Richtung",
 	"direct":                                "direkt",
 	"Direction":                             "Richtung",
 	"Direction and distance":                "Richtung und Entfernung",

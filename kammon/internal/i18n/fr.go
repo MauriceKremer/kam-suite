@@ -148,7 +148,6 @@ var frCatalog = map[string]string{
 	"Demo mode: user changes apply in memory and are discarded on restart.": "Mode démo : les modifications d'utilisateurs s'appliquent en mémoire et sont perdues au redémarrage.",
 	"Demo mode: admin / admin or viewer / viewer.":                          "Mode démo : admin / admin ou viewer / viewer.",
 	"Destination hash":                      "Empreinte de destination",
-	"Dir":                                   "Sens",
 	"direct":                                "direct",
 	"Direction":                             "Sens",
 	"Direction and distance":                "Sens et distance",

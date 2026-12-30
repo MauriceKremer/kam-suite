@@ -29,10 +29,10 @@ type typeCount struct{ Name, Count, Percent string }
 type detailField struct{ Label, Value string }
 
 type trafficRow struct {
-	Time, Dir, Type, TypeClass, Label, Route, Airtime string
-	Repeat                                            bool
-	Seq                                               uint64
-	Details                                           []detailField
+	Time, Dir, Type, TypeClass, Label, Hops string
+	Repeat                                  bool
+	Seq                                     uint64
+	Details                                 []detailField
 }
 
 type trafficData struct {
@@ -122,12 +122,11 @@ func (s *Server) trafficRowFor(words i18n.Words, role config.Role, allow []strin
 	roomName := s.roomNames()
 	label := view.PacketLabel(words, role, allow, ev, roomName)
 	row := trafficRow{
-		Time:    ev.At.Local().Format("15:04:05"),
-		Dir:     "RX",
-		Type:    orDash(ev.PayloadType),
-		Label:   label,
-		Route:   routeText(words, ev),
-		Airtime: "—",
+		Time:  ev.At.Local().Format("15:04:05"),
+		Dir:   "RX",
+		Type:  orDash(ev.PayloadType),
+		Label: label,
+		Hops:  hopCount(words, ev),
 	}
 	if ev.Kind == kam.KindTX {
 		row.Dir = "TX"
@@ -135,13 +134,19 @@ func (s *Server) trafficRowFor(words i18n.Words, role config.Role, allow []strin
 	row.TypeClass = typeClass(ev.PayloadType)
 	// SNR and RSSI stay in the event data but are not displayed: behind a local repeater they say
 	// how well KAM heard the repeater, not anything about the sender (docs/DECISIONS.md D19).
-	if ev.AirtimeMS != nil {
-		row.Airtime = fmt.Sprintf("%s ms", thousands(*ev.AirtimeMS))
-	}
 	row.Repeat = ev.Duplicate
 	row.Seq = ev.Seq
 	row.Details = eventDetails(words, label, ev, roomName)
 	return row
+}
+
+// hopCount is the table's hops column: the count alone, because the route type lives in the
+// details. A dash when the event carries none, since zero is never used to mean unknown (MON-TR-8).
+func hopCount(words i18n.Words, ev kam.Event) string {
+	if ev.Hops == 0 {
+		return "—"
+	}
+	return words.Count(ev.Hops, "1 hop", "%d hops")
 }
 
 // routeText renders the route and hops (Traffic.md §1): "flood · 2 hops", or a dash when the event
@@ -166,14 +171,17 @@ func routeText(words i18n.Words, ev kam.Event) string {
 // never adds a sender's name beyond the row label, so the viewer rules keep holding (MON-AX-14).
 func eventDetails(words i18n.Words, label string, ev kam.Event, roomName func(id string) string) []detailField {
 	when := words.Text("Received")
+	dir := "RX"
 	if ev.Kind == kam.KindTX {
 		when = words.Text("Sent")
+		dir = "TX"
 	}
 	d := []detailField{
 		{words.Text("Source / destination"), label},
 		{words.Text("Event number"), fmt.Sprintf("%d", ev.Seq)},
 		// The non-breaking space keeps date and time together in the three-column detail.
 		{when, strings.ReplaceAll(ev.At.Local().Format("2006-01-02 15:04:05"), " ", "\u00a0")},
+		{words.Text("Direction"), dir},
 		{words.Text("Type"), orDash(ev.PayloadType)},
 		{words.Text("Packet length"), bytesDetail(words, ev.Len)},
 		{words.Text("Route"), routeText(words, ev)},
@@ -454,10 +462,10 @@ func (s *Server) csvPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	cw := csv.NewWriter(w)
+	words := i18n.For("en") // the export stays English whatever the visitor's language (MON-L10n-6)
 	_ = cw.Write([]string{"Time", "Direction", "Type", "Source / destination", "Route", "Est. airtime (ms)", "Repeat"})
 	for _, ev := range matches {
-		// The export stays English whatever the visitor's language (MON-L10n-6).
-		row := s.trafficRowFor(i18n.For("en"), role, allow, ev)
+		row := s.trafficRowFor(words, role, allow, ev)
 		at, _ := ev.At.MarshalText()
 		airtime := ""
 		if ev.AirtimeMS != nil {
@@ -467,7 +475,7 @@ func (s *Server) csvPage(w http.ResponseWriter, r *http.Request) {
 		if row.Repeat {
 			repeat = "repeat"
 		}
-		_ = cw.Write([]string{string(at), row.Dir, csvGuard(row.Type), csvGuard(row.Label), csvGuard(row.Route), csvGuard(airtime), csvGuard(repeat)})
+		_ = cw.Write([]string{string(at), row.Dir, csvGuard(row.Type), csvGuard(row.Label), csvGuard(routeText(words, ev)), csvGuard(airtime), csvGuard(repeat)})
 	}
 	cw.Flush()
 }
