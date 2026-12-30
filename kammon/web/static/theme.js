@@ -13,15 +13,18 @@
     return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   }
   function label(theme) {
-    // Icon from the vendored sprite (web/static/icons.md); the text stays the accessible name.
+    // The icon shows the mode in effect; the name carries it for a screen reader
+    // (the sprite lives in web/static/icons.md).
     var icon = '<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#' +
-      (theme === "light" ? "moon" : "sun") + '"></use></svg>';
-    var text = theme === "light"
-      ? (window.i18n && window.i18n("darkMode", "Dark mode"))
-      : (window.i18n && window.i18n("lightMode", "Light mode"));
-    if (button.innerHTML !== icon + text) {
-      button.innerHTML = icon + text;
+      (theme === "light" ? "sun" : "moon") + '"></use></svg>';
+    if (button.innerHTML !== icon) {
+      button.innerHTML = icon;
     }
+    var text = theme === "light"
+      ? (window.i18n && window.i18n("lightMode", "Light mode"))
+      : (window.i18n && window.i18n("darkMode", "Dark mode"));
+    button.setAttribute("aria-label", text);
+    button.title = text;
     button.setAttribute("aria-pressed", String(theme === "light"));
   }
   label(current());

@@ -121,8 +121,15 @@ main { min-width: 0; padding: 0 32px 48px; }
 .topbar .session { display: flex; align-items: center; gap: 12px; }
 /* The language pick and the two buttons share one box, so the topbar reads as a single row:
    a native select is taller than a button by a couple of pixels on every engine. */
-.topbar .session button, .topbar .session select { height: 34px; padding: 0 12px; }
-.topbar .session select { padding-right: 8px; }
+.topbar .session .icon-button, .topbar .session select { height: 34px; padding: 0 8px; }
+/* Language, theme and sign out are icons only; the globe opens the selector in a popup. */
+.topbar .session .icon-button { border: 0; background: transparent; color: var(--text-muted); }
+.topbar .session .icon-button:hover, .topbar .session .icon-button[aria-pressed="true"] { background: var(--bg-2); color: var(--text-primary); }
+.lang-menu { position: relative; }
+.lang-menu > summary { list-style: none; display: inline-flex; align-items: center; border-radius: 6px; cursor: pointer; }
+.lang-menu > summary::-webkit-details-marker { display: none; }
+.lang-menu[open] > summary { background: var(--bg-2); color: var(--text-primary); }
+.lang-menu > .lang-form { position: absolute; right: 0; top: calc(100% + 6px); padding: 8px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--bg-1); z-index: 20; }
 /* The support and issue-tracker icons sit in the same row, quiet until hovered. */
 .topbar .session .icon-link { display: inline-flex; align-items: center; padding: 5px 4px; color: var(--text-muted); }
 .topbar .session .icon-link:hover { color: var(--text-primary); }

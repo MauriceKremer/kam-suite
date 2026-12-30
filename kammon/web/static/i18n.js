@@ -25,3 +25,10 @@ document.querySelectorAll("[data-lang-select]").forEach(function (select) {
     select.form.submit();
   });
 });
+
+// The header's language menu is a details element, which stays open on an outside click.
+document.addEventListener("click", function (evt) {
+  document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+    if (!menu.contains(evt.target)) menu.open = false;
+  });
+});

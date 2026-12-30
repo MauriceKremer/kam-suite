@@ -6,7 +6,7 @@
 
 Use: `<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sun"></use></svg>`
 
-Icons included: sun, moon, pause, play, activity, arrow-up-right, log-out, shield-check,
+Icons included: sun, moon, globe, pause, play, activity, arrow-up-right, log-out, shield-check,
 lock-keyhole, lock-open, square-terminal, plus, user-minus, check-check, save, copy, chevron-right.
 
 To add one: fetch `icons/<name>.svg` at the pinned tag, extract the children of the root
