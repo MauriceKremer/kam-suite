@@ -2,6 +2,7 @@ package kiss
 
 import (
 	"context"
+	"crypto/rand"
 	"log/slog"
 	"sync"
 	"sync/atomic"
@@ -135,6 +136,15 @@ type Manager struct {
 
 	// dedup suppresses duplicate packets over a bounded, time-limited window.
 	dedup dedupCache
+
+	// repeater holds the repeater configuration and identity hash for forwarding.
+	repeater       models.RepeaterConfig
+	repeaterHash   byte
+	repeaterEnabled bool
+
+	// scheduler is the transmit scheduler for all outbound packets. Set after
+	// NewManager by the node setup. May be nil if repeater is disabled.
+	scheduler *TxScheduler
 
 	// onPacketMu guards onPacket, the room-server packet tap subscribers.
 	onPacketMu sync.RWMutex
@@ -295,7 +305,7 @@ func (m *Manager) flushPendingGroupText() {
 	}
 }
 
-func NewManager(portName string, baud int) (*Manager, error) {
+func NewManager(portName string, baud int, repeater models.RepeaterConfig) (*Manager, error) {
 	config := &serial.Mode{
 		BaudRate: baud,
 	}
@@ -304,19 +314,43 @@ func NewManager(portName string, baud int) (*Manager, error) {
 		return nil, err
 	}
 
+	// Generate a random repeater identity hash if repeater is enabled.
+	var repeaterHash byte
+	repeaterEnabled := repeater.Enabled
+	if repeaterEnabled {
+		var buf [1]byte
+		if _, err := rand.Read(buf[:]); err != nil {
+			return nil, err
+		}
+		repeaterHash = buf[0]
+		if repeaterHash == 0 {
+			repeaterHash = 0x01 // avoid zero hash
+		}
+		slog.Info("[Repeater] Enabled with identity hash", "hash", repeaterHash)
+	}
+
 	return &Manager{
-		stream:        stream,
-		txChan:        make(chan []byte, 10), // Buffered to prevent immediate blocking
-		rxChan:        make(chan []byte, 10),
-		controlChan:   make(chan controlFrame, 10),
-		requestGate:   make(chan struct{}, 1),
-		txGateEvents:  make(chan txGateEvent, 4),
-		eventChan:     make(chan ModemEvent, 32),
-		stopChan:      make(chan struct{}),
-		doneChan:      make(chan struct{}),
-		rxMetaTimeout: defaultRxMetaTimeout,
-		csma:          CSMAConfig{TxDelayMS: 500, Persistence: 63, SlotTimeMS: 100},
+		stream:          stream,
+		txChan:          make(chan []byte, 10), // Buffered to prevent immediate blocking
+		rxChan:          make(chan []byte, 10),
+		controlChan:     make(chan controlFrame, 10),
+		requestGate:     make(chan struct{}, 1),
+		txGateEvents:    make(chan txGateEvent, 4),
+		eventChan:       make(chan ModemEvent, 32),
+		stopChan:        make(chan struct{}),
+		doneChan:        make(chan struct{}),
+		rxMetaTimeout:   defaultRxMetaTimeout,
+		csma:            CSMAConfig{TxDelayMS: 500, Persistence: 63, SlotTimeMS: 100},
+		repeater:        repeater,
+		repeaterHash:    repeaterHash,
+		repeaterEnabled: repeaterEnabled,
 	}, nil
+}
+
+// SetScheduler sets the transmit scheduler for the Manager. Called by node setup
+// after the scheduler is created. Required for repeater forwarding.
+func (m *Manager) SetScheduler(s *TxScheduler) {
+	m.scheduler = s
 }
 
 func (m *Manager) Start() {

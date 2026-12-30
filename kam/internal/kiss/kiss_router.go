@@ -2,6 +2,8 @@ package kiss
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"encoding/hex"
 	"log/slog"
 	"time"
@@ -150,6 +152,13 @@ func (m *Manager) routePacket(raw []byte) {
 
 	slog.Debug("[Router] Dispatching packet...", "payload", hex.EncodeToString(appPayload))
 
+	// Repeater forwarding: check if this flood packet should be re-emitted.
+	if m.repeaterEnabled && m.repeaterHash != 0 && pkt.IsFlood() {
+		if m.shouldRepeat(pkt) {
+			m.repeatPacket(pkt)
+		}
+	}
+
 	switch pkt.PayloadType() {
 	case PAYLOAD_TYPE_ADVERT:
 		advert := parsers.ParseAdvert(appPayload)
@@ -174,6 +183,60 @@ func (m *Manager) routePacket(raw []byte) {
 		m.dispatchPacket(RxPacket{Packet: pkt, ReceivedAt: time.Now()})
 	default:
 		slog.Debug("[Router] Warning: Received unhandled payload type", "payloadType", PayloadType(pkt.PayloadType()))
+	}
+}
+
+// shouldRepeat checks if a flood packet can be forwarded by the repeater.
+func (m *Manager) shouldRepeat(pkt mesh.Packet) bool {
+	mode, err := mesh.ParseLoopDetect(m.repeater.LoopDetect)
+	if err != nil {
+		slog.Warn("[Repeater] Invalid loop_detect config", "error", err)
+		return false
+	}
+	return mesh.CanForwardFlood(pkt, m.repeaterHash, mode, m.repeater.FloodMax)
+}
+
+// repeatPacket appends the repeater's hash and submits the packet for retransmission.
+func (m *Manager) repeatPacket(pkt mesh.Packet) {
+	if m.scheduler == nil {
+		slog.Debug("[Repeater] Scheduler not available, skipping repeat")
+		return
+	}
+
+	repeated, err := mesh.AppendOwnHash(pkt, m.repeaterHash)
+	if err != nil {
+		slog.Warn("[Repeater] Failed to append hash", "error", err)
+		return
+	}
+
+	// Add random delay to avoid collisions.
+	delay := time.Duration(m.repeater.TxDelay * float64(time.Second))
+	if delay > 0 {
+		// Add up to 25% jitter to spread out retransmissions.
+		var jitterBuf [8]byte
+		if _, err := rand.Read(jitterBuf[:]); err == nil {
+			jitter := time.Duration(binary.LittleEndian.Uint64(jitterBuf[:]) % uint64(delay/4))
+			delay += jitter
+		}
+	}
+
+	slog.Debug("[Repeater] Forwarding packet", "payloadType", pkt.PayloadType(), "delay", delay)
+
+	// Submit to scheduler with repeat priority.
+	encoded, err := repeated.Encode()
+	if err != nil {
+		slog.Warn("[Repeater] Failed to encode packet", "error", err)
+		return
+	}
+
+	err = m.scheduler.Submit(TxRequest{
+		Raw:      encoded,
+		Priority: TxPriorityRepeat,
+		Delay:    delay,
+		Origin:   "repeater",
+	})
+	if err != nil {
+		slog.Warn("[Repeater] Failed to submit packet", "error", err)
 	}
 }
 

@@ -149,11 +149,11 @@ type region struct {
 
 // Service runs a set of rooms.
 type Service struct {
-	store  Store
-	tx     Transmitter
-	now    func() time.Time
-	random io.Reader
-	mesh   models.MeshConfig
+	store    Store
+	tx       Transmitter
+	now      func() time.Time
+	random   io.Reader
+	mesh     models.MeshConfig
 
 	regions       []region
 	defaultScope  *mesh.TransportKey

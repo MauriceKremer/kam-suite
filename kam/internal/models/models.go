@@ -26,11 +26,12 @@ type KamConfig struct {
 	Channels []ChannelConfig `yaml:"channels"`
 	// Mesh and Rooms are validated lazily by ResolveRooms so a mistake in a
 	// room never prevents the radio from ingesting.
-	Mesh    *MeshConfig    `yaml:"mesh,omitempty"`
-	Rooms   []RoomConfig   `yaml:"rooms,omitempty"`
-	Monitor *MonitorConfig `yaml:"monitor,omitempty"`
-	Adverts *AdvertsConfig `yaml:"adverts,omitempty"`
-	// GroupTexts is validated lazily by ResolveGroupTexts, like Adverts.
+	Mesh  *MeshConfig  `yaml:"mesh,omitempty"`
+	Rooms []RoomConfig `yaml:"rooms,omitempty"`
+	// Repeater is validated by its Validate method when the config is loaded.
+	Repeater   *RepeaterConfig   `yaml:"repeater,omitempty"`
+	Monitor    *MonitorConfig    `yaml:"monitor,omitempty"`
+	Adverts    *AdvertsConfig    `yaml:"adverts,omitempty"`
 	GroupTexts *GroupTextsConfig `yaml:"group_texts,omitempty"`
 	// PublicURL is the base URL of the public message-summary pages, used by the
 	// Starlark share_url field. Optional; empty disables share links.

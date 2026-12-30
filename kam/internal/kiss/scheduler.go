@@ -23,6 +23,9 @@ const (
 	TxPriorityGroupText
 	// TxPriorityPush is for room posts pushed to clients. Deferrable.
 	TxPriorityPush
+	// TxPriorityRepeat is for repeater retransmissions of flood packets.
+	// Deferrable: repeats wait for duty-cycle budget like pushes and adverts.
+	TxPriorityRepeat
 	// TxPriorityAdvert is for adverts. Deferrable.
 	TxPriorityAdvert
 )
