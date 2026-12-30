@@ -19,6 +19,9 @@ func TestRepeaterDefaults(t *testing.T) {
 	if cfg.FloodMax != 64 {
 		t.Fatalf("flood_max: expected 64, got %d", cfg.FloodMax)
 	}
+	if cfg.FloodMaxAdvert != 8 {
+		t.Fatalf("flood_max_advert: expected 8, got %d", cfg.FloodMaxAdvert)
+	}
 	if cfg.TxDelay != 0.5 {
 		t.Fatalf("txdelay: expected 0.5, got %v", cfg.TxDelay)
 	}
@@ -41,6 +44,8 @@ func TestRepeaterValidation(t *testing.T) {
 		{"invalid loop_detect unknown", RepeaterConfig{LoopDetect: "unknown"}, true, "loop_detect must be off, minimal, moderate or strict"},
 		{"invalid flood_max negative", RepeaterConfig{FloodMax: -1}, true, "flood_max must be between 0 and 64"},
 		{"invalid flood_max over max", RepeaterConfig{FloodMax: 65}, true, "flood_max must be between 0 and 64"},
+		{"invalid flood_max_advert negative", RepeaterConfig{FloodMaxAdvert: -1}, true, "flood_max_advert must be between 0 and 64"},
+		{"invalid flood_max_advert over max", RepeaterConfig{FloodMaxAdvert: 65}, true, "flood_max_advert must be between 0 and 64"},
 		{"invalid txdelay negative", RepeaterConfig{TxDelay: -1.0}, true, "txdelay must be between 0 and 2"},
 		{"invalid txdelay over max", RepeaterConfig{TxDelay: 3.0}, true, "txdelay must be between 0 and 2"},
 		{"empty loop_detect with enabled", RepeaterConfig{Enabled: true, LoopDetect: ""}, true, "loop_detect must not be empty when enabled"},
